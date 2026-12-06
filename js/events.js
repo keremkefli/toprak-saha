@@ -1,15 +1,19 @@
 // Toprak Saha — olay kartları. Her seçenek kısa ve uzun vadeli sonuç doğurur.
 // Alanlar: w ağırlık, cd bekleme (hafta), once tek sefer, must koşul oluşunca zorunlu, chain yalnızca kuyruktan
 import { tt } from './i18n.js';
-import { S, fx, rnd, ri, pick, chance, clamp, OVR, club, leagueOf, tier, absWeek, fmt, nice, addNews, wref, netAdd, rname, kidAge, myNat, KW, tierCfg, kx, kxAdd, klikAdj, tenAdj, newMate, bootMake, bootGoal, injPlan, loanOffer, acceptOffer, chantOpts, setChant } from './core.js';
+import { S, fx, rnd, ri, pick, chance, clamp, OVR, kar, club, leagueOf, tier, absWeek, fmt, nice, addNews, wref, netAdd, rname, kidAge, myNat, KW, tierCfg, kx, kxAdd, klikAdj, tenAdj, newMate, bootMake, bootGoal, injPlan, loanOffer, acceptOffer, chantOpts, setChant } from './core.js';
 import { LMAP, AGENTS, SHOP, NATN, BOOTS } from './data.js';
-import { table, zones, fixture, isDerby } from './core.js';
+import { table, zones, fixture, isDerby, yAge, agentOk, WEEKS } from './core.js';
 
 const inTR = () => LMAP[leagueOf(S.clubId)].c === 'TR';
 const amat = () => inTR() && tier() >= tierCfg().amat;
 const lowPro = () => inTR() && tier() >= tierCfg().low;
 const form = () => S.lastR.length ? S.lastR.reduce((a, b) => a + b, 0) / S.lastR.length : 6;
 const later = (id, w, ctx) => S.q.push({ id, at: absWeek() + w, ctx });
+const scn = id => !!S.scn && S.scn.id === id && S.scn.s === S.season && !S.scn.done && !S.mgr;   // senaryo bu sezon sürüyor mu
+const scPos = () => { const t = table(leagueOf(S.clubId)); return t.findIndex(r => r.id === S.clubId) + 1; };
+// ebeveyn (oğul/kız kariyeri): kadın dünyasında anne
+const PN = () => (KW ? tt('Annen') : tt('Baban')), PNa = () => (KW ? tt('Annene') : tt('Babana'));
 const own = id => S.assets.includes(id);
 // İşler yolundayken (form, moral, profesyonellik) olumsuz olaylar karşına çıkmaz
 const goodRun = () => form() >= 7 && S.mo >= 60 && S.hid.prof >= 45;
@@ -129,7 +133,7 @@ export const EVENTS = [
       { t: tt('İzin al, maça git'), fx: { hoca: -2, aile: 9, mo: 5 }, run: () => { S.kid.tal = clamp(S.kid.tal + 2, 0, 20); }, r: tt('Gol atınca tribüne, sana baktı. O bakışı unutmazsın.') },
       { t: tt('Videosunu izlerim'), fx: { aile: -4, prof: 2 }, r: tt('Akşam telefondan izledin. Sevinirken kamerayı aramış.') },
     ] },
-  { id: 'menajer_savas', w: 2, cd: 40, if: () => !!S.agent && S.rep >= 30, prep: () => ({ n: pick(AGENTS.filter(a => a.n !== S.agent.n && a.n !== 'Amcan')).n, b: nice(wref() * 10) }),
+  { id: 'menajer_savas', w: 2, cd: 40, if: () => !!S.agent && S.rep >= 30 && AGENTS.some(a => a.n !== S.agent.n && a.n !== 'Amcan' && agentOk(a)), prep: () => ({ n: pick(AGENTS.filter(a => a.n !== S.agent.n && a.n !== 'Amcan' && agentOk(a))).n, b: nice(wref() * 10) }),
     t: tt('Menajer savaşı'), d: c => tt`${c.n} gizlice aradı: "Menajerin seni ucuza satıyor. Bana gel, imza için ${fmt(c.b)} peşin vereyim."`,
     o: [
       { t: tt('Teklifi kabul et'), run: c => { const a = AGENTS.find(x => x.n === c.n); S.agent = { ...a }; return { fx: { para: c.b - nice(wref() * 3), sad: -6 } }; }, r: tt('İmzayı attın. Eski menajerin tazminat davası açtı; bir kısmını ödedin, adın "vefasız"a çıktı.') },
@@ -207,9 +211,9 @@ export const EVENTS = [
       { t: tt('Kulübüme sadığım'), fx: { sad: 8, hoca: 4, takim: 3 }, r: tt('Teşekkür edip reddettin. Kulübünde bunu duydular.') },
     ] },
   { id: 'menajer', w: 3, cd: 30, if: () => S.rep >= 10 && !S.agent,
-    t: tt('Menajer arayışı'), d: tt('Adın duyulmaya başladı. Üç menajer seninle çalışmak istiyor. Komisyon maaşından kesilir.'),
+    t: tt('Menajer arayışı'), d: () => tt`Adın duyulmaya başladı. ${AGENTS.filter(agentOk).length} menajer seninle çalışmak istiyor. Komisyon maaşından kesilir. Büyük isimler üst liglere bakar.`,
     o: [
-      ...AGENTS.map((a, i) => ({ t: tt`${a.n} (%${Math.round(a.cut * 100)})`, s: a.d, run: () => { S.agent = { ...AGENTS[i] }; }, r: tt`${a.n} artık menajerin. Teklifler ve ücretler buna göre şekillenecek.` })),
+      ...AGENTS.map((a, i) => ({ if: () => agentOk(a), t: tt`${a.n} (%${Math.round(a.cut * 100)})`, s: a.d, run: () => { S.agent = { ...AGENTS[i] }; }, r: tt`${a.n} artık menajerin. Teklifler ve ücretler buna göre şekillenecek.` })),
       { t: tt('Şimdilik menajersiz'), r: tt('Kendi işini kendin göreceksin.') },
     ] },
   { id: 'basin', w: 1, cd: 40, if: () => S.con.wage >= 8000,
@@ -234,10 +238,281 @@ export const EVENTS = [
     ] },
   { id: 'milli_tercih', must: true, once: true, if: () => S.fl.gurbet && OVR() >= 58,
     prep: () => ({ n: NATN[S.gur || 'DE'] }),
-    t: tt('İki forma'), d: c => tt`Aynı hafta iki telefon: ${c.n} alt yaş milli takımı da Türkiye de seni istiyor. Seçim kalıcı.`,
+    t: tt('İki forma'), d: c => (S.age <= yAge() ? tt`Aynı hafta iki telefon: ${c.n} alt yaş milli takımı da Türkiye de seni istiyor. Seçim kalıcı.` : tt`Aynı hafta iki telefon: ${c.n} A milli takımı da Türkiye de seni istiyor. Seçim kalıcı.`),
     o: [
       { t: 'Türkiye', fx: { taraf: 8, aile: 10 }, run: () => { S.nat = 'TR'; }, r: tt('Ay-yıldızlı formayı seçtin. Baban telefonda ağladı.') },
       { t: tt('Doğduğum ülke'), fx: { rep: 3, aile: -10 }, run: () => { S.nat = S.gur || 'DE'; return { r: tt`${myNat()} formasını seçtin. Memlekette karışık tepkiler var.` }; } },
+    ] },
+
+  // ---------- senaryo bölümleri: her modun sezon boyunca kendi hikâyesi var; kararlar sezon sonunu etkiler ----------
+  // Kurtarıcı: dipteki takımı ligde tutmak
+  { id: 'sc_k1', must: true, once: true, if: () => scn('kurtar') && S.week >= 1, t: tt('Başkanın odası'),
+    d: () => tt`Başkan kapıyı kapattı: "Herkes ${club(S.clubId).n} düşecek diyor. Bu takımın bir lidere ihtiyacı var."`,
+    o: [
+      { t: tt('Kaptanlığı al'), s: tt('Takım arkasında durur ama her kötü maç senin hesabına yazılır'), fx: { takim: 6, mo: 4, kar: 2 }, run: () => { S.fl.kaptan = 1; S.scn.cap = 1; }, r: tt('Pazubandı taktın. Soyunma odasında ilk konuşmayı sen yaptın.') },
+      { t: tt('Maaşımdan kes, takviye gelsin'), s: tt('Maaşın %20 düşer, takım güçlenir'), run: () => { S.con.wage = nice(S.con.wage * .8); S.rt[S.clubId] += .8; return { fx: { taraf: 6, kar: 4, ego: -2 } }; }, r: tt('Başkan elini sıktı. İki gün sonra deneyimli bir stoper imza attı.') },
+      { t: tt('Ben sadece oynarım'), fx: { ego: 2 }, r: tt('"Peki." Başkan seni kapıya kadar geçirdi.') },
+    ] },
+  { id: 'sc_k2', must: true, once: true, if: () => scn('kurtar') && S.week >= 9 && scPos() > table(leagueOf(S.clubId)).length - zones(leagueOf(S.clubId)).down - 2, t: tt('Dipte kriz'),
+    d: tt('Üst üste kötü sonuçlar. Soyunma odasında iki oyuncu birbirine girdi, hoca istifanın eşiğinde.'),
+    o: [
+      { t: tt('Takımı topla, yemeğe götür'), run: () => { const ok = S.rel.takim >= 45 || S.scn.cap; if (ok) S.rt[S.clubId] += .4; return { fx: { para: -nice(wref() * .5 + 800), takim: 8, mo: 4 }, r: ok ? tt('O gece takım yeniden takım oldu. Antrenmanlar değişti.') : tt('Yemek güzeldi ama kırgınlıklar geçmedi.') }; }, r: '' },
+      { t: tt('Hocaya git: sistem değişmeli'), run: () => (chance(.55) ? (S.rt[S.clubId] += .5, { fx: { hoca: 2, zihin: 1 }, r: tt('Hoca dinledi; savunmayı beşe çektiniz. Takım daha zor gol yiyor.') }) : { fx: { hoca: -8 }, r: tt('"Takımı ben yönetirim." Hoca kapıyı gösterdi.') }), r: '' },
+      { t: tt('Kendi oyununa bak'), fx: { mo: 3, takim: -4, ego: 2 }, r: tt('Kulaklığını taktın. Sahada fark yaratırsan konuşacak bir şey kalmaz.') },
+    ] },
+  { id: 'sc_k3', must: true, once: true, if: () => scn('kurtar') && S.week >= 18, t: tt('Devre arası takviyesi'),
+    d: tt('Başkan aradı: "Kasada biraz para bulduk. Sence nereye harcayalım?"'),
+    o: [
+      { t: tt('Gol atacak bir forvet'), run: () => { S.rt[S.clubId] += .6; S.scn.fv = 1; }, fx: { takim: 2 }, r: tt('Deneyimli bir golcü geldi. Hücumda yalnız değilsin.') },
+      { t: tt('Tecrübeli bir stoper'), run: () => { S.rt[S.clubId] += .7; }, fx: { hoca: 3 }, r: tt('Savunmanın sesi değişti. Hoca memnun.') },
+      { t: tt('Altyapıdan gençlere şans'), run: () => { S.rt[S.clubId] += .2; S.scn.genc = 1; }, fx: { taraf: 5, kar: 2 }, r: tt('Para kasada kaldı. Gençler hırslı ama tecrübesiz.') },
+    ] },
+  { id: 'sc_k4', must: true, once: true, if: () => scn('kurtar') && S.week >= WEEKS - 6, t: tt('Son altı hafta'),
+    d: () => tt`Sıralamada ${scPos()}. sıradasınız. Kalan altı maç kulübün kaderini belirleyecek.`,
+    o: [
+      { t: tt('Tribünle buluşma düzenle'), fx: { taraf: 10, mo: 6 }, run: () => { S.scn.trib = 1; }, r: tt('Yüzlerce taraftar antrenmanı izledi. "Bu takım düşmez!"') },
+      { t: tt('Kampa girelim'), fx: { en: 15, mo: 4, aile: -4 }, r: tt('Altı hafta boyunca tesislerdesiniz. Odak tam.') },
+      { t: tt('Kalma primini konuş'), run: () => { S.scn.prim = 1; }, fx: { takim: 4, ego: 1 }, r: tt('Başkan söz verdi: ligde kalırsanız herkese prim.') },
+    ] },
+  // Dönüş: ağır sakatlıktan sonra yeniden kendini kanıtlamak
+  { id: 'sc_d1', must: true, once: true, if: () => scn('donus') && S.week >= 1, t: tt('Rehabilitasyon planı'),
+    d: tt('Fizyoterapist masaya üç plan koydu. Dizin iyileşiyor ama ne kadar zorlayacağın sana kalmış.'),
+    o: [
+      { t: tt('Hızlı dönüş programı'), s: tt('Üç hafta erken dönersin ama sezon boyu sakatlık riski artar'), run: () => { S.inj = Math.max(1, S.inj - 3); S.scn.risk = 1; }, fx: { mo: 4 }, r: tt('Günde iki seans. Ağrılı ama hızlı.') },
+      { t: tt('Kitabına göre'), fx: { mo: -1, hoca: 2 }, r: tt('Sabırlı olacaksın. Doktor gülümsedi.') },
+      { t: tt('Özel klinikte tedavi'), s: tt('Pahalı ama güvenli'), run: () => { S.inj = Math.max(1, S.inj - 2); return { fx: { para: -nice(wref() * 8 + 20000) } }; }, r: tt('Yurt dışında üç hafta. Diz eskisinden sağlam.') },
+    ] },
+  { id: 'sc_d2', must: true, once: true, if: () => scn('donus') && S.inj <= 0 && S.week >= 4, t: tt('Sahaya dönüş'),
+    d: tt('Sağlık ekibi onay verdi. Hoca soruyor: "Hemen ilk 11 mi, yoksa yavaş yavaş mı?"'),
+    o: [
+      { t: tt('Hemen ilk 11'), fx: { hoca: 7, en: -10 }, r: tt('Adın kadroda. Tribün ayağa kalkarak alkışladı.') },
+      { t: tt('Yedekten başlayayım'), fx: { mo: 2 }, r: tt('Önce yirmi dakika, sonra bir yarı. Acele yok.') },
+    ] },
+  { id: 'sc_d3', must: true, once: true, if: () => scn('donus') && S.week >= 15 && S.inj <= 0 && S.st.apps >= 3, t: tt('Dizde sinyal'),
+    d: tt('Antrenmanda dizinde tanıdık bir sızı. Bu hafta önemli bir maç var.'),
+    o: [
+      { t: tt('Bir hafta dinlen'), fx: { inj: 1, hoca: 1 }, run: () => { S.scn.risk = 0; }, r: tt('Doktor iyi ki söylemişsin dedi. Risk azaldı.') },
+      { t: tt('Oyna'), run: () => (chance(S.scn.risk ? .45 : .25) ? { fx: { inj: ri(3, 6), mo: -6 }, r: tt('Maçın yirminci dakikasında yere çöktün. Yine sargı, yine bekleme.') } : { fx: { mo: 4, ego: 1 }, r: tt('Diz dayandı. Maçtan sonra buz torbası, ama yüzünde gülümseme.') }), r: '' },
+    ] },
+  { id: 'sc_d4', must: true, once: true, if: () => scn('donus') && S.week >= 24 && S.st.apps >= 8 && form() >= 6.9, t: tt('Eski sen'),
+    d: tt('Gazeteler yazıyor: "Eski haline döndü mü?" Milli takım hocası tribünde seni izledi.'),
+    o: [
+      { t: tt('Röportaj ver: "Daha iyisi gelecek"'), fx: { basin: 6, fol: 3000, mo: 3 }, r: tt('Haber tutuldu. Herkes dönüş hikâyeni konuşuyor.') },
+      { t: tt('Sessiz kal, çalış'), fx: { prof: 3, zihin: 1 }, r: tt('Sadece çalıştın. Hoca sana ek antrenman programı verdi.') },
+    ] },
+  { id: 'sc_d5', must: true, once: true, if: () => scn('donus') && S.week >= WEEKS - 3, t: tt('Belgesel teklifi'),
+    d: tt('Bir yapım şirketi dönüş hikâyeni belgesel yapmak istiyor. Kameralar soyunma odasına kadar girecek.'),
+    o: [
+      { t: tt('Kabul et'), run: () => ({ fx: { para: nice(wref() * 6 + 30000), fol: 8000, takim: -3 } }), r: tt('Çekimler başladı. Takım arkadaşların kameradan pek hoşlanmadı.') },
+      { t: tt('Hikâyem bana ait'), fx: { takim: 2, aile: 3 }, r: tt('Teklifi geri çevirdin. Bazı şeyler yalnızca senin.') },
+    ] },
+  // Son dans: zirveye oynayan takımda belki son sezon
+  { id: 'sc_s1', must: true, once: true, if: () => scn('sondans') && S.week >= 1, t: tt('Son sezon mu?'),
+    d: tt('Sezon açılış basın toplantısı. Bir muhabir soruyor: "Bu sizin son sezonunuz mu?"'),
+    o: [
+      { t: tt('Evet, bu son sezonum'), s: tt('Her stadyum seni alkışlar ama baskı artar'), run: () => { S.scn.ilan = 1; }, fx: { taraf: 10, basin: 6, mo: -2 }, r: tt('Salon bir an sessizleşti, sonra alkış koptu. Artık her maç bir veda.') },
+      { t: tt('Sezon sonunda karar veririm'), fx: { mo: 2 }, r: tt('"Şu an tek düşüncem şampiyonluk." Muhabirler tatmin olmadı.') },
+    ] },
+  { id: 'sc_s2', must: true, once: true, if: () => scn('sondans') && S.week >= 10, t: tt('Genç rakip'),
+    d: tt('Kulüp senin mevkine on dokuz yaşında bir yetenek aldı. Antrenmanda sana bakıyor; ya rakibin ya öğrencin olacak.'),
+    o: [
+      { t: tt('Ona akıl hocası ol'), fx: { takim: 6, kar: 4, hoca: 3 }, run: () => { S.scn.mentor = 1; }, r: tt('Her antrenman sonrası ona bir şey gösterdin. Gözleri parlıyor.') },
+      { t: tt('Formayı kimseye bırakmam'), fx: { ego: 3, mo: 5, takim: -2 }, r: tt('Antrenmanlarda her topa ilk sen gittin. Mesaj alındı.') },
+    ] },
+  { id: 'sc_s3', must: true, once: true, if: () => scn('sondans') && S.week >= 19, t: tt('Vücut alarm veriyor'),
+    d: tt('Sabahları kalkmak zorlaşıyor. Sağlık ekibi rotasyon öneriyor; sen her maçı oynamak istiyorsun.'),
+    o: [
+      { t: tt('Rotasyonu kabul et'), s: tt('Daha az maç, daha taze bacaklar'), fx: { en: 20, hoca: 3 }, run: () => { S.scn.rot = 1; }, r: tt('Haftada bir dinleniyorsun. Oynadığın maçlarda daha diri hissediyorsun.') },
+      { t: tt('Her maçı oyna'), fx: { mo: 4, en: -10 }, run: () => { S.scn.risk = 1; }, r: tt('"Dinlenmeye vaktim olacak." Doktor başını salladı.') },
+    ] },
+  { id: 'sc_s4', must: true, once: true, if: () => scn('sondans') && S.week >= 27, t: tt('Bir yıl daha?'),
+    d: () => tt`Başkan seni yemeğe çağırdı. ${scPos()}. sıradasınız. "Bir yıl daha kal. Sözleşmeyi masaya koyuyorum."`,
+    o: [
+      { t: tt('Bir yıl daha imzala'), run: () => { S.con.until = Math.max(S.con.until, S.season + 1); S.scn.uzat = 1; }, fx: { taraf: 6, aile: -3 }, r: tt('Kalem elinde titredi. "Bir yıl daha."') },
+      { t: tt('Hayır, söz verdim'), fx: { aile: 6, mo: 2 }, r: tt('Ailene verdiğin sözü tuttun. Kalan haftalar daha anlamlı.') },
+    ] },
+  { id: 'sc_s5', must: true, once: true, if: () => scn('sondans') && S.week >= WEEKS - 1, t: tt('Son maç'),
+    d: () => (S.scn.ilan ? tt('Bu sezonun son maçı. Stadyum adını yazan pankartlarla dolu; herkes bunun veda olduğunu biliyor.') : tt('Bu sezonun son maçı. Kimse bilmiyor ama içinden bunun son olabileceğini geçiriyorsun.')),
+    o: [
+      { t: tt('Kaptan bandını tak, takımı sahaya çıkar'), fx: { taraf: 8, mo: 8, takim: 4 }, r: tt('Koridorda iki takım da seni alkışla karşıladı.') },
+      { t: tt('Ailenle tribünde fotoğraf'), fx: { aile: 8, fol: 5000, mo: 4 }, r: tt('Maçtan önce ailenle çimlere çıktın. Bu fotoğraf yıllarca konuşulacak.') },
+    ] },
+
+  // ---------- tribün öfkesi: kötü form ya da takımı umursamamak (kuyruktan gelir) ----------
+  { id: 'taraftar_islik', chain: true, cd: 8, t: tt('Antrenman çıkışı'), d: tt('Tesis kapısında bekleyen bir grup taraftar seni ıslıkladı. Biri bağırdı: "Bu formayı terlet!"'),
+    o: [
+      { t: tt('Yanlarına git, konuş'), run: () => (form() >= 6.5 ? { fx: { taraf: 5, kar: 1 }, r: tt('Dinlediler. Biri omzuna vurdu: "Bekliyoruz, kardeşim."') } : { fx: { taraf: -3, mo: -2 }, r: tt('Laf dinlemediler. Konuşmak işe yaramadı; sahada göstermen gerek.') }), r: '' },
+      { t: tt('Kulaklığı tak, geç'), fx: { taraf: -2, mo: -2 }, r: tt('Arabaya bindin. Islıklar arkanda kaldı ama kafanda dönüyor.') },
+      { t: tt('El hareketi çek'), fx: { taraf: -10, kar: -6, ego: 3 }, run: () => { later('taraftar_ceza', 1); }, r: tt('Telefonlar havadaydı. Bu görüntü yarın her yerde olacak.') },
+    ] },
+  { id: 'taraftar_ceza', chain: true, t: tt('Disiplin kurulu'), d: () => tt`Kulüp, taraftara yaptığın hareket yüzünden sana ${fmt(nice(wref() * 2 + 500))} para cezası kesti. Başkan da ayrıca görüşmek istiyor.`,
+    o: [
+      { t: tt('Cezayı öde, özür dile'), run: () => ({ fx: { para: -nice(wref() * 2 + 500), taraf: 4, kar: 2, ego: -2 } }), r: tt('Kısa bir açıklama yaptın. Tribünün bir kısmı affetti.') },
+      { t: tt('Haksızlık, itiraz et'), run: () => ({ fx: { para: -nice(wref() * 2 + 500), hoca: -4, kar: -3 } }), r: tt('İtirazın reddedildi. Başkanla aran açıldı.') },
+    ] },
+  { id: 'taraftar_linc', chain: true, cd: 8, t: tt('Sosyal medyada linç'), d: tt('Son maçlardan sonra hesabın küfür ve hakaretle doldu. Etiketin gündemde, hem de kötü sebepten.'),
+    o: [
+      { t: tt('Yorumları kapat'), run: () => ({ fx: { fol: -Math.round(S.fol * .02), mo: 1 } }), r: tt('Sessizlik iyi geldi. Bazıları "korktu" diye yazdı.') },
+      { t: tt('Cevap yaz'), run: () => ({ fx: { fol: Math.round(S.fol * .03), taraf: -5, kar: -3 } }), r: tt('Cevabın daha çok yayıldı. Kavga büyüdü.') },
+      { t: tt('Özür videosu çek'), fx: { taraf: 4, ego: -3, kar: 2 }, r: tt('"Hak ediyorsunuz, daha iyisini yapacağım." Video çok izlendi.') },
+    ] },
+  { id: 'taraftar_lastik', chain: true, cd: 10, t: tt('Otoparkta sürpriz'), d: () => tt`Sabah antrenmana çıkarken arabanın dört lastiğinin de kesildiğini gördün. Camda bir not: "Ya oyna ya git." Tamir ${fmt(nice(1500 + wref() * .3))} tutacak.`,
+    o: [
+      { t: tt('Polise git'), run: () => { later('taraftar_yakalandi', ri(2, 4)); return { fx: { para: -nice(1500 + wref() * .3), basin: 2, taraf: -3, mo: -3 } }; }, r: tt('Kamera kayıtları incelenecek. Haber gazetelere düştü.') },
+      { t: tt('Sessiz kal, sahada cevap ver'), run: () => { later('taraftar_sinav', 3); return { fx: { para: -nice(1500 + wref() * .3), mo: -5 } }; }, r: tt('Kimseye bir şey söylemedin. Üç hafta sonra tribün ne diyecek, göreceğiz.') },
+      { t: tt('Basına patla: "Bu şehirde huzurum yok"'), run: () => { S.tstat = 'acik'; return { fx: { para: -nice(1500 + wref() * .3), taraf: -12, kar: -4, basin: 3 } }; }, r: tt('Açıklaman manşet oldu. Artık herkes gideceğini düşünüyor.') },
+    ] },
+  { id: 'taraftar_yakalandi', chain: true, t: tt('Failler bulundu'), d: tt('Kamera kayıtlarından lastikleri kesen iki genç taraftar bulundu. Avukatın şikâyetini sürdürüp sürdürmeyeceğini soruyor.'),
+    o: [
+      { t: tt('Şikâyetimi geri çekiyorum'), fx: { taraf: 8, kar: 3 }, r: tt('Tribün bunu konuştu. Bir pankart açıldı: "Büyük adam."') },
+      { t: tt('Sonuna kadar gideceğim'), fx: { taraf: -4, basin: 2, mo: 2 }, r: tt('Dava açıldı. Bazıları haklısın diyor, bazıları "kendi taraftarına dava açtı" diye kızgın.') },
+    ] },
+  { id: 'taraftar_sinav', chain: true, t: tt('Tribünün kararı'), d: () => (form() >= 6.8 ? tt('Lastik olayından sonra sahada konuştun. Bu hafta kale arkası adını tezahürat yaptı.') : tt('Sessizliğin işe yaramadı; oyunun da düzelmedi. Kulüp güvenlik amiri seninle görüşmek istiyor.')),
+    o: [
+      { t: tt('Devam'), run: () => (form() >= 6.8 ? { fx: { taraf: 12, mo: 6, kar: 2 } } : (later('taraftar_tehdit', 1), { fx: { taraf: -4, mo: -4 } })), r: '' },
+    ] },
+  { id: 'taraftar_tehdit', chain: true, t: tt('Güvenlik toplantısı'), d: tt('Tehdit mesajları arttı. Kulüp sana koruma vermeyi, menajerin ise devre arasında ayrılmayı öneriyor.'),
+    o: [
+      { t: tt('Korumayı kabul et, kal'), fx: { mo: -2, sad: 5, takim: 3 }, r: tt('Kalıp savaşmaya karar verdin. Takım arkadaşların bunu takdir etti.') },
+      { t: tt('Gitmek istiyorum'), run: () => { S.tstat = 'acik'; return { fx: { sad: -10, taraf: -6 } }; }, r: tt('Transfer listesine girdin. Menajerin telefona sarıldı.') },
+    ] },
+  { id: 'taraftar_pankart', chain: true, cd: 10, t: tt('Kapının önünde pankart'), d: tt('Gece evinin önüne bir pankart asılmış: "Ya adam ol ya defol." Ailen korkmuş.'),
+    o: [
+      { t: tt('Aileni bir süre otele götür'), run: () => ({ fx: { para: -nice(wref() * .8 + 1000), aile: 4, mo: -2 } }), r: tt('Ailen güvende. Sen ise kafanda o pankartla antrenmana çıktın.') },
+      { t: tt('Pankartı indir, kapıda bekle'), run: () => (chance(.5) ? { fx: { taraf: 6, mo: 3, kar: 1 }, r: tt('Gece gelen gençlerle konuştun. Ertesi gün özür mesajı geldi.') } : { fx: { mo: -6, aile: -4 }, r: tt('Kimse gelmedi. Uykusuz bir gece geçirdin.') }), r: '' },
+      { t: tt('Kulüpten koruma iste'), fx: { hoca: 2, mo: -1 }, r: tt('Kulüp kapına bir güvenlik aracı koydu. Mahalle bunu konuşuyor.') },
+    ] },
+
+  // ---------- muhabirler: kötü maçtan sonra (kuyruktan gelir) ----------
+  { id: 'muhabir_kapi', chain: true, cd: 8, t: tt('Mikrofonlar yolunu kesti'), d: tt('Kötü maçın ertesi günü, antrenman çıkışında üç muhabir önüne geçti: "Bu performansı nasıl açıklıyorsun?"'),
+    o: [
+      { t: tt('Kısa bir açıklama yap'), fx: { basin: 4, mo: -1, kar: 1 }, r: tt('"Kötü oynadım, telafi edeceğim." Haberler beklenenden yumuşak çıktı.') },
+      { t: tt('Yürü, git'), fx: { basin: -5 }, r: tt('Manşet hazır: "Soruları cevapsız bıraktı."') },
+      { t: tt('Muhabire bağır'), fx: { basin: -12, kar: -5, ego: 3 }, run: () => ({ fx: { fol: Math.round(S.fol * .02) } }), r: tt('Görüntüler akşam haberlerinde. Federasyon dosyayı inceliyor.') },
+    ] },
+  { id: 'muhabir_ev', chain: true, cd: 8, t: tt('Kapında muhabir'), d: tt('Sabah kapını açtığında evin önünde bir kamera ekibi buldun. Komşular pencerede, ailen huzursuz.'),
+    o: [
+      { t: tt('Kapıyı aç, konuş'), fx: { basin: 6, mo: -3 }, run: () => { if (chance(.4)) later('muhabir_carpitma', ri(1, 2)); }, r: tt('Uzun uzun konuştun. Ne kadarını yayımlayacakları ayrı konu.') },
+      { t: tt('Polisi ara'), fx: { basin: -6, aile: 2 }, r: tt('Ekip gitti ama ertesi gün "Basına polis çağırdı" haberi çıktı.') },
+      { t: tt('Ailene söz ver: kulüpte konuşacağım'), fx: { aile: 3, basin: 2 }, r: tt('Kulübün basın sözcüsü bir açıklama ayarladı. Ev sessizliğe kavuştu.') },
+    ] },
+  { id: 'muhabir_carpitma', chain: true, t: tt('Çarpıtılmış manşet'), d: tt('Evinin önünde verdiğin röportaj yayımlandı. Cümlelerin kesilmiş: "Bu takımla şampiyon olunmaz" demişsin gibi.'),
+    o: [
+      { t: tt('Sosyal medyadan yalanla'), fx: { basin: -4, takim: 2, taraf: 1 }, r: tt('Ham kaydı paylaştın. Takım arkadaşların seni destekledi.') },
+      { t: tt('Avukatına ver'), run: () => ({ fx: { para: -nice(wref() * 1.5 + 2000), basin: -8, kar: 1 } }), r: tt('Tekzip yayımlandı. O kanal artık sana pek sıcak değil.') },
+      { t: tt('Boş ver, büyütme'), fx: { takim: -5, hoca: -2 }, r: tt('Soyunma odasında bazıları o sözleri gerçekten söylediğini düşünüyor.') },
+    ] },
+
+  // ---------- dallanan hikâyeler: kararın haftalar sonra geri döner ----------
+  { id: 'gece_davet', w: 2, cd: 40, if: () => S.age >= 18 && S.age <= 31 && !!S.clubId && !S.aka,
+    t: tt('Maçtan iki gün önce'), d: tt('Takım arkadaşın yazdı: "Bu gece kulüpteyiz, sen de gel. İki saat, söz."'),
+    o: [
+      { t: tt('Gidiyorum'), fx: { ark: 6, takim: 3, en: -10 }, run: () => { S.fl.gece = (S.fl.gece || 0) + 1; if (chance(.6)) later('gece_foto', ri(1, 3)); }, r: tt('İki saat dört saate döndü. Bir sürü telefon vardı.') },
+      { t: tt('Bu hafta olmaz'), fx: { prof: 3, ark: -4 }, run: () => { if (chance(.5)) later('gece_kirgin', ri(4, 8)); }, r: tt('Evde erken yattın. Grupta mesajlar sabaha kadar sürdü.') },
+    ] },
+  { id: 'gece_foto', chain: true, t: tt('Gece fotoğrafı'), d: tt('Gece kulübünde, elinde bardakla çekilmiş bir fotoğrafın sosyal medyada dolaşıyor. Hoca sabah seni odasına çağırdı.'),
+    o: [
+      { t: tt('İnkâr et: "Eski fotoğraf"'), fx: { hoca: -1 }, run: () => { if (chance(.5)) later('gece_video', ri(2, 5)); }, r: tt('Hoca sana inandı. Şimdilik.') },
+      { t: tt('Özür dile'), fx: { taraf: -3, hoca: -2, kar: -1 }, r: tt('"Bir daha olmayacak." Hoca seni bir hafta yedek bekletti.') },
+      { t: tt('"Ne var bunda?"'), fx: { ego: 4, kar: -4, hoca: -5, fol: 600 }, r: tt('Gençler seni sevdi; hoca ve yönetim sevmedi.') },
+    ] },
+  { id: 'gece_video', chain: true, t: tt('Video ortaya çıktı'), d: tt('O gece çekilmiş bir video yayımlandı. "Eski fotoğraf" dediğin gece, maçtan iki gün önceymiş.'),
+    o: [
+      { t: tt('Kabul et, cezaya razı ol'), run: () => ({ fx: { para: -nice(wref() * 4 + 1000), kar: -3, hoca: -3, basin: 2 } }), r: tt('Kulüp ceza kesti. Hoca: "Yalan söylememeliydin."') },
+      { t: tt('"Bana kumpas kuruluyor"'), fx: { kar: -8, basin: -10, hoca: -6, taraf: -4 }, r: tt('Kimse inanmadı. Bu hikâye uzun süre peşini bırakmayacak.') },
+    ] },
+  { id: 'gece_kirgin', chain: true, t: tt('Gruptan çıkarıldın'), d: tt('O gece gelmediğin için takımın mesaj grubundan çıkarıldığını fark ettin. Şaka mı, mesaj mı, belli değil.'),
+    o: [
+      { t: tt('Herkese yemek ısmarla'), run: () => ({ fx: { para: -nice(wref() * .6 + 600), takim: 7, ark: 4 } }), r: tt('Masada kahkahalar. Gruba geri eklendin.') },
+      { t: tt('Umurumda değil'), fx: { takim: -5, prof: 2 }, r: tt('Soyunma odasında biraz yalnızsın ama kafan net.') },
+    ] },
+  { id: 'mahalle_cocuk', w: 2, once: true, if: () => S.rep >= 20 && !S.aka,
+    t: tt('Mahalleden bir mektup'), d: tt('Mahallenden on iki yaşında bir çocuğun annesi yazmış: "Çocuğum sizi idol ediniyor ama krampon alamıyoruz."'),
+    o: [
+      { t: tt('Kramponlarını ben alırım'), run: () => { later('mahalle_cocuk2', ri(60, 90)); return { fx: { para: -nice(800 + wref() * .2), taraf: 2, kar: 2, fol: 300 } }; }, r: tt('Kargo ertesi gün yola çıktı. İçine imzalı bir forma da koydun.') },
+      { t: tt('Mahalleye burs fonu kur'), run: () => { S.fl.burs = 1; later('vakif_teklif', ri(25, 45)); return { fx: { para: -nice(5000 + wref() * 3), kar: 5, rep: 1, aile: 4 } }; }, r: tt('On çocuk için burs fonu kuruldu. Annen haberi gazeteden okudu, ağladı.') },
+      { t: tt('Vaktim yok'), fx: { kar: -1 }, r: tt('Mektup çekmecede kaldı.') },
+    ] },
+  { id: 'mahalle_cocuk2', chain: true, t: tt('O çocuk büyüdü'), d: () => (KW ? tt('Krampon aldığın çocuk il karmasına seçilmiş. Röportajında senin adını andı: "Ablam olmasa bırakırdım."') : tt('Krampon aldığın çocuk il karmasına seçilmiş. Röportajında senin adını andı: "Abim olmasa bırakırdım."')),
+    o: [{ t: tt('Onu ara, tebrik et'), fx: { taraf: 5, rep: 1, fol: 900, mo: 4 }, r: tt('Telefonda sesi titriyordu. Bir gün aynı sahada olabilirsiniz.') }] },
+  { id: 'vakif_teklif', chain: true, t: tt('Vakıf önerisi'), d: tt('Burs fonun büyüdü. Bir dernek, adınla bir vakıf kurmayı öneriyor: daha çok çocuk, ama yönetim sorumluluğu da senin.'),
+    o: [
+      { t: tt('Vakfı kur'), run: () => { S.fl.vakif = 1; if (chance(.35)) later('vakif_skandal', ri(30, 60)); return { fx: { para: -nice(20000 + wref() * 6), kar: 6, rep: 2, taraf: 3 } }; }, r: tt('Vakıf kuruldu. Açılışta yüzlerce çocuk vardı.') },
+      { t: tt('Fon olarak kalsın'), fx: { kar: 1 }, r: tt('Küçük ama güvenli. Burslar devam ediyor.') },
+    ] },
+  { id: 'vakif_skandal', chain: true, t: tt('Vakıfta skandal'), d: tt('Vakfının muhasebecisi bağış paralarının bir kısmını zimmetine geçirmiş. Gazeteler senin adınla yazıyor.'),
+    o: [
+      { t: tt('Açığı kendi cebinden kapat'), run: () => ({ fx: { para: -nice(15000 + wref() * 5), kar: 3, basin: 4 } }), r: tt('Basın toplantısında hesapları açıkladın. Güven geri geldi.') },
+      { t: tt('Savcılığa ver, açıklama yapma'), fx: { basin: -4, kar: -2 }, r: tt('Hukuk süreci başladı. Sessizliğin yanlış anlaşıldı.') },
+    ] },
+  { id: 'agri_sir', w: 2, cd: 30, if: () => !!S.clubId && !S.aka && S.inj <= 0 && (S.age >= 26 || S.en < 55),
+    t: tt('Dizinde bir sızı'), d: tt('Isınmada dizinde bir sızı hissettin. Bu hafta önemli bir maç var; sağlık ekibi henüz bir şey bilmiyor.'),
+    o: [
+      { t: tt('Doktora söyle'), fx: { inj: 1, hoca: 2, kar: 1 }, r: tt('Bir hafta dinlenme. Hoca dürüstlüğünü not etti.') },
+      { t: tt('Sakla, oyna'), fx: { mo: 2 }, run: () => { later('agri_sonuc', ri(2, 5), { r: .5 }); }, r: tt('Kimseye söylemedin. Dizine bant sardın.') },
+      { t: tt('Ağrı kesiciyle oyna'), fx: { en: 6 }, run: () => { later('agri_sonuc', ri(2, 5), { r: .65 }); }, r: tt('İğne işe yaradı. Şimdilik.') },
+    ] },
+  { id: 'agri_sonuc', chain: true, t: tt('Dizin'), d: c => { if (c.bad == null) c.bad = chance(c.r ?? .5); return c.bad ? tt('Sızı büyüdü. MR sonucu kötü; doktor ağrıyı ne zamandır sakladığını sordu.') : tt('Sızı geçti. Riski aldın ve tuttu.'); },
+    o: [{ t: tt('Devam'), run: c => ((c && c.bad) ? { fx: { inj: ri(3, 5), hoca: -7, kar: -3 }, r: tt('Haftalarca yoksun. Hoca saklamanı affetmedi.') } : { fx: { mo: 3, ego: 2 }, r: tt('Kimse bir şey anlamadı. Bu sefer.') }), r: '' }] },
+  { id: 'kaptan_elestiri', w: 2, cd: 50, if: () => !!S.clubId && !S.aka && !S.fl.kaptan && S.rel.takim < 58 && form() < 6.5,
+    t: tt('Kaptanın sözleri'), d: tt('Takım kaptanı maç sonu konuştu: "Bazıları bu formayı hak etmiyor." Kimi kastettiğini herkes biliyor.'),
+    o: [
+      { t: tt('Soyunma odasında yüzleş'), run: () => { later('kaptan_yuzles', 1); }, fx: { ego: 2 }, r: tt('Yarın antrenmandan önce konuşacaksınız.') },
+      { t: tt('Basından cevap ver'), fx: { basin: 2, takim: -8, kar: -3, fol: 400 }, r: tt('Cevabın manşet oldu. Soyunma odası ikiye bölündü.') },
+      { t: tt('Sahada cevap ver'), run: () => { later('kaptan_sinav', 4); }, r: tt('Hiçbir şey demedin. Dört hafta sonra herkes kimin haklı olduğunu görecek.') },
+    ] },
+  { id: 'kaptan_yuzles', chain: true, t: tt('Yüz yüze'), d: () => (S.rel.takim >= 48 ? tt('Takım senin yanında durdu. Kaptan özür diledi: "Sinirle konuştum."') : tt('Konuşma bağırışa döndü. Araya girenler oldu; hoca ikinizi de odasına çağırdı.')),
+    o: [{ t: tt('Devam'), run: () => (S.rel.takim >= 48 ? { fx: { takim: 8, mo: 4 } } : { fx: { takim: -10, hoca: -5, kar: -4 } }), r: '' }] },
+  { id: 'kaptan_sinav', chain: true, t: tt('Dört hafta sonra'), d: () => (form() >= 6.9 ? tt('Sahada cevap verdin. Kaptan antrenmanda yanına geldi: "Haksızlık ettim. Takımın sana ihtiyacı var."') : tt('Formun düzelmedi. Kaptan haklı çıktı; soyunma odasında sesin kısıldı.')),
+    o: [{ t: tt('Devam'), run: () => (form() >= 6.9 ? { fx: { takim: 10, hoca: 4, kar: 3 } } : { fx: { takim: -4, mo: -4 } }), r: '' }] },
+  { id: 'eski_kulup', w: 2, once: true, if: () => (S.moves || []).some(m => m.from && club(m.from)) && S.rep >= 25 && !S.aka,
+    prep: () => ({ id: S.moves.find(m => m.from && club(m.from)).from }), t: tt('İlk kulübün zor durumda'), d: c => tt`İlk forma giydiğin ${club(c.id).n} borç batağında. Başkan aradı: "Kapıyı kapatmak üzereyiz. Bir el uzatır mısın?"`,
+    o: [
+      { t: tt('Bağış yap'), run: c => { later('eski_kulup2', ri(15, 30), { id: c.id }); return { fx: { para: -nice(wref() * 6 + 5000), kar: 4, rep: 1 } }; }, r: tt('Borcun bir kısmını kapattın. Yerel gazetede tam sayfa teşekkür ilanı çıktı.') },
+      { t: tt('Gösteri maçı düzenle'), fx: { en: -10, fol: 800, kar: 2, ark: 4 }, r: tt('Eski takım arkadaşların da geldi. Hasılat kulübe gitti.') },
+      { t: tt('Ben artık başka yerdeyim'), fx: { kar: -2 }, r: tt('Telefonu kapattıktan sonra bir süre pencereden dışarı baktın.') },
+    ] },
+  { id: 'eski_kulup2', chain: true, t: tt('Tribüne adın verildi'), d: c => tt`${club(c.id).n} kurtuldu. Kulüp, yenilenen tribünün adını seninle koydu.`,
+    o: [{ t: tt('Açılışa git'), fx: { fol: 1500, rep: 2, mo: 6, aile: 4 }, run: () => { S.fl.tribunAd = 1; }, r: tt('Kurdeleyi kestin. Çocukluğunun sahasında yüzlerce kişi seni alkışladı.') }] },
+
+  // ---------- ebeveynin gölgesi ve torpil (oğul/kız kariyeri) ----------
+  { id: 'ebeveyn_kiyas', w: 3, cd: 30, if: () => !!S.parent && S.rep >= 6,
+    t: tt('Soyadının yükü'), d: () => tt`Bir muhabir mikrofonu uzattı: "${S.parent.n} gibi olabilecek misin?" Kameralar cevabını bekliyor.`,
+    o: [
+      { t: tt('Kendi yolumu çizeceğim'), fx: { ego: 3, basin: 4, fol: 400 }, r: tt('Ertesi gün manşet: "Ben kendi adımı yazacağım."') },
+      { t: tt('O benim idolüm'), fx: { aile: 6, taraf: 4, basin: 2 }, r: tt('Tribünler bu cevabı sevdi. Evde de.') },
+      { t: tt('Bu soruyu son kez duyuyorum'), fx: { basin: -8, ego: 5, taraf: 2 }, run: () => { later('ebeveyn_kin', ri(4, 8)); }, r: tt('Muhabirin yüzü asıldı. Bu konu kapanmadı.') },
+    ] },
+  { id: 'ebeveyn_kin', chain: true, t: tt('Köşe yazısı'), d: () => tt`Geçen ay ters cevap verdiğin muhabir köşesinde yazdı: "${S.parent.n} sahada konuşurdu. ${KW ? tt('Kızı') : tt('Oğlu')} mikrofonda konuşuyor."`,
+    o: [
+      { t: tt('Sosyal medyadan cevap ver'), fx: { basin: -6, ego: 2, fol: 900 }, r: tt('Paylaşımın çok konuşuldu. Basınla aran daha da gerildi.') },
+      { t: tt('Görmezden gel, sahada konuş'), fx: { prof: 3, mo: 2 }, r: tt('Cevabı bir sonraki maçta vereceksin.') },
+    ] },
+  { id: 'torpil_fisilti', must: true, once: true, if: () => !!S.aka && !!S.aka.baba && S.aka.apps >= 2,
+    t: tt('"Torpilli"'), d: tt('Antrenmandan sonra soyunma odasında biri yüksek sesle söyledi: "Seçmeye girmeden takıma giren de var." Herkes sana bakıyor.'),
+    o: [
+      { t: tt('Sahada cevap ver'), fx: { mo: 3 }, run: () => { later('torpil_cevap', 4); }, r: tt('Hiçbir şey demedin. Dört hafta sonra herkes ne düşündüğünü sahadan bilecek.') },
+      { t: tt('Hocaya şikâyet et'), fx: { hoca: -3, takim: -6 }, r: tt('Hoca konuşmayı kesti ama "ispiyoncu" lafı da eklendi.') },
+      { t: () => tt`${PNa()} anlat`, fx: { aile: 4, takim: -8, ego: 3 }, run: () => { later('torpil_ebeveyn', 2); }, r: tt('Telefonu kapattığında sesinde bir kararlılık vardı. Bu iş büyüyecek.') },
+    ] },
+  { id: 'torpil_cevap', chain: true, t: tt('Dört hafta sonra'), d: () => (form() >= 6.8 ? tt('Son maçlarda sahada en çok konuşulan sendin. Fısıltılar kesildi; o çocuk şimdi sana pas veriyor.') : tt('Sahada istediğin gibi geçmedi. Fısıltılar yüksek sesle söylenmeye başladı.')),
+    o: [{ t: tt('Devam'), run: () => (form() >= 6.8 ? { fx: { takim: 12, mo: 5 } } : { fx: { takim: -6, mo: -4 } }), r: '' }] },
+  { id: 'torpil_ebeveyn', chain: true, t: tt('Kulüp binasında bir ziyaret'), d: () => tt`${PN()} altyapı müdürünün odasındaydı. Ertesi gün o çocuk antrenmandan uzaklaştırıldı; herkes nedenini biliyor.`,
+    o: [
+      { t: tt('Utandım, bunu istemezdim'), fx: { ego: -3, aile: -4, takim: 4 }, r: tt('Takım arkadaşlarına özür diledin. Bazıları takdir etti.') },
+      { t: tt('İyi ki arkamda'), fx: { aile: 5, takim: -6 }, run: () => { if (S.aka) S.aka.pr = Math.min(100, S.aka.pr + 6); }, r: tt('Müdür seni daha sık oynatıyor. Soyunma odası ise soğudu.') },
+    ] },
+  { id: 'ebeveyn_tribun', w: 2, cd: 26, if: () => !!S.parent && S.age <= 23,
+    t: c => tt`${PN()} tribünde`, d: () => tt`${S.parent.n} bu hafta maçını izlemeye geliyor. Kulüp kapıda karşılayacak; kameralar ikinizi aynı karede isteyecek.`,
+    o: [
+      { t: tt('Onun için oynayacağım'), fx: { mo: 6, aile: 5, fol: 300 }, r: tt('Isınırken tribüne baktın; el salladı.') },
+      { t: tt('Gelmesin, baskı oluyor'), fx: { aile: -6, zihin: 0.5 }, r: tt('Telefonda sesi kırgındı. Maçı evden izleyecek.') },
+    ] },
+  { id: 'ebeveyn_tavsiye', once: true, w: 3, if: () => !!S.parent && S.rep >= 18 && S.age <= 22,
+    t: tt('Akşam yemeğinde bir öğüt'), d: () => tt`${S.parent.n}: "${S.parent.tro >= 3 ? tt('Ben büyük kulübe erken gittim, bir yıl kulübede çürüdüm. Sen oynayacağın yeri seç.') : tt('Ben fırsatları kaçırdım. Kapı açılırsa düşünme, gir.')}"`,
+    o: [
+      { t: tt('Dinliyorum'), fx: { prof: 4, aile: 5, zihin: 0.5 }, run: () => { S.fl.ogut = S.parent.tro >= 3 ? 'oyna' : 'cesur'; }, r: tt('Bu sözleri bir kenara yazdın.') },
+      { t: tt('Benim dönemim başka'), fx: { ego: 4, aile: -5 }, r: tt('Masada bir sessizlik oldu. Tatlıyı kimse yemedi.') },
     ] },
 
   // ---------- şöhret ve para ----------
@@ -672,7 +947,7 @@ function inst(ev, ctx) {
   S.cd[ev.id] = now + (ev.cd || 12);
   if (ev.once) S.fl['e_' + ev.id] = 1;
   const c = ctx || (ev.prep ? ev.prep() : {});
-  return { ev, ctx: c, title: typeof ev.t === 'function' ? ev.t(c) : ev.t, text: typeof ev.d === 'function' ? ev.d(c) : ev.d, opts: ev.o.filter(o => !o.if || o.if(c)).map(o => (KW ? { ...o, t: kx(o.t) } : o)) };
+  return { ev, ctx: c, title: typeof ev.t === 'function' ? ev.t(c) : ev.t, text: typeof ev.d === 'function' ? ev.d(c) : ev.d, opts: ev.o.filter(o => !o.if || o.if(c)).map(o => (typeof o.t === 'function' ? { ...o, t: o.t(c) } : o)).map(o => (KW ? { ...o, t: kx(o.t) } : o)) };
 }
 
 export function pickEvent() {

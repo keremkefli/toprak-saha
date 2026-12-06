@@ -468,15 +468,15 @@ export const ATTR = { sut: tt('Şut'), pas: tt('Pas'), teknik: tt('Teknik'), hiz
 export const POS = {
   KL: { n: tt('Kaleci'), w: { kaleci: .55, zihin: .2, guc: .1, pas: .08, hiz: .07 }, m: { kurtaris: 56, pas: 14, duvar: 8, penkurtar: 5, cikis: 12, birebir: 10 }, b: { kaleci: 24, zihin: 3 } },
   DF: { n: tt('Defans'), w: { savunma: .35, guc: .18, kafa: .15, hiz: .12, zihin: .12, pas: .08 }, m: { savunma: 38, markaj: 14, kafa: 12, pas: 20, orta: 12, blok: 12 }, b: { savunma: 9, guc: 5, kafa: 4 } },
-  OS: { n: tt('Orta Saha'), w: { pas: .3, teknik: .2, zihin: .15, sut: .1, savunma: .1, guc: .08, hiz: .07 }, m: { pas: 26, sut: 14, calim: 12, savunma: 10, markaj: 6, frikik: 7, orta: 10, korner: 7, vole: 2, ribaund: 3, kesme: 10 }, b: { pas: 8, teknik: 5, zihin: 3 } },
-  KN: { n: tt('Kanat'), w: { hiz: .25, teknik: .25, pas: .18, sut: .17, zihin: .1, guc: .05 }, m: { calim: 24, pas: 12, sut: 19, kafa: 4, orta: 20, vole: 5, korner: 6, kosu: 9, verkac: 11 }, b: { hiz: 8, teknik: 6, pas: 2 } },
-  FV: { n: tt('Forvet'), w: { sut: .3, teknik: .18, hiz: .15, kafa: .12, zihin: .1, guc: .08, pas: .07 }, m: { sut: 30, kafa: 12, calim: 13, pas: 9, penalti: 5, vole: 8, rovesata: 4, orta: 6, kosu: 11, ribaund: 8, asirtma: 8 }, b: { sut: 8, kafa: 4, teknik: 3 } },
+  OS: { n: tt('Orta Saha'), w: { pas: .3, teknik: .2, zihin: .15, sut: .1, savunma: .1, guc: .08, hiz: .07 }, m: { pas: 26, sut: 14, calim: 12, savunma: 10, markaj: 6, frikik: 7, orta: 10, korner: 7, vole: 2, ribaund: 3, kesme: 10, kpas: 6 }, b: { pas: 8, teknik: 5, zihin: 3 } },
+  KN: { n: tt('Kanat'), w: { hiz: .25, teknik: .25, pas: .18, sut: .17, zihin: .1, guc: .05 }, m: { calim: 24, pas: 12, sut: 19, kafa: 4, orta: 20, vole: 5, korner: 6, kosu: 9, verkac: 11, kpas: 8 }, b: { hiz: 8, teknik: 6, pas: 2 } },
+  FV: { n: tt('Forvet'), w: { sut: .3, teknik: .18, hiz: .15, kafa: .12, zihin: .1, guc: .08, pas: .07 }, m: { sut: 30, kafa: 12, calim: 13, pas: 9, penalti: 5, vole: 8, rovesata: 4, orta: 6, kosu: 11, ribaund: 8, asirtma: 8, kpas: 8 }, b: { sut: 8, kafa: 4, teknik: 3 } },
 };
 
 export const ORIGINS = {
   mahalle: { n: tt('Mahalle Sahası'), d: tt('Toprak sahada büyüdün, kimse seni tanımıyor. En alttan, 2. Amatör Lig\'den başlarsın. Evde para dar.'), tier: 8, at: { teknik: 4, zihin: 3 }, money: 500, fl: { dar: 1 }, pot: 1 },
   okul: { n: tt('Okul Takımı'), d: tt('Beden eğitimi öğretmenin seni fark etti. 1. Amatör Lig\'de başlarsın, okul notların iyi.'), tier: 7, at: { pas: 2, zihin: 2 }, money: 2500, egt: 25 },
-  altyapi: { n: tt('Akademi Çıkışlı'), d: tt('Profesyonel bir kulübün akademisinde yetiştin ama sözleşme alamadın. Süper Amatör Lig\'de başlarsın. Ailen uzakta.'), tier: 6, all: 5, money: 4000, pot: 2, rel: { aile: -10 } },
+  altyapi: { n: tt('Akademi Çıkışlı'), d: tt('Büyük kulüplerin U16 seçmelerine katılırsın. Akademide parlarsan U19\'dan A takıma yükselirsin; seçmeleri geçemezsen Süper Amatör Lig\'de başlarsın. Ailen uzakta.'), tier: 6, all: 5, money: 4000, pot: 2, rel: { aile: -10 } },
   gurbet: { n: tt('Gurbetçi'), d: tt('Avrupa\'da doğdun, ailen memlekete döndü. Doğduğun ülkenin dilini bilirsin. İleride milli takım tercihi önüne gelir.'), tier: 7, at: { teknik: 3, guc: 3 }, money: 9000, dil: 55, fl: { gurbet: 1 } },
 };
 
@@ -569,17 +569,18 @@ export const SESS = [
 // Piyasadaki algın
 export const PTAG = { formsuz: tt('Formsuz'), duzenli: tt('Düzenli oyuncu'), yukselen: tt('Yükselen oyuncu'), genc: tt('Genç yetenek'), yildiz: tt('Ligin yıldızı') };
 
+// lt: menajerin seninle çalışması için en az hangi lig seviyesinde oynaman gerekir (ltw: kadın dünyası). İyi menajer amatöre bakmaz.
 export const AGENTS = [
   { n: 'Kemal Aksoy', d: tt('Mahallenin abisi. Az komisyon, az bağlantı.'), cut: .05, pw: .2, hi: tt('"Söyle bakalım, dinliyorum."') },
-  { n: 'Selin Karaca', d: tt('Ligleri iyi tanır. Dengeli seçim.'), cut: .10, pw: .55, hi: tt('"Rakamlar önümde. Ne konuşuyoruz?"') },
-  { n: 'Viktor Lang', d: tt('Avrupa bağlantılı ağır top. Pahalı.'), cut: .15, pw: .95, hi: tt('"Kısa tut, üç telefon bekliyor."') },
-  { n: 'Deniz Arman', d: tt('Yıldızların menajeri. Kapıları tekmeyle açar; payı da ona göre.'), cut: .2, pw: 1.25, rep: 60, hi: tt('"Yıldızım, bugün kimin kapısını çalıyoruz?"') },
+  { n: 'Selin Karaca', lt: 5, ltw: 3, d: tt('Ligleri iyi tanır. Dengeli seçim.'), cut: .10, pw: .55, hi: tt('"Rakamlar önümde. Ne konuşuyoruz?"') },
+  { n: 'Viktor Lang', lt: 3, ltw: 2, d: tt('Avrupa bağlantılı ağır top. Pahalı.'), cut: .15, pw: .95, hi: tt('"Kısa tut, üç telefon bekliyor."') },
+  { n: 'Deniz Arman', lt: 2, ltw: 1, d: tt('Yıldızların menajeri. Kapıları tekmeyle açar; payı da ona göre.'), cut: .2, pw: 1.25, rep: 60, hi: tt('"Yıldızım, bugün kimin kapısını çalıyoruz?"') },
   { n: 'Amcan', d: tt('Aileden biri. Seni kandırmaz ama kimseyi de tanımaz.'), cut: .03, pw: .08, hi: tt('"Çayı koydum, anlat."') },
 ];
 
 export const NATIONS = [['İspanya', 86], ['Fransa', 87], ['Almanya', 85], ['İtalya', 83], ['Hollanda', 83], ['Portekiz', 85], ['Hırvatistan', 80], ['İsviçre', 78], ['Avusturya', 77], ['Çekya', 75], ['Macaristan', 74], ['Galler', 73], ['Gürcistan', 72], ['İzlanda', 70], ['Bulgaristan', 68], ['Karadağ', 68], ['Türkiye', 79]];
 
-export const ROLE = { '11': tt('İlk 11'), rot: tt('Rotasyon'), genc: tt('Gelecek vaat eden'), yedek: tt('Yedek'), yok: tt('Kadro dışı') };
+export const ROLE = { '11': tt('İlk 11'), rot: tt('Rotasyon'), genc: tt('Gelecek vaat eden'), yedek: tt('Yedek'), yok: tt('Kadro dışı'), aka: tt('Altyapı') };
 
 export const MOM = {
   sut: { n: tt('Şut', 'an'), i: tt('Ceza sahası önünde top sende. Kaleyi düşün!') },
@@ -605,6 +606,7 @@ export const MOM = {
   kesme: { n: tt('Pas arası'), i: tt('Rakip orta sahada topu döndürüyor. Araya gir!') },
   verkac: { n: tt('Ver-kaç'), i: tt('Kanatta önünde bir adam var, arkadaşın içeride boşta.') },
   asirtma: { n: tt('Aşırtma'), i: tt('Kaleciyle karşı karşıyasın ve o üstüne çıkıyor!') },
+  kpas: { n: tt('Kale önü pas'), i: tt('Ceza sahasının önündesin. Arkadaşın içeride boşa kaçıyor, arada bir savunmacı var.') },
 };
 
 export const FILL = [
@@ -785,7 +787,7 @@ const OTXT = {
   k: {
     mahalle: [tt('Mahallede erkeklerle top oynayarak büyüdün, kimse seni tanımıyor. En alttan, Kadınlar 3. Ligi\'nden başlarsın. Evde para dar.'), 4],
     okul: [tt('Beden eğitimi öğretmenin seni fark etti. Kadınlar 3. Ligi\'nde başlarsın, okul notların iyi.'), 4],
-    altyapi: [tt('Büyük bir kulübün kız akademisinde yetiştin ama A takıma alınmadın. Kadınlar 2. Ligi\'nde başlarsın. Ailen uzakta.'), 3],
+    altyapi: [tt('Büyük kulüplerin kız akademisi seçmelerine katılırsın. U16\'dan A takıma yükselmeye çalışırsın; olmazsa Kadınlar 2. Ligi\'nde başlarsın. Ailen uzakta.'), 3],
     gurbet: [ORIGINS.gurbet.d, 4],
   },
 };
@@ -824,11 +826,11 @@ export const SCN = {
 export const MVAR = {
   dar: { n: tt('Dar açı'), d: tt('Top kanatta kaldı, kale dar görünüyor.'), k: ['sut'], vr: { side: 1, acc: 1.12 }, dif: .04, rt: .2 },
   kalabalik: { n: tt('Kalabalık'), d: tt('Önün insan dolu; bir kişi fazla basıyor.'), k: ['sut', 'pas', 'calim'], vr: { n: 1 }, dif: .04, rt: .15 },
-  kontra: { n: tt('Kontra atak'), d: tt('Savunma dağınık, önün açık. Çabuk ol.'), k: ['sut', 'calim', 'pas'], vr: { n: -1, t: .75 }, dif: -.03, rt: 0 },
-  baski: { n: tt('Baskı altında'), d: tt('Düşünecek vakit yok.'), k: ['pas', 'sut', 'orta', 'korner', 'ribaund'], vr: { t: .64 }, dif: .04, rt: .15 },
+  kontra: { n: tt('Kontra atak'), d: tt('Savunma dağınık, önün açık. Çabuk ol.'), k: ['sut', 'calim', 'pas', 'kpas'], vr: { n: -1, t: .75 }, dif: -.03, rt: 0 },
+  baski: { n: tt('Baskı altında'), d: tt('Düşünecek vakit yok.'), k: ['pas', 'sut', 'orta', 'korner', 'ribaund', 'kpas'], vr: { t: .64 }, dif: .04, rt: .15 },
   yildiz: { n: tt('Zorlu rakip'), d: tt('Karşındaki bugün gününde: daha hızlı, daha sert.'), k: ['calim', 'savunma', 'markaj'], vr: { sp: 1.15 }, dif: .05, rt: .25 },
   yorgun: { n: tt('Yorgun savunma'), d: tt('Rakibin bacakları ağırlaştı.'), k: ['calim', 'sut', 'pas', 'kosu'], vr: { sp: .84 }, dif: -.04, rt: 0, from: 65 },
-  sondk: { n: tt('Son dakikalar'), d: tt('Bu top maçın kaderini belirler.'), k: ['sut', 'kafa', 'pas', 'calim', 'savunma', 'markaj', 'orta', 'korner', 'frikik', 'kurtaris', 'kosu'], vr: { t: .85, acc: 1.08, sp: 1.06 }, dif: .03, rt: .35, from: 82 },
+  sondk: { n: tt('Son dakikalar'), d: tt('Bu top maçın kaderini belirler.'), k: ['sut', 'kafa', 'pas', 'calim', 'savunma', 'markaj', 'orta', 'korner', 'frikik', 'kurtaris', 'kosu', 'kpas'], vr: { t: .85, acc: 1.08, sp: 1.06 }, dif: .03, rt: .35, from: 82 },
   uzak: { n: tt('Uzak mesafe'), d: tt('Kale uzak: isabet zor, kaleci hazır.'), k: ['sut', 'frikik'], vr: { acc: 1.28 }, dif: .05, rt: .3 },
   sert: { n: tt('Yakın mesafe'), d: tt('Vuruş burnunun dibinden geliyor.'), k: ['kurtaris', 'cikis'], vr: { sp: 1.22 }, dif: .06, rt: .3 },
 };

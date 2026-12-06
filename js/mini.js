@@ -44,7 +44,8 @@ export const INTRO = {
   birebir: [tt('BİRE BİR'), tt('Analogla forvetle kale arasında dur.'), tt('Halka yeşilken KAPAN. Erken çıkarsan aşırtır.'), 'drag'],
   blok: [tt('ŞUT BLOKU'), tt('Analogla kesik çizginin üstüne gir.'), tt('ŞUT yazısı çıkınca BLOK ile ayağını uzat.'), 'drag'],
   kesme: [tt('PAS ARASI'), tt('Kesik çizgi pasın gideceği yeri gösterir.'), tt('Top yoldayken üstüne dokun.'), 'tap'],
-  verkac: [tt('VER-KAÇ'), tt('Çizgi yeşilken arkadaşına dokun.'), tt('Dönüş pasında imleç yeşile girince dokun.'), 'tap'],
+  verkac: [tt('VER-KAÇ'), tt('Çizgi yeşilken arkadaşına dokun.'), tt('Dönüşte sen ve top çemberde buluşunca dokun.'), 'tap'],
+  kpas: [tt('KALE ÖNÜ'), tt('Yol yeşilken koşan arkadaşına dokun.'), tt('Kaleye dokunursan kendin vurursun.'), 'tap'],
   asirtma: [tt('AŞIRTMA'), tt('Kaleci üstüne çıksın, bekle.'), tt('Güç çubuğu yeşildeyken dokun.'), 'tap'],
 };
 
@@ -832,20 +833,28 @@ function cutGame(m, o) {
   };
 }
 
-// Ver-kaç (kanat): önündeki adam yolu kapatmıyorken arkadaşına ver; dönüş pasında imleç yeşile girince dokun.
+// Ver-kaç (kanat): önündeki adam yolu kapatmıyorken arkadaşına ver; dönüşte koşarken çembere girdiğin anda, top da
+// çemberdeyken dokun. Çubuktaki yeşil bölge tam olarak ikinizin aynı anda çemberde olduğu süredir.
 function wallGame(m, o) {
-  const V = o.vr || {}, me = { x: 110, y: 340 }, mt = { x: 270, y: 250 }, d = { x: 170, y: 290 }, run = { x: 205, y: 150 };
-  const zw = clamp((.2 + o.skill * .1 - o.oppQ * .05) / o.hard, .09, .32), z0 = rnd(.5, .66), spd = (.65 + o.oppQ * .35) * o.hard * (V.sp || 1);
-  const ds = (55 + o.oppQ * 45) * o.hard, T0 = 4.2;
+  const V = o.vr || {}, st = { x: 110, y: 340 }, me = { x: 110, y: 340 }, mt = { x: 270, y: 250 }, d = { x: 170, y: 290 }, run = { x: 205, y: 150 };
+  const R = clamp((26 + o.skill * 14 - o.oppQ * 5) / o.hard, 16, 42), spd = (.65 + o.oppQ * .35) * o.hard * (V.sp || 1);
+  const b2 = { x: run.x + (run.x - mt.x) * .6, y: run.y + (run.y - mt.y) * .6 }, pb = 1 / 1.6, pc = pb + rnd(-.05, .05);   // top çembere p=.625'te varır; sen biraz önce ya da sonra
+  const ballAt = p => ({ x: lerp(mt.x, b2.x, p), y: lerp(mt.y, b2.y, p) });
+  const meAt = p => { const q = Math.min(1.35, p / pc); return { x: st.x + (run.x - st.x) * q, y: st.y + (run.y - st.y) * q }; };
+  const inC = q => Math.hypot(q.x - run.x, q.y - run.y) <= R;
+  let z0 = -1, z1 = -1;   // ikinizin de çemberde olduğu aralık (sayısal)
+  for (let p = 0; p <= 1; p += .002) if (inC(ballAt(p)) && inC(meAt(p))) { if (z0 < 0) z0 = p; z1 = p; }
+  if (z0 < 0) { z0 = pb - .03; z1 = pb + .03; }
+  const zw = z1 - z0, ds = (55 + o.oppQ * 45) * o.hard, T0 = 4.2;
   let ph = 'pas', t = 0, p = 0, dir = 1, done = false, b = { x: me.x + 6, y: me.y - 10 }, okEnd = false;
   const blocked = () => segD(d.x, d.y, me.x, me.y, mt.x, mt.y) < 24;
   const end = (out, ok) => { done = true; okEnd = ok; if (ok) { m.burst(run.x, run.y, 16, ['#fff', OKC()], 150); sfx.up(); } else { m.shake(6); sfx.ooh(); } m.finish({ out }); };
   return {
-    _s: { zone: () => [z0, z0 + zw], p: () => (ph === 'don' ? p : -1), blocked },
+    _s: { zone: () => [z0, z1], p: () => (ph === 'don' ? p : -1), blocked },
     down() {
       if (done) return;
       if (ph === 'pas') { if (blocked()) { b.x = d.x; b.y = d.y; return end('kaptirdi', false); } ph = 'git'; t = 0; sfx.kick(); return; }
-      if (ph === 'don') { if (p >= z0 && p <= z0 + zw) end('gecti', true); else end('kaptirdi', false); }
+      if (ph === 'don') { if (p >= z0 && p <= z1) end('gecti', true); else end('kaptirdi', false); }
     },
     update(dt) {
       if (done) return; t += dt;
@@ -856,15 +865,20 @@ function wallGame(m, o) {
         const q = Math.min(1, t / .3); b.x = lerp(me.x, mt.x, q); b.y = lerp(me.y - 10, mt.y, q);
         if (q >= 1) { ph = 'don'; t = 0; p = 0; sfx.kick(); }
       } else {
-        p += spd * dt; me.x = lerp(110, run.x, Math.min(1, p * 1.2)); me.y = lerp(340, run.y, Math.min(1, p * 1.2));
-        b.x = lerp(mt.x, run.x, p); b.y = lerp(mt.y, run.y, p);
+        p += spd * dt; const mp = meAt(p), bp = ballAt(p); me.x = mp.x; me.y = mp.y; b.x = bp.x; b.y = bp.y;
         if (p >= 1) end('kaptirdi', false);
       }
     },
     draw(g) {
       pitch(g);
       if (ph === 'pas' && !done) { const bl = blocked(); g.strokeStyle = bl ? BADC() : OKC(); g.lineWidth = 3; g.setLineDash(bl ? [4, 6] : []); g.beginPath(); g.moveTo(me.x, me.y - 10); g.lineTo(mt.x, mt.y); g.stroke(); g.setLineDash([]); }
-      if (ph !== 'pas') { g.setLineDash([5, 7]); g.strokeStyle = 'rgba(255,210,63,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(mt.x, mt.y); g.lineTo(run.x, run.y); g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(run.x, run.y, 12, 0, 7); g.strokeStyle = '#ffd23f'; g.stroke(); }
+      if (ph !== 'pas') {
+        g.setLineDash([5, 7]); g.strokeStyle = 'rgba(255,210,63,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(mt.x, mt.y); g.lineTo(b2.x, b2.y); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(st.x, st.y); g.lineTo(run.x, run.y); g.stroke(); g.setLineDash([]);
+        const both = ph === 'don' && p >= z0 && p <= z1, mine = ph === 'don' && inC(me);
+        g.beginPath(); g.arc(run.x, run.y, R, 0, 7); g.fillStyle = both ? 'rgba(47,191,113,.35)' : mine ? 'rgba(255,210,63,.18)' : 'rgba(255,255,255,.06)'; g.fill();
+        g.lineWidth = both ? 4 : 2; g.strokeStyle = both ? OKC() : '#ffd23f'; g.stroke(); g.lineWidth = 2;
+      }
       man(g, d.x, d.y, o.co, false); man(g, mt.x, mt.y, o.cu, false); man(g, me.x, me.y, o.cu, true);
       ballD(g, b.x, b.y, 6);
       if (ph === 'don' || (done && okEnd)) {
@@ -873,6 +887,63 @@ function wallGame(m, o) {
         g.fillStyle = '#7a1f1f'; g.fillRect(bx0, by0, bw, 18); g.fillStyle = '#2fbf71'; g.fillRect(bx0 + z0 * bw, by0, zw * bw, 18);
         g.fillStyle = '#fff'; g.fillRect(bx0 + Math.min(1, p) * bw - 2, by0 - 5, 4, 28);
       } else if (ph === 'pas') { head(g, tt('ARKADAŞINA DOKUN'), 180, 424, 18, 'rgba(255,255,255,.85)'); timer(g, 1 - t / T0); }
+    },
+  };
+}
+
+// Kale önü pas (forvet, kanat, orta saha): ceza sahası önündesin. Arkadaşın içeride koşuyor, arada bir savunmacı ve kaleci var.
+// Yol yeşilken arkadaşına dokun: asist pası. Ya da kaleye dokun: kendin vurursun, kaleci köşeyi kapatmışsa çıkarır.
+function boxPassGame(m, o) {
+  const V = o.vr || {}, me = { x: rnd(125, 235), y: 188 }, gk = { x: 180, y: 28 };
+  const mate = { x: me.x < 180 ? 262 : 98, y: rnd(78, 106), vx: (me.x < 180 ? -1 : 1) * (34 + o.oppQ * 10) };
+  const d = { x: 180, y: 150 }, w = (1.5 + o.oppQ * 1.3) * o.hard * (V.sp || 1), ph = rnd(0, 6), A = 58 + o.oppQ * 12;
+  const lw = clamp(21 - o.skill * 5 + o.oppQ * 3, 12, 26), T = clamp(5.2 / o.hard * (V.t || 1), 3, 6);
+  let t = 0, done = false, ball = null, okEnd = false;
+  const blocked = () => segD(d.x, d.y, me.x, me.y - 8, mate.x, mate.y) < lw;
+  const end = (out, ok, tx, ty) => {
+    done = true; okEnd = ok; ball = { x0: me.x + 8, y0: me.y - 10, x1: tx, y1: ty, t: 0, out };
+    if (out === 'gol') { m.burst(tx, 10, 24, ['#fff', ME.c1, '#ffd23f'], 180); m.shake(8); m.flash(.45); sfx.net(); sfx.goal(); }
+    else if (ok) { m.burst(tx, ty, 14, ['#fff', OKC()], 130); sfx.up(); }
+    else { m.shake(5); sfx.ooh(); if (out === 'kurtaris') sfx.save(); }
+    m.finish({ out });
+  };
+  return {
+    _s: { blocked, mate: () => mate, gk: () => gk, me },
+    down(x, y) {
+      if (done) return; sfx.kick();
+      if (y < 70 && x > 120 && x < 240) {   // kaleye: kendin vur
+        const ax = clamp(x, 146, 214);
+        if (segD(d.x, d.y, me.x, me.y - 8, ax, 6) < 15) return end('blok', false, d.x, d.y);
+        if (Math.abs(gk.x - ax) < 13 + o.oppQ * 8 - o.skill * 4) return end('kurtaris', false, gk.x, gk.y + 6);
+        if (Math.random() < .1 + o.oppQ * .08 - o.skill * .05) return end('aut', false, ax < 180 ? 128 : 232, -10);
+        return end('gol', true, ax, 4);
+      }
+      if (hyp({ x, y }, mate) < 60) {   // arkadaşına: pas
+        if (blocked()) return end('kesildi', false, d.x, d.y);
+        return end('ok', true, mate.x, mate.y);
+      }
+    },
+    update(dt) {
+      if (done) return; t += dt;
+      mate.x += mate.vx * dt; if (mate.x < 88 || mate.x > 272) { mate.vx *= -1; mate.x = clamp(mate.x, 88, 272); }
+      const cx = (me.x + mate.x) / 2; d.x = clamp(cx + Math.sin(t * w + ph) * A, 60, 300); d.y = lerp(me.y, mate.y, .48) + Math.cos(t * w * .7) * 8;
+      const gt = clamp(180 + (me.x - 180) * .35 + Math.sin(t * 1.7) * 10, 150, 210); gk.x += clamp(gt - gk.x, -70 * dt, 70 * dt);
+      if (t >= T) end('gec', false, d.x, d.y);
+    },
+    after(dt) { if (ball) ball.t += dt; },
+    draw(g) {
+      box(g);
+      if (!done) {
+        const bl = blocked(); g.strokeStyle = bl ? BADC() : OKC(); g.lineWidth = 3; g.setLineDash(bl ? [4, 6] : []);
+        g.beginPath(); g.moveTo(me.x, me.y - 8); g.lineTo(mate.x, mate.y); g.stroke(); g.setLineDash([]);
+        g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(140, 8, 80, 30); head(g, tt('ŞUT'), 180, 48, 12, 'rgba(255,255,255,.5)');
+      }
+      man(g, gk.x, gk.y, '#ffd23f', false, 1.1, 1);
+      man(g, d.x, d.y, o.co, false); man(g, mate.x, mate.y, o.cu, true); man(g, me.x, me.y, o.cu, true);
+      if (ball) { const q = Math.min(1, ball.t / (ball.out === 'gol' || ball.out === 'aut' ? .45 : .35)); ballD(g, lerp(ball.x0, ball.x1, q), lerp(ball.y0, ball.y1, q), 6); }
+      else ballD(g, me.x + 8, me.y - 10, 6);
+      if (!done) { head(g, blocked() ? tt('YOL KAPALI') : tt('PAS AÇIK'), 180, 424, 20, blocked() ? 'rgba(255,255,255,.7)' : '#ffd23f'); timer(g, 1 - t / T); }
+      else if (okEnd && ball.out === 'ok') head(g, tt('ASİST PASI'), 180, 424, 20, OKC());
     },
   };
 }
@@ -927,7 +998,7 @@ export const GAMES = {
   orta: (m, o) => crossGame(m, { ...o, variant: 'orta' }), korner: (m, o) => crossGame(m, { ...o, variant: 'korner' }),
   pas: passGame, calim: dribGame, savunma: defGame, kurtaris: keepGame, duvar: keepGame, penkurtar: (m, o) => keepGame(m, { ...o, pen: 1 }),
   kosu: (m, o) => timeGame(m, { ...o, variant: 'kosu' }), cikis: (m, o) => timeGame(m, { ...o, variant: 'cikis' }), ribaund: tapGame, markaj: trackGame,
-  birebir: oneGame, blok: blockGame, kesme: cutGame, verkac: wallGame, asirtma: chipGame,
+  birebir: oneGame, blok: blockGame, kesme: cutGame, verkac: wallGame, asirtma: chipGame, kpas: boxPassGame,
 };
 const PADS = { calim: tt('ÇALIM'), savunma: tt('KAY'), markaj: tt('PRES'), kurtaris: tt('UZAN'), duvar: tt('UZAN'), penkurtar: tt('UZAN'), birebir: tt('KAPAN'), blok: tt('BLOK') };   // analog + eylem tuşu kullanan oyunlar
 
@@ -1070,10 +1141,23 @@ export class Pitch {
   attack(us) { this.pos = us; this.push = us ? .2 : -.2; const p = (us ? this.us : this.op)[9 + (Math.random() < .5 ? 0 : 1)]; this.b.tx = p.x; this.b.ty = p.y; this.b.sp = 1.5; this.next = .5; }
   goal(us) { this.b.tx = us ? 1.01 : -.01; this.b.ty = .5 + (Math.random() - .5) * .12; this.b.sp = 3.2; this.lock = 1.5; this.flash = 1.5; this.fu = us; }
   // an sana geliyor: top oyuncunun ayağına
-  focus() { if (this.me < 0) return; const p = this.us[this.me]; this.pos = true; this.b.tx = p.x; this.b.ty = p.y; this.b.sp = 2; this.ring = 2.2; this.lock = 1.6; }
+  // duran toplarda top yerine konur: penaltı noktası, frikik yeri, korner bayrağı; oyuncu topun başına geçer
+  focus(k) {
+    if (this.me < 0) return; const p = this.us[this.me], r = Math.random(), up = r < .5;
+    const SP = {
+      penalti: [.895, .5, .86, .5], penkurtar: [.105, .5, .02, .5],
+      frikik: [.74, .3 + r * .4, .71, .3 + r * .4], duvar: [.26, .3 + r * .4, this.me === 0 ? .03 : .2, .5],
+      korner: [.99, up ? .02 : .98, .975, up ? .04 : .96],
+    }[k];
+    this.pos = true; this.ring = 2.2;
+    if (!SP) { this.pin = null; this.b.tx = p.x; this.b.ty = p.y; this.b.sp = 2; this.lock = 1.6; return; }
+    this.pos = k !== 'penkurtar' && k !== 'duvar'; this.push = 0;
+    this.b.x = this.b.tx = SP[0]; this.b.y = this.b.ty = SP[1]; this.trail = [];
+    this.pin = { x: SP[2], y: SP[3] }; p.x = SP[2]; p.y = SP[3]; this.lock = 2.6;
+  }
   step(dt) {
     this.t += dt; const b = this.b;
-    if (this.lock > 0) { this.lock -= dt; if (this.lock <= 0 && (b.tx > 1 || b.tx < 0)) { b.x = b.tx = .5; b.y = b.ty = .5; this.push = 0; this.pos = !this.fu; this.next = .7; } }
+    if (this.lock > 0) { this.lock -= dt; if (this.lock <= 0) this.pin = null; if (this.lock <= 0 && (b.tx > 1 || b.tx < 0)) { b.x = b.tx = .5; b.y = b.ty = .5; this.push = 0; this.pos = !this.fu; this.next = .7; } }
     else if ((this.next -= dt) <= 0) {   // paslaşma: topa sahip takımın bir oyuncusuna
       if (Math.random() < .16) { this.pos = !this.pos; this.push = this.pos ? .08 : -.08; }
       const T = this.pos ? this.us : this.op, p = T[1 + Math.floor(Math.random() * 10)];
@@ -1083,6 +1167,7 @@ export class Pitch {
     if (d > v) { b.x += dx / d * v; b.y += dy / d * v; } else { b.x = b.tx; b.y = b.ty; }
     this.trail.push([b.x, b.y]); if (this.trail.length > 7) this.trail.shift();
     const mv = (T, sign) => T.forEach((p, i) => {
+      if (this.pin && T === this.us && i === this.me) { p.x += (this.pin.x - p.x) * Math.min(1, dt * 8); p.y += (this.pin.y - p.y) * Math.min(1, dt * 8); return; }
       const k = i === 0 ? .03 : .22, tx = clamp(p.hx + (b.x - .5) * k + this.push * sign * (i ? 1 : .2), .02, .98), ty = p.hy + (b.y - p.hy) * (i ? .16 : .3) + Math.sin(this.t * 1.3 + i * 2.1) * .012;
       p.x += (tx - p.x) * Math.min(1, dt * 2.6); p.y += (ty - p.y) * Math.min(1, dt * 2.6);
     });
