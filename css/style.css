@@ -42,7 +42,7 @@ p.mut.sm { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .sub { display: flex; align-items: center; gap: 6px; font: 800 14px/1 var(--fh); letter-spacing: .1em; text-transform: uppercase; color: var(--mu); margin-top: 4px; }
 .bar { height: 6px; background: #0a0908; overflow: hidden; transform: skewX(-14deg); }
 .bar i { display: block; height: 100%; background: var(--gr); transition: width .3s; }
-.bar.mo i { background: var(--bl); } .bar.hot i { background: var(--or); }
+.bar.mo i { background: var(--bl); } .bar.hot i { background: var(--or); } .bar.gr i { background: var(--gr, #3fbf6a); } .bar.rd i { background: var(--rd); }
 .kv { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--mu); }
 .kv span { flex: 1; } .kv b { color: var(--tx); text-align: right; font-weight: 600; } .kv b.neg { color: var(--rd); }
 .kv.tot { border-top: 1px solid var(--ln); padding-top: 9px; }
@@ -1007,3 +1007,8 @@ main { min-width: 0; } main > * { min-width: 0; max-width: 100%; }
 .ccode.big { justify-content: center; padding: 16px 10px; } .ccode.big b { font-size: 22px; }
 .cld .neg { color: var(--rd); }
 .cin { width: 100%; padding: 12px; background: var(--p2); border: 1px solid var(--ln); border-radius: 4px; color: var(--tx); font: 700 18px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; }
+
+/* futbolculuk geçmişi: kulüp rozetleri; transfer pazarında eski öğrenci etiketi */
+.pcls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .pcl { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,.05); font-size: 12px; } .pcl small { color: var(--mu); }
+.tb .gradb, .gradb { display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 6px; background: var(--ye); color: #14110e !important; font-style: normal; font-size: 10px; font-weight: 800; vertical-align: middle; }
+.scst { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; } .scst span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 11px; background: rgba(255,255,255,.05); color: var(--mu); } .scst span.ok { background: rgba(47,191,113,.16); color: var(--gr); }
