@@ -432,7 +432,7 @@ export function income() {
 export const yrPrice = it => nice(it.yr * (WEEKS - S.week + 1) / WEEKS);
 export function buy(id) {
   const it = SHOP.find(x => x.id === id);
-  if (has(id)) return;
+  if (!it || has(id)) return;
   const price = it.p || yrPrice(it);
   if (S.money < price) return;
   S.money -= price;
@@ -2386,6 +2386,10 @@ const IVQ = [
     { t: tt('Kararlara saygı duyuyorum'), fx: { hoca: 1 }, ref: .15, say: tt('Hakem ne derse o. Oyunumuza bakarız.') },
     { t: tt('O çizgiyi kim çekti?'), fx: { taraf: 4 }, ref: -.3, say: tt('Çizgiyi kimin çektiğini çok merak ediyorum.') },
     { t: tt('Bu kararlarla futbol oynanmaz'), fx: { taraf: 5, hoca: -1 }, ref: -.5, fine: 1, say: tt('Bu kararlarla futbol oynanmaz. Cezam neyse çekerim.') }] },
+  { id: 'p_flag', k: 'post', if: c => c.flagAg, q: tt('Golünüz ofsayt denip sayılmadı. Karar doğru muydu?'), a: [
+    { t: tt('Kararlara saygı duyuyorum'), fx: { hoca: 1 }, ref: .15, say: tt('Hakem ne derse o. Oyunumuza bakarız.') },
+    { t: tt('Ofsayt değildi'), fx: { taraf: 4 }, ref: -.3, say: tt('Ofsayt değildi. Görüntüleri herkes izlesin.') },
+    { t: tt('Bu kararlarla futbol oynanmaz'), fx: { taraf: 5, hoca: -1 }, ref: -.5, fine: 1, say: tt('Bu kararlarla futbol oynanmaz. Cezam neyse çekerim.') }] },
   { id: 'p_hoca', k: 'post', w: .6, q: tt('{co} hoca {tac} oynatıyor. Bu sistem sana uyuyor mu?'), a: [
     { t: tt('Hocam ne derse o'), fx: { hoca: 5 }, say: tt('Hocamız ne isterse sahada onu yaparım.') },
     { t: tt('Her hafta daha iyi anlıyorum'), fx: { hoca: 2, prof: 2 }, say: tt('Sisteme alışıyorum. Her maç bir tık daha oturuyor.') },
@@ -2501,7 +2505,7 @@ const IVQ = [
 ];
 function ivCtx(fxt, M) {
   const lid = leagueOf(S.clubId), t = table(lid).map(r => r.id), co = coach(), f5 = S.lastR.length ? S.lastR.reduce((a, b) => a + b, 0) / S.lastR.length : 6.5;
-  return { g: M ? M.pg : 0, pg: M ? M.pg : 0, pa: M ? M.pa : 0, rt: M ? M.rt : 0, win: !!M && M.usG > M.oppG, lose: !!M && M.usG < M.oppG, varAg: !!M && !!M.varAg, red: !!M && M.red, bench: !!M && M.role === 'yedek',
+  return { g: M ? M.pg : 0, pg: M ? M.pg : 0, pa: M ? M.pa : 0, rt: M ? M.rt : 0, win: !!M && M.usG > M.oppG, lose: !!M && M.usG < M.oppG, varAg: !!M && !!M.varAg, flagAg: !!M && !!M.flagAg && !M.varAg, red: !!M && M.red, bench: !!M && M.role === 'yedek',
     tasks: M && M.tasks && M.tasks.length ? M.tdone || 0 : null, derby: !!fxt && !fxt.nat && isDerby(S.clubId, fxt.opp), eu: !!fxt && !!fxt.eu, final: !!fxt && !!fxt.final, home: !!fxt && !!fxt.home,
     dream: !!fxt && fxt.opp === S.dream, opp: fxt && !fxt.nat && club(fxt.opp) ? club(fxt.opp).n : tt('rakip'), rank: t.indexOf(S.clubId) + 1, n: t.length, week: S.week, f5, age: S.age, rep: S.rep, caps: S.car.caps,
     watch: S.watch.length > 0, co: co.n, tac: TACT[co.st].n.toLocaleLowerCase(LC), ref: curRef().n, rival: S.rival.n };

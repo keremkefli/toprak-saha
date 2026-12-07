@@ -2,6 +2,11 @@
 // d: işaretli metinler. v: kayıtta Türkçe duran adlar (ülke, kupa, tur); yalnızca gösterilirken çevrilir.
 // p: kayıtta Türkçe duran bileşik adlar için kalıplar [düzenli ifade, karşılık]; {1}, {2} yakalanan gruplardır ve ayrıca çevrilir.
 globalThis.__TS_EN = { d: {
+    "{0} villası": "Villa in {0}",
+    "{0} malikânesi": "Mansion in {0}",
+    "Golünüz ofsayt denip sayılmadı. Karar doğru muydu?": "Your goal was ruled out for offside. Was it the right call?",
+    "Ofsayt değildi": "It wasn't offside",
+    "Ofsayt değildi. Görüntüleri herkes izlesin.": "It wasn't offside. Let everyone watch the footage.",
     "Uzun degaj": "Long goal kick",
     "Topu kucakladın. Hücum için uzun oyna!": "Ball in your arms. Go long to start the attack!",
     "Degajın adrese gitti, atak başladı.": "Your kick found its man, the attack is on.",

@@ -123,10 +123,10 @@ function stadium(g, t, crowd, net, bare) {
   if (EV.tod === 'gun' && EV.tier >= 3 && EV.wx !== 'yagmur' && EV.wx !== 'kar') { g.fillStyle = 'rgba(10,20,30,.15)'; g.beginPath(); g.moveTo(0, gb); g.lineTo(W, gb); g.lineTo(W, gb + (H - gb) * .3); g.lineTo(0, gb + (H - gb) * .16); g.fill(); }   // tribünün gölgesi
   if (EV.tier <= 3) { g.fillStyle = EV.tier === 1 ? 'rgba(90,62,34,.35)' : 'rgba(120,96,56,.3)'; g.beginPath(); g.ellipse(W / 2, gb + 16, gw * .34, 18, 0, 0, 7); g.fill(); }
   gr = g.createLinearGradient(0, gb, 0, gb + 9); gr.addColorStop(0, 'rgba(0,0,0,.38)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, gb, W, 9);
+  if (EV.tier >= 3) for (const [px, i] of [[14, 0], [38, 1], [W - 38, 2], [W - 14, 3]]) photog(g, px, gb - 1, i, EV.flash);   // çizginin gerisinde, pano önünde
   lineSet(g, EV); g.lineWidth = 2; g.beginPath();
   g.moveTo(0, gb); g.lineTo(W, gb); g.moveTo(gx - 26, gb); g.lineTo(gx - 70, gb + 46); g.lineTo(gx + gw + 70, gb + 46); g.lineTo(gx + gw + 26, gb);
   g.moveTo(18, gb); g.lineTo(-40, gb + 150); g.moveTo(W - 18, gb); g.lineTo(W + 40, gb + 150); g.stroke(); g.setLineDash([]);
-  if (EV.tier >= 3) for (const [px, i] of [[20, 0], [48, 1], [W - 48, 2], [W - 20, 3]]) photog(g, px, gb + 3, i, EV.flash);
   if (bare) return;   // kaleci gözü: ağ ve direkler arkada kalır
   // ağ: gol olunca vuruş noktasından dalgalanır
   const dp = 11, bx0 = gx + dp, bx1 = gx + gw - dp, by0 = gy + dp, by1 = gb - 13;   // arka ağın köşeleri: uzakta, dar ve yüksek
@@ -151,7 +151,7 @@ function stadium(g, t, crowd, net, bare) {
 // Kale arkası fotoğrafçı: diz çökmüş, renkli yelek, bize bakan uzun objektif; golde flaş patlar
 function photog(g, x, y, i, fl) {
   const d = i % 2 ? 1 : -1, sk = ['#f3cfa6', '#c08a5c', '#e0ac7e', '#8d5a3b'][i];
-  g.save(); g.translate(x, y); g.scale(2, 2);
+  g.save(); g.translate(x, y); g.scale(1.6, 1.6);
   g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, 0, 7, 1.6, 0, 0, 7); g.fill();
   g.fillStyle = '#23262b'; rr(g, -5, -4.4, 10, 4.4, 1.6); g.fill();   // dizler
   g.fillStyle = i < 2 ? '#ff7a2b' : '#c9ff3a'; g.beginPath(); g.moveTo(-4.6, -4); g.lineTo(4.6, -4); g.lineTo(4, -12); g.lineTo(-4, -12); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = .5; g.stroke();
@@ -171,10 +171,10 @@ function keeperD(g, x, base, col, lean, up = 0) {
   fig(g, x, base, 1, { ...wxLook(), c1: mine ? '#ffd23f' : col, c2: '#15120f', gk: 1, pat: 'duz', skin: mine ? ME.skin : undefined, hair: mine ? ME.hair : undefined, hs: mine ? ME.hs : 1, mud: EV.wx === 'camur',
     pose: Math.abs(lean) > 5 || up > 2 ? POSE.dive(d, 1, up) : POSE.ready(clk()) });
 }
-// Önden ya da arkadan oyuncu: ekranın altındakiler kameraya sırtı dönük durur
-function figure(g, x, y, col, s = 1, pose) {
+// Önden ya da arkadan oyuncu: ekranın altındakiler kameraya sırtı dönük durur; fr verilirse yön sabit (true: yüzü bize dönük)
+function figure(g, x, y, col, s = 1, pose, fr) {
   const k = kitOf(col), mine = k === ME;
-  fig(g, x, y, s, { ...wxLook(), c1: k.c1, c2: k.c2, back: y > 250, num: mine ? ME.num : '', skin: mine ? ME.skin : undefined, hair: mine ? ME.hair : undefined, hs: mine ? ME.hs : undefined, long: mine && ME.long, boot: mine ? ME.boot : undefined, mud: EV.wx === 'camur', pose: pose || POSE.idle(clk() + x * .03, mine && ME.tired ? 1 : 0) });
+  fig(g, x, y, s, { ...wxLook(), c1: k.c1, c2: k.c2, back: fr == null ? y > 250 : !fr, num: mine ? ME.num : '', skin: mine ? ME.skin : undefined, hair: mine ? ME.hair : undefined, hs: mine ? ME.hs : undefined, long: mine && ME.long, boot: mine ? ME.boot : undefined, mud: EV.wx === 'camur', pose: pose || POSE.idle(clk() + x * .03, mine && ME.tired ? 1 : 0) });
 }
 // Kale arkası tekrar: gol olunca aynı vuruş filenin içinden görünür
 function netCam(g, k, c, t) {
@@ -327,8 +327,8 @@ function shotGame(m, o) {
       const lean = sh ? clamp(kx - 180, -70, 70) * (phase === 'aim' ? 0 : 1) : 0, out = phase === 'aim' ? rush() : sh ? sh.rush : 0;
       g.save(); g.translate(kx, gb + out * 26); g.scale(1 + out * .28, 1 + out * .28); g.translate(-kx, -gb);
       keeperD(g, kx, gb, '#ffd23f', sh && sh.el > sh.rd ? lean : 0, sh && sh.ty < gy + 40 ? Math.min(22, sh.p * 20) : 0); g.restore();
-      for (const d of defs) figure(g, d.x, d.y, o.co, .82, POSE.ready(t + d.x));
-      if (wall) for (let i = 0; i < Math.round(wall.w / 20); i++) figure(g, wall.x + 10 + i * 20, wall.y, o.co, .86, phase === 'fly' && sh.p > .3 && sh.p < .75 ? POSE.jump((sh.p - .3) / .45) : undefined);
+      for (const d of defs) figure(g, d.x, d.y, o.co, .82, POSE.ready(t + d.x), true);
+      if (wall) for (let i = 0; i < Math.round(wall.w / 20); i++) figure(g, wall.x + 10 + i * 20, wall.y, o.co, .86, phase === 'fly' && sh.p > .3 && sh.p < .75 ? POSE.jump((sh.p - .3) / .45) : undefined, true);
       if (sw && (phase === 'aim' || phase === 'cross')) {
         const dx = sw.x - sw.x0, dy = sw.y - sw.y0, L = Math.hypot(dx, dy);
         if (dy < -10 && L > 18) {
@@ -1523,6 +1523,7 @@ export class Mini {
   }
   play(kind, o) {
     return new Promise(resolve => {
+      const tok = this.tok = (this.tok || 0) + 1;   // yeni oyun açılınca eskisinin döngüsü durur
       this.res = null; this.started = false; this.hasP = false; this.endT = 0; this.kind = kind; this.ri = 0; this.rn = 0; this.rt = 0; this.p = []; this.sh = 0; this.slow = 1; this.slowT = 0; this.fl = 0; this.it = 0;
       EV = { ...ENV0, c1: o.co || ENV0.c1, ...(o.env || {}), flash: 0 }; this.cam = null;
       ME = { c1: o.cu || '#ff6a2b', c2: o.cu2 || '#f2f2f2', skin: o.skin, hair: o.hair, hs: o.hs, num: o.num, long: o.long, boot: o.boot, tired: o.tired > 1 }; OP = { c1: o.co || '#5a6470', c2: o.co2 || '#1b1b1b' };
@@ -1532,6 +1533,7 @@ export class Mini {
       // rAF arka planda durabilir; zamanlayıcı yedeği oyunun takılmasını önler.
       const next = f => { let done = false, ra = 0, to = 0; const run = () => { if (done) return; done = true; cancelAnimationFrame(ra); clearTimeout(to); f(performance.now()); }; ra = requestAnimationFrame(run); to = setTimeout(run, 60); };
       const loop = now => {
+        if (tok !== this.tok || !this.game) return;
         const rdt = Math.min(0.033, (now - last) / 1000); last = now;
         if (this.slowT > 0) { this.slowT -= rdt; if (this.slowT <= 0) this.slow = 1; }
         const dt = rdt * this.slow, g = this.g;

@@ -161,6 +161,7 @@ export const PERS = {
   fed: { n: tt('Federasyon'), l: { skin: 0, hair: 0, hc: 3 }, c1: '#1c2b4a', c2: '#f2f2f2' },
   sponsor: { n: tt('Marka temsilcisi'), l: { skin: 3, hair: 1, hc: 0 }, c1: '#ece9e2', c2: '#161616' },
   asker: { n: tt('Askerlik şubesi'), l: { skin: 1, hair: 1, hc: 0 }, c1: '#4b5a3a', c2: '#2f3a24' },
+  mahalle: { n: tt('Mahalle kulübü'), l: { skin: 3, hair: 0, hc: 3 }, c1: '#2f7a3a', c2: '#f2f2f2', beard: 1 },   // ilk kulübün hocası: eşofmanlı
   rakip: { n: tt('Rakibin'), l: { skin: 0, hair: 2, hc: 2 }, c1: '#8a1f2b', c2: '#f2f2f2' },
 };
 // Kadın kariyerinde (kw) takım arkadaşı, rakip ve sevgili portreleri değişir

@@ -56,10 +56,10 @@ const EV = {
   deneme: ['scout', 'target', 'fame'], menajer: ['menajer', 'pen', 'fame'], basin: ['basin', 'mic', 'fame'], rakip: ['rakip', 'bolt', 'fame'], dilbar: ['hoca', 'globe', 'club'],
   milli_tercih: ['fed', 'flag', 'fame'], sponsor: ['sponsor', 'tag', 'fame'], viral: ['taraftar', 'phone', 'fame'], linc: ['taraftar', 'phone', 'risk'], bahis: ['golge', 'coin', 'risk'],
   bahis_sonuc: ['fed', 'alert', 'risk'], sike: ['golge', 'lock', 'risk'], sike_sonuc: ['fed', 'alert', 'risk'], doping: ['golge', 'plus', 'risk'], doping_sonuc: ['fed', 'alert', 'risk'],
-  yatirim: ['ark', 'chart', 'life'], yatirim_sonuc: ['ark', 'chart', 'life'], poker: ['takim', 'coin', 'risk'], bagis: ['taraftar', 'heart', 'life'], hayran: ['taraftar', 'shirt', 'life'],
+  yatirim: ['ark', 'chart', 'life'], yatirim_sonuc: ['ark', 'chart', 'life'], poker: ['takim', 'coin', 'risk'], bagis: ['mahalle', 'heart', 'life'], hayran: ['taraftar', 'shirt', 'life'],
   agir: ['doktor', 'plus', 'med'], bakim: ['doktor', 'plus', 'med'], kavga2: ['hoca', 'alert', 'risk'], kavga3: ['hoca', 'whistle', 'risk'],
   dolandirici: ['menajer', 'coin', 'risk'], dolandirici2: ['menajer', 'lock', 'risk'], gec: ['hoca', 'clock', 'risk'], paparazzi: ['basin', 'moon', 'risk'], vergi: ['fed', 'coin', 'risk'],
-  hirsiz: ['golge', 'lock', 'risk'], akraba: ['baba', 'coin', 'life'], yalnizlik: ['anne', 'phone', 'life'], tukenmislik: ['doktor', 'heart', 'med'], reklam: ['sponsor', 'tag', 'fame'], vakif: ['taraftar', 'heart', 'life'],
+  hirsiz: ['golge', 'lock', 'risk'], akraba: ['baba', 'coin', 'life'], yalnizlik: ['anne', 'phone', 'life'], tukenmislik: ['doktor', 'heart', 'med'], reklam: ['sponsor', 'tag', 'fame'], vakif: ['mahalle', 'heart', 'life'], eski_kulup: ['baskan', 'home', 'risk'],
   kas: ['doktor', 'clock', 'med'], kronik: ['doktor', 'plus', 'med'], kap_prim: ['baskan', 'coin', 'club'], kap_kavga: ['takim', 'alert', 'risk'], kap_genc: ['takim', 'users', 'club'], kap_ceza: ['takim', 'clock', 'club'], kap_al: ['hoca', 'crown', 'risk'],
   bootdeal: ['sponsor', 'shirt', 'fame'], bootshoot: ['sponsor', 'tag', 'fame'], lr_yeni: ['takim', 'users', 'club'], lr_klik: ['takim', 'alert', 'risk'], lr_patla: ['hoca', 'alert', 'risk'], oyuncu_antrenor: ['hoca', 'whistle', 'club'],
   g_kuraklik: ['basin', 'ball', 'risk'], g_seri: ['basin', 'ball', 'fame'], g_kotuseri: ['takim', 'alert', 'risk'], g_iyiseri: ['baskan', 'coin', 'club'], g_zirve: ['hoca', 'trophy', 'club'], g_dusme: ['taraftar', 'down', 'risk'],
@@ -284,7 +284,7 @@ function vTitle() {
     <path d="M0 190 Q195 120 390 190 V260 H0z" fill="#121a26"/><path d="M0 205 Q195 145 390 205" stroke="#1f2a3a" stroke-width="10" fill="none"/>${Array.from({ length: 70 }, (_, i) => `<circle cx="${(i * 37) % 390}" cy="${(190 - Math.sin(((i * 37) % 390) / 390 * Math.PI) * 50 + (i % 3) * 7).toFixed(1)}" r="2.2" fill="${['#c8102e', '#ff6a2b', '#ffd23f', '#3a4556'][i % 4]}" opacity=".7"/>`).join('')}
     <path d="M0 250 H390 V330 H0z" fill="#16582f"/><path d="M0 250 H390" stroke="#e9f2e9" stroke-opacity=".5" stroke-width="2"/></svg>`;
   return tt`<div class="title y-title">
-    <div class="y-ttl">${sk}<div class="y-crew">${crew}</div><h1>TOPRAK<br><span>SAHA</span></h1></div>
+    <div class="y-ttl">${sk}<div class="y-crew">${crew}</div><div class="y-brd" aria-hidden="true"><i></i><i></i><i></i><i></i></div><h1>TOPRAK<br><span>SAHA</span></h1></div>
     <p class="tag">2. Amatör'den dünya sahnesine.</p>
     ${slotRow()}
     <div class="tbtns">
@@ -1105,7 +1105,7 @@ function yAdB(v, t, d, cls = '') {
 const YTONE = { life: '#2a9d8f', club: 'var(--hc)', fame: '#5b4bd6', risk: '#d6453a', med: '#1e6fff' };
 const YOC = ['var(--ye)', 'var(--gr)', 'var(--bl)', 'var(--vp)', 'var(--rd)', 'var(--or)'];
 function yArt(a) {   // eski .art işaretlemesinden kişi, ikon, ton ve adı okur
-  if (!a || !/class="art[ "]/.test(a) || /class="art (res|club)\b/.test(a)) return null;
+  if (!a || !/class="art[ "]/.test(a) || /class="art (res|club|euA)\b/.test(a)) return null;
   const d = document.createElement('div'); d.innerHTML = a; const r = d.firstElementChild; if (!r || !r.classList.contains('art')) return null;
   const tn = ([...r.classList].find(c => c.startsWith('t-')) || 't-life').slice(2), q = x => r.querySelector(x);
   return { tn, av: q('.art-av') ? q('.art-av').innerHTML : '', icn: q('.art-ic') ? q('.art-ic').innerHTML : '', n: q('.art-n') ? q('.art-n').textContent : '' };
@@ -1126,7 +1126,7 @@ function yEvCard(a, k, t, body, opts, grid, timer) {
     : one ? `<button class="y-btn y-o" data-a="dlg" data-v="${i}">${esc(o.t)} ${ik('right', 18)}</button>`
     : `<button data-a="dlg" data-v="${i}" style="--k:${YOC[i % YOC.length]}" ${o.dis ? 'disabled' : ''}><span class="y-oi">${ik(yOi(o, i), 20)}</span><b>${esc(o.t)}</b>${yFx(o.s)}</button>`).join('');
   const main = opts.filter(o => o.c !== 'ad' && o.c !== 'ghost').length;
-  return `<div class="y-dim"><div class="y-ev" style="--k:${YTONE[a.tn] || YTONE.life}"><div class="y-eh"><div class="y-en">${k ? `<span class="y-tag y-d">${esc(k)}</span>` : ''}<b class="${t.length > 16 ? 'y-lt' : ''}">${esc(t)}</b>${a.n ? `<span class="y-chip y-pc">${esc(a.n)}</span>` : ''}</div><div class="${a.av ? 'y-ep' : 'y-ep y-epi'}">${a.av || a.icn}</div></div>
+  return `<div class="y-dim"><div class="y-ev" style="--k:${YTONE[a.tn] || YTONE.life}"><div class="y-eh"><div class="y-en">${k ? `<span class="y-tag y-d">${esc(k)}</span>` : ''}<b class="${t.length > 16 ? 'y-lt' : ''}">${esc(t)}</b>${a.av && a.icn ? `<div class="y-eic"><i>${a.icn}</i>${a.n ? `<span class="y-chip y-pc">${esc(a.n)}</span>` : ''}</div>` : a.n ? `<span class="y-chip y-pc">${esc(a.n)}</span>` : ''}</div><div class="${a.av ? 'y-ep' : 'y-ep y-epi'}">${a.av || a.icn}</div></div>
     <div class="y-eb">${body ? `<div class="y-mb">${body.replace(/<div class="chg">/g, '<div class="y-fx y-chg">').replace(/<span class="pos">/g, '<span class="y-chip y-g">').replace(/<span class="neg">/g, '<span class="y-chip y-r">')}</div>` : ''}${timer ? `<div class="tmr" style="--t:${timer}s"><i></i></div>` : ''}<div class="${yc('eo', grid && main > 2 && 'g2')}">${ob}</div></div></div></div>`;
 }
 function yFin(M, rep, o) {
@@ -1222,13 +1222,13 @@ function fold() {
     const hd = sec.querySelector(':scope > .y-ph, :scope > .tagk'); if (!hd || !sec.offsetHeight) continue;
     const k = V.tab + ':' + (hd.querySelector('b') || hd).textContent.replace(/[\d.,₺€$%+−-]+/g, '').trim().slice(0, 24);
     if (n++ < 2 || sec.offsetHeight < 160 || NOFOLD.some(x => k.includes(x.slice(0, 24)))) continue;
-    sec.dataset.fk = k; sec.classList.add('fdx'); if (!FOLD.has(k)) sec.classList.add('fd');
+    sec.dataset.fk = k; sec.classList.add('kfx'); if (!FOLD.has(k)) sec.classList.add('kfo');
   }
 }
 app.addEventListener('click', e => {
-  const sec = e.target.closest('section.fdx'); if (!sec || e.target.closest('[data-a], [data-c], a, input, select, label')) return;
-  const shut = sec.classList.contains('fd'); if (!shut && !e.target.closest('.y-ph, .tagk')) return;
-  sec.classList.toggle('fd'); if (shut) FOLD.add(sec.dataset.fk); else FOLD.delete(sec.dataset.fk); sfx.click();
+  const sec = e.target.closest('section.kfx'); if (!sec || e.target.closest('[data-a], [data-c], a, input, select, label')) return;
+  const shut = sec.classList.contains('kfo'); if (!shut && !e.target.closest('.y-ph, .tagk')) return;
+  sec.classList.toggle('kfo'); if (shut) FOLD.add(sec.dataset.fk); else FOLD.delete(sec.dataset.fk); sfx.click();
 });
 
 // ---------- mini oyun katmanı ----------
@@ -1556,12 +1556,12 @@ async function runMatch(fxt, rl, mode) {
   const vr = async (us, mine, min) => {
     const v = G.varCheck(M, us); if (!v) return;
     if (v.noVar) {   // VAR yok: karar sahada kalır
-      if (us) { M.usG--; M.varAg = true; if (mine) { M.pg--; M.rt -= 1.1; if (M.goals) M.goals.pop(); } } else M.oppG--;
+      if (us) { M.usG--; M.flagAg = true; if (mine) { M.pg--; M.rt -= 1.1; if (M.goals) M.goals.pop(); } } else M.oppG--;
       put(min, ENVM.lines ? tt('Yan hakem bayrağı kaldırdı: ofsayt, gol sayılmadı.') : tt('Hakem ofsayt düdüğünü çaldı: gol sayılmadı.'), us ? 'b' : 'g', 'x'); if (!AUTO) { if (us) sfx.conceded(); else sfx.goal(); }
       if (us && !sim && G.protestDue(M)) {   // kaptan itiraz edebilir: karar sahada döner ya da kart çıkar
         const pc = await dialog({ art: art('takim', 'crown', 'risk'), k: tt`${min}. dakika`, t: tt('Kaptan, bir şey yap!'), body: `<p>${tt('Takım arkadaşların hakemin etrafını sardı, sana bakıyorlar. VAR yok: karar hakemin dudağında.')}</p>`, opts: [{ t: tt('Hakemle konuş'), s: tt('Karar dönebilir; sarı kart riski'), i: 'mic' }, { t: tt('Takımı sakinleştir'), s: tt('Oyun devam eder'), i: 'users' }], grid: true, cls: 'ev' });
         const pr = G.capProtest(M, pc);
-        if (pr.ok) { M.usG++; M.varAg = false; if (mine) { M.pg++; M.rt += 1.1; } mark(min, 'g'); bump(); if (!AUTO) sfx.goal(); }
+        if (pr.ok) { M.usG++; M.flagAg = false; if (mine) { M.pg++; M.rt += 1.1; } mark(min, 'g'); bump(); if (!AUTO) sfx.goal(); }
         pr.lines.forEach(l => put(min, l.s, l.c || 'm', pr.ok ? 'check' : 'whistle')); upd(min);
       }
       return;
@@ -3078,17 +3078,19 @@ function lifeSvg() {
   const acad = has('akademi') ? `<g transform="translate(${lvl >= 3 ? (has('kofte') || has('halisaha') ? 300 : 2) : water ? 176 : 300} ${lvl >= 3 && water && (has('kofte') || has('halisaha')) ? 60 : 82})"><rect x="0" y="6" width="52" height="16" fill="#22803f"/><path d="M4 22V10h14v12M34 22V10h14v12" fill="none" stroke="#f2f2f2" stroke-width="1.6"/><path d="M26 6V-10" stroke="#a79b8e" stroke-width="1.6"/><path d="M26-10h12v7H26z" fill="#ffd23f"/></g>` : '';
   const muz = has('muze') ? `<g transform="translate(${lvl >= 3 ? 196 : 232} 70)"><path d="M0 12 20 0l20 12z" fill="#c9c0ae"/><rect x="2" y="12" width="36" height="22" fill="#e9e2d3"/><path d="M8 14v20M16 14v20M24 14v20M32 14v20" stroke="#a79b8e" stroke-width="2.5"/></g>` : '';
   return `<svg class="lifes" viewBox="0 0 360 130" role="img" aria-label="${tt('Yaşamın')}"><defs><linearGradient id="lfs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2430"/><stop offset="1" stop-color="#4a3040"/></linearGradient></defs><rect width="360" height="130" fill="url(#lfs)"/><circle cx="318" cy="24" r="9" fill="#e9e2d3" opacity=".8"/>${[30, 70, 130, 180, 215, 290].map((x, i) => `<rect x="${x}" y="${10 + (i * 13) % 34}" width="1.6" height="1.6" fill="#fff" opacity=".6"/>`).join('')}
-    ${jet}<rect y="104" width="360" height="26" fill="#231e19"/>${water ? '<rect x="236" y="106" width="124" height="24" fill="#1c3a57"/><path d="M244 114h20M280 120h26M320 113h22" stroke="#58a6ff" stroke-width="1.5" opacity=".5"/>' : ''}
+    <g transform="translate(0 26)" opacity=".55">${cityShapes(cityOf(s.clubId)).replace(/<circle[^>]*>/g, '')}</g>${jet}<rect y="104" width="360" height="26" fill="#231e19"/>${water ? '<rect x="236" y="106" width="124" height="24" fill="#1c3a57"/><path d="M244 114h20M280 120h26M320 113h22" stroke="#58a6ff" stroke-width="1.5" opacity=".5"/>' : ''}
     ${shop}${muz}${acad}${home}${car}${boat}</svg>`;
 }
-const HOMEN = () => [tt('Aile evi'), tt('Kiralık daire'), tt('Kendi evin'), tt('Sapanca villası'), tt('Boğaz yalısı')];
+// ev adı kulübün şehrine göre: "Barcelona villası", yurt dışında yalı yerine malikâne
+const cityN = () => String(G.club(G.S.clubId).n).replace(/\s+\p{Lu}$/u, '');
+const HOMEN = () => [tt('Aile evi'), tt('Kiralık daire'), tt('Kendi evin'), tt`${cityN()} villası`, cityOf(G.S.clubId) === 'TR' ? tt('Boğaz yalısı') : tt`${cityN()} malikânesi`];
 function lifeCard() {
   const s = G.S, lvl = G.has('yali') ? 4 : G.has('villa') ? 3 : G.has('ev') ? 2 : G.has('daire') ? 1 : 0, n = s.assets.length + (s.col || []).length;
   return `<section class="card hv-para lifec">${tag(tt('Yaşamın'), 'ye')}${lifeSvg()}<div class="kv">${ic('home', 16)}<span>${HOMEN()[lvl]}</span><b>${tt`${n} varlık`}</b></div></section>`;
 }
 
 // ---------- şehir silueti: ülkeye göre genel bir görünüm (gerçek yapı kopyası değil) ----------
-function citySvg(cc, c1 = '#ff6a2b') {
+function cityShapes(cc) {
   const B = (x, w, h, f = '#2a2520') => `<rect x="${x}" y="${78 - h}" width="${w}" height="${h}" fill="${f}"/>`, sp = (x, h, w = 6) => `<path d="M${x - w / 2} ${78}V${78 - h + 10}l${w / 2}-10 ${w / 2} 10V78z" fill="#15120f"/>`;
   const M = {
     TR: `${B(20, 40, 22)}<path d="M26 56a14 14 0 0 1 28 0z" fill="#2a2520"/>${sp(14, 52, 5)}${sp(66, 52, 5)}${B(90, 30, 18)}<path d="M150 78V30h5v48zM250 78V30h5v48z" fill="#15120f"/><path d="M110 60Q152 22 202 52T300 60" fill="none" stroke="#15120f" stroke-width="2.5"/><path d="M100 60h210v4H100z" fill="#15120f"/>${B(310, 36, 26)}`,
@@ -3101,7 +3103,10 @@ function citySvg(cc, c1 = '#ff6a2b') {
     PT: `<path d="M0 78Q90 40 180 66T360 54V78z" fill="#2a2520"/><rect x="250" y="26" width="18" height="40" fill="#15120f"/><path d="M246 26h4v-5h4v5h6v-5h4v5h6v-5h4v5" fill="none" stroke="#15120f" stroke-width="3"/><rect x="70" y="50" width="30" height="12" rx="2" fill="#ffd23f"/><path d="M40 62h100" stroke="#15120f" stroke-width="2"/>`,
     SA: `${B(60, 18, 60, '#15120f')}${B(90, 24, 46)}${B(130, 14, 68, '#15120f')}${B(160, 30, 36)}<path d="M0 78q60-14 120-4t120-6 120 4v6z" fill="#3a2a1e"/><path d="M270 78V44" stroke="#15120f" stroke-width="3"/><path d="M270 44q-16-8-22 4M270 44q16-8 22 4M270 44q-6-16-18-10M270 44q6-16 18-10" stroke="#15120f" stroke-width="3" fill="none"/>`,
   };
-  return `<svg class="citys" viewBox="0 0 360 84" aria-hidden="true"><defs><linearGradient id="cts" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2430"/><stop offset="1" stop-color="${c1}" stop-opacity=".55"/></linearGradient></defs><rect width="360" height="84" fill="url(#cts)"/>${M[cc] || M.DE}<rect y="78" width="360" height="6" fill="#15120f"/></svg>`;
+  return M[cc] || M.DE;
+}
+function citySvg(cc, c1 = '#ff6a2b') {
+  return `<svg class="citys" viewBox="0 0 360 84" aria-hidden="true"><defs><linearGradient id="cts" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2430"/><stop offset="1" stop-color="${c1}" stop-opacity=".55"/></linearGradient></defs><rect width="360" height="84" fill="url(#cts)"/>${cityShapes(cc)}<rect y="78" width="360" height="6" fill="#15120f"/></svg>`;
 }
 const cityOf = id => { const lid = G.leagueOf(id); return lid ? LMAP[lid].c : 'DE'; };
 
