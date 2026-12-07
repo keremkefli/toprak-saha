@@ -3,6 +3,7 @@
 // Parametreler: skill 0-1, speed 0-1, oppQ 0-1 (rakip kalitesi), hard ~1 (yorgunluk/moral çarpanı), cu/co forma renkleri
 import { tt } from './i18n.js';
 import { sfx } from './sfx.js';
+import { boardAds, boardLogo } from './gelir.js';
 import { backdrop, weather, turf, patches, fig, topMan, POSE, ENV0, GFX } from './scene.js';
 
 const W = 360, H = 460;
@@ -89,10 +90,10 @@ function stadium(g, t, crowd, net, bare) {
     g.fillStyle = '#14110e'; g.fillRect(0, gb - 15, W, 15);
     g.font = '900 10px "Big Shoulders Display", "Arial Narrow", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = EV.tier >= 4 ? '#f5efe4' : '#ff6a2b';
     // LED pano gerçekteki gibi döner: önce logo, sonra yazı; her biri birkaç saniye kalır, yukarı kayarak değişir
-    const ads = EV.ads && EV.ads.length ? EV.ads : ['@BACKER', tt('BURAYA REKLAM VEREBİLİRSİNİZ')], col = g.fillStyle, per = 3.4, ph = Math.floor(t / per), k = (t % per) / per;
-    const drawAd = (a, dy) => { const lg = a[0] === '@'; for (let x = 14; x < W; x += lg ? 96 : 236) { if (lg) logoI(g, x, gb - 7.5 + dy, 11, col); else { g.fillStyle = col; g.fillText(a, x, gb - 7 + dy); } } };
+    const ads = (EV.ads && EV.ads.length ? EV.ads : boardAds()).filter(a => a[0] !== '@' || boardLogo(a.slice(1))), col = g.fillStyle, per = 3.4, ph = Math.floor(t / per), k = (t % per) / per;
+    const drawAd = (a, dy) => { const lg = a[0] === '@'; for (let x = 14; x < W; x += lg ? 96 : 236) { if (lg) logoI(g, x, gb - 7.5 + dy, 11, col, a.slice(1)); else { g.fillStyle = col; g.fillText(a, x, gb - 7 + dy); } } };
     g.save(); g.beginPath(); g.rect(0, gb - 15, W, 15); g.clip();
-    if (GFX.calm) { for (let x = 14, i = 0; x < W; i++) { const a = ads[i % ads.length]; if (a[0] === '@') { logoI(g, x, gb - 7.5, 11, col); x += 96; } else { g.fillStyle = col; g.fillText(a, x, gb - 7); x += 236; } } }
+    if (GFX.calm) { for (let x = 14, i = 0; x < W; i++) { const a = ads[i % ads.length]; if (a[0] === '@') { logoI(g, x, gb - 7.5, 11, col, a.slice(1)); x += 96; } else { g.fillStyle = col; g.fillText(a, x, gb - 7); x += 236; } } }
     else { const sl = k > .88 ? (k - .88) / .12 : 0; drawAd(ads[ph % ads.length], -15 * sl); if (sl) drawAd(ads[(ph + 1) % ads.length], 15 * (1 - sl)); }
     g.restore();
   } else {   // mahalle sahası: tel örgüye asılı bez afiş
@@ -116,18 +117,8 @@ function stadium(g, t, crowd, net, bare) {
   g.strokeStyle = '#f6f6f6'; g.lineWidth = 5; g.lineJoin = 'round'; g.lineCap = 'round';
   g.beginPath(); g.moveTo(gx, gb); g.lineTo(gx, gy); g.lineTo(gx + gw, gy); g.lineTo(gx + gw, gb); g.stroke();
 }
-// Pano logosu: beyaz kutu içinde koyu yazı markası, solunda turuncu işaret
-// Pano logosu: Backer Sport amblemi resim olarak çizilir, ad yazılmaz. Renk için boyanmış kopyalar önbellekte tutulur.
-const BLOGO = typeof Image !== 'undefined' ? Object.assign(new Image(), { src: 'img/backer.png' }) : null, BTINT = {};
-export const LOGO_R = 560 / 174;
-function bLogo(col) {
-  if (!BLOGO || !BLOGO.complete || !BLOGO.naturalWidth) return null;
-  if (!BTINT[col]) { const c = document.createElement('canvas'); c.width = BLOGO.naturalWidth; c.height = BLOGO.naturalHeight; const x = c.getContext('2d'); x.drawImage(BLOGO, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); BTINT[col] = c; }
-  return BTINT[col];
-}
-// h: yükseklik; dönen değer çizilen genişlik
-function logoI(g, x, y, h, col) { const im = bLogo(col), w = h * LOGO_R; if (im) g.drawImage(im, x, y - h / 2, w, h); return w; }
-export { bLogo };
+// Pano logosu: sponsorun logosu resim olarak çizilir (oran korunur); resim yoksa hiçbir şey çizilmez
+function logoI(g, x, y, h, col, k) { const im = k ? boardLogo(k) : null; if (!im) return 0; const w = h * im.naturalWidth / im.naturalHeight; g.drawImage(im, x, y - h / 2, w, h); return w; }
 function keeperD(g, x, base, col, lean, up = 0) {
   const mine = col === ME.c1, d = clamp(lean / 70, -1, 1);
   fig(g, x, base, 1, { c1: mine ? '#ffd23f' : col, c2: '#15120f', gk: 1, pat: 'duz', skin: mine ? ME.skin : undefined, hair: mine ? ME.hair : undefined, mud: EV.wx === 'camur',

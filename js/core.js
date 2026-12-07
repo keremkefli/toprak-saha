@@ -1,5 +1,6 @@
 // Toprak Saha — oyun çekirdeği: durum, lig simülasyonu, sezon, transfer, ekonomi
 import { tt, LC, NLOC, DSEP } from './i18n.js';
+import { boardAds } from './gelir.js';
 import { LEAGUES, LMAP, CLUBS, PAL, PROV, NAMES, POS, ATTR, ORIGINS, TRAITS, SHOP, TRAIN, NATIONS, FILL, CUPS, PERKS, HANG, POSTS, FANS, ACH, HATERS, HT, BUILD, STYLES, CELE, NET, MACT, DERBY, XIDS, TACT, PERKS2, ROLE, WIDS, AGENTS, NATN, WX, INV, DIFF, KPROV, KWORLD, setWorld as setData, SCN, MVAR, UPG, SESS, PROLE, SCENS, COLK, SPN, KLIK, PTAG , REN , PITCH } from './data.js';
 
 export let S = null;
@@ -81,6 +82,7 @@ export function load() {
     S.fu ??= []; S.num ??= 9; S.cele ??= 'kayarak'; S.nick ??= ''; if (!S.refs || !S.refs.length) initRefs();
     S.assets = S.assets.filter(id => SHOP.some(x => x.id === id));
     for (const id of [...XIDS, ...WIDS]) S.rt[id] ??= CLUBS[id].r;
+    S.assets = S.assets.filter(id => id !== 'backer');   // maç günü tasarımı aboneliği kaldırıldı
     S.co ??= {}; S.eps ??= ['en1', 'es1']; S.hon ??= {}; S.ivq ??= []; S.moves ??= []; S.adapt ??= 0; S.cup.top ??= cupTop();
     if (!S.cl || !S.el || S.cl.weeks.length < 13) { delete S.euro; initEuro(euroQual()); }
     if (!S.nt) ntInit(); if (!S.yt) ntInit('yt'); S.car.ycaps ??= 0; S.car.yng ??= 0;
@@ -106,13 +108,6 @@ export const tier = () => LMAP[leagueOf(S.clubId)].tier;
 export const absWeek = () => (S.season - 1) * WEEKS + S.week;
 export const seasonLabel = () => `${S.year}/${String((S.year + 1) % 100).padStart(2, '0')}`;
 export const has = id => S.assets.includes(id);
-// Backer Sport maç günü tasarımı: afiş paylaşılınca takipçi ve taraftar ilgisi gelir (haftada bir)
-export function backerPost(f) {
-  const s = S; if (!has('backer') || s.fl.bkw === absWeek() || !f || !club(f.opp)) return 0;
-  s.fl.bkw = absWeek(); const g = Math.round((40 + s.fol * .012) * folF()); s.fol += g; s.rel.taraf = clamp(s.rel.taraf + 1, 0, 100);
-  addFeed('me', s.name, tt`MAÇ GÜNÜ | ${club(s.clubId).n} - ${club(f.opp).n}. Hazırız. Tasarım: Backer Sport`, 'ben');
-  return g;
-}
 export const eff = k => SHOP.reduce((s, i) => s + ((has(i.id) && i.e && i.e[k]) || 0), 0) + UPG.reduce((s, u) => s + ((u.e && u.e[k]) || 0) * ((S.up || {})[u.id] || 0), 0);
 export const wref = () => Math.max(S.con.wage, 1500);
 export function addNews(s, ic = 'news') { S.news.unshift({ w: `${S.week}. hafta`, s, ic }); if (S.news.length > 24) S.news.length = 24; }
@@ -630,7 +625,7 @@ export function seasonEnd() {
   xcInit(skc, clw); worldMoves(6, 3); squadTurn();
   for (const id in s.cr) if (s.cr[id].until <= absWeek()) delete s.cr[id];
   if (!mg) newGoals();
-  const exp = s.assets.filter(id => SHOP.find(x => x.id === id).yr);
+  const exp = s.assets.filter(id => (SHOP.find(x => x.id === id) || {}).yr);
   if (exp.length) { s.assets = s.assets.filter(id => !exp.includes(id)); lines.push(tt('Sezonluk anlaşmaların bitti: ') + exp.map(id => SHOP.find(x => x.id === id).n).join(', ') + '.'); }
   gainXp(2);
   for (const r of s.refs) r.me = clamp(r.me * .5, -1, .6);   // hakemler zamanla unutur
@@ -1292,7 +1287,7 @@ export function postMatch(M) {
   fx({ mo: (win ? 6 : lose ? -5 : 0) + (rt - 6.5) * 3 });
   const tf = Math.exp((cr - 25) * 0.14) * 4 * (1 + eff('fol')) * (perk('sahne') ? 1.5 : 1) * folF();
   const fg = Math.round(Math.max(0, rt - 5.5) * tf + M.pg * tf * 2);
-  if (fg > 0) { s.fol += fg; lines.push(tt`Takipçi +${fg.toLocaleString(NLOC)}`); }
+  if (fg > 0) { s.fol += fg; s.lastFg = { n: fg, wk: absWeek() }; lines.push(tt`Takipçi +${fg.toLocaleString(NLOC)}`); }   // lastFg: ödüllü reklamla iki kat
   const tired = s.en < 30 ? .06 : s.en < 45 ? .025 : 0;
   if (s.en < 30) hurt(1.5); if ((M.risk || 1) > 1) hurt(1.5);   // yorgun ya da zorlayarak oynamak vücudu yıpratır
   const spent = M.stam0 > M.stam ? clamp((M.stam0 - M.stam) / 45, .6, 1.6) : 1;   // maçta harcanan efor
@@ -1569,6 +1564,8 @@ export function decide(M, k, c, min) {
 
 // ---------- kayıt yedeği ----------
 export const exportData = () => JSON.stringify(S);
+// Ödüllü "kararı geri al": anlık kaydı aynı nesnenin içine geri yükler, dışarıda tutulan S referansları geçerli kalır
+export function restoreSnap(str) { const d = JSON.parse(str); for (const k of Object.keys(S)) delete S[k]; Object.assign(S, d); }
 export function importData(str) {
   try { const d = JSON.parse(str); if (!d || d.v !== 1 || !d.name || !d.lg) return false; localStorage.setItem(KEY, JSON.stringify(d)); return load(); }
   catch (e) { return false; }
@@ -3188,11 +3185,12 @@ export function daily() {
   const ok = d.last !== dKey(now), n = ok ? (d.last === dKey(y) ? d.n + 1 : 1) : d.n, i = (Math.max(n, 1) - 1) % 7;
   return { ok, n, i, best: d.best, rew: drew(i), all: DREW.map((_, j) => drew(j)) };
 }
-export function dailyClaim() {
+// m: çarpan (VIP ya da ödüllü reklamla iki kat)
+export function dailyClaim(m = 1) {
   const D = daily(); if (!D || !D.ok) return null;
   const d = S.dly; d.last = dKey(new Date()); d.n = D.n; d.best = Math.max(d.best, D.n);
   const out = [];
-  if (D.rew.pp) { S.pp += 1; out.push(tt('+1 yetenek puanı')); } else out.push(...fx(D.rew));
+  if (D.rew.pp) { S.pp += m; out.push(m > 1 ? tt`+${m} yetenek puanı` : tt('+1 yetenek puanı')); } else out.push(...fx(Object.fromEntries(Object.entries(D.rew).map(([k, v]) => [k, typeof v === 'number' ? v * m : v]))));
   if (D.n % 7 === 0) out.push(...fx({ taraf: 3 }));   // haftayı tamamlayana taraftar selamı
   return { ...D, out };
 }
@@ -3548,7 +3546,7 @@ export function matchEnv(fxt, wx) {
 }
 // Antrenman sahası: kulübün tesis düzeyi kadar gelişmiş, tribünler boş
 // Saha kenarı panoları: boş reklam alanı ve varsa krampon sponsorun
-export const adList = () => ['@BACKER', tt('BURAYA REKLAM VEREBİLİRSİNİZ'), ...(S && S.boot ? [S.boot.n.toLocaleUpperCase(LC)] : [])];   // @ ile başlayan pano logodur
+export const adList = () => [...boardAds(), ...(S && S.boot ? [S.boot.n.toLocaleUpperCase(LC)] : [])];   // @ ile başlayan pano logodur (sponsor resmi)
 export function trainEnv() { const c = S.clubId ? club(S.clubId) : null; return { tier: S.clubId ? facOf(S.clubId) : 1, tod: 'gun', wx: 'acik', fill: .04, c1: c ? c.c1 : '#ff6a2b', c2: c ? c.c2 : '#f2f2f2', ads: adList() }; }
 // Krampon rengi: sponsor markasına göre
 const BOOTC = { Poyraz: '#3d7bff', Zirve: '#ffd23f', 'Akın': '#ff4d4d', 'Kıvılcım': '#ff6a2b' };

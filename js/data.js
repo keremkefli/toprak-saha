@@ -502,7 +502,6 @@ export const TRAIN = [
 export const SHOP = [
   { id: 'krampon', n: tt('Profesyonel krampon'), d: tt('Maç anlarında küçük beceri artışı.'), p: 12000 },
   { id: 'telefon', n: tt('Yeni telefon'), d: tt('Takipçi artışı hızlanır.'), p: 45000, e: { fol: .5 } },
-  { id: 'backer', n: tt('Backer Sport · maç günü tasarımı'), d: tt('Her maç gününe özel afişin hazırlanır, sosyal medyanda paylaşılır. Takipçi ve taraftar ilgisi artar.'), yr: 60000, e: { fol: .25 }, img: 'img/backer.png' },
   { id: 'araba', n: tt('İkinci el araba'), d: tt('Yol yorgunluğu biter. Haftalık enerji +3.'), p: 650000, e: { en: 3 } },
   { id: 'daire', n: tt('Kiralık daire'), d: tt('Kendi düzenin. Enerji +4, moral +4.'), yr: 260000, e: { en: 4, mo: 4 } },
   { id: 'diyet', n: tt('Diyetisyen'), d: tt('Haftalık enerji +5.'), yr: 300000, e: { en: 5 } },
@@ -694,7 +693,8 @@ export const STYLES = {
   KN: [{ n: tt('Çizgi kanadı'), at: { hiz: 2, pas: 1 } }, { n: tt('İçe kat eden'), at: { sut: 2, teknik: 1 } }],
   FV: [{ n: tt('Fırsatçı'), at: { sut: 2, zihin: 1 } }, { n: tt('Hedef santrfor'), at: { kafa: 3, guc: 1, hiz: -1 } }, { n: tt('Sürükleyici'), at: { teknik: 2, hiz: 1 } }],
 };
-export const CELE = { kayarak: [tt('Dizüstü kayış'), tt('dizlerinin üstünde korner bayrağına kaydı')], takla: [tt('Takla'), tt('havada takla attı')], kalp: [tt('Kalp'), tt('tribüne elleriyle kalp yaptı')], sus: [tt('Sus işareti'), tt('parmağını dudağına götürdü')] };
+export const CELE = { kayarak: [tt('Dizüstü kayış'), tt('dizlerinin üstünde korner bayrağına kaydı')], takla: [tt('Takla'), tt('havada takla attı')], kalp: [tt('Kalp'), tt('tribüne elleriyle kalp yaptı')], sus: [tt('Sus işareti'), tt('parmağını dudağına götürdü')],
+  ucak: [tt('Uçak'), tt('kollarını açıp uçak gibi süzüldü'), 'kutlama'], besik: [tt('Beşik'), tt('kollarında bebek sallar gibi sevindi'), 'kutlama'], dans: [tt('Korner dansı'), tt('korner bayrağıyla dans etti'), 'kutlama'], gozluk: [tt('Gözlük'), tt('parmaklarıyla gözlük yapıp tribüne baktı'), 'kutlama'] };   // üçüncü öğe: gereken paket
 
 // Ağ (network): tanıdık türleri. f: isteyebileceğin iyilik
 export const NET = {
