@@ -929,3 +929,15 @@ button.y-story:disabled { opacity: .45; }
   #app[data-scr="match"] .match .mctl .stam { grid-row: 2; min-width: 0; }
   #app[data-scr="match"] .match .mctl .mbt { grid-row: 2; flex-wrap: nowrap; gap: 6px; }
 }
+
+/* Stil paneli: krampon rengi, saç boyası, dövme */
+.y-stl2 { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: start; }
+.y-stav .av { width: 92px; height: auto; display: block; }
+.y-stco { display: grid; gap: 5px; min-width: 0; }
+.y-stco small { font: 700 10.5px/1 var(--fh); letter-spacing: .06em; text-transform: uppercase; color: var(--mu); margin-top: 3px; }
+.y-stcs { display: flex; flex-wrap: wrap; gap: 6px; }
+.y-stc { width: 28px; height: 28px; border-radius: 50%; background: var(--c); border: 2px solid rgba(255, 255, 255, .14); display: grid; place-items: center; color: #fff; padding: 0; }
+.y-stc .ic { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .8)); }
+.y-stc.y-on { border-color: #fff; box-shadow: 0 0 0 2px var(--vp); }
+.y-stt { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--tx); font: 700 12px/1 var(--fh); border: 1px solid rgba(255, 255, 255, .1); }
+.y-stt.y-on { background: var(--vp); color: #fff; border-color: transparent; }
