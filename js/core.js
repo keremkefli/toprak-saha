@@ -1,7 +1,7 @@
 // Toprak Saha — oyun çekirdeği: durum, lig simülasyonu, sezon, transfer, ekonomi
 import { tt, LC, NLOC, DSEP } from './i18n.js';
 import { boardAds } from './gelir.js';
-import { LEAGUES, LMAP, CLUBS, PAL, PROV, NAMES, POS, ATTR, ORIGINS, TRAITS, SHOP, TRAIN, NATIONS, FILL, CUPS, PERKS, HANG, POSTS, FANS, ACH, HATERS, HT, BUILD, STYLES, CELE, NET, MACT, DERBY, XIDS, TACT, PERKS2, ROLE, WIDS, AGENTS, NATN, WX, INV, DIFF, KPROV, KWORLD, setWorld as setData, SCN, MVAR, UPG, SESS, PROLE, SCENS, COLK, SPN, KLIK, PTAG , REN , PITCH } from './data.js';
+import { LEAGUES, LMAP, CLUBS, PAL, PROV, NAMES, POS, ATTR, ORIGINS, TRAITS, SHOP, TRAIN, NATIONS, FILL, CUPS, PERKS, HANG, POSTS, FANS, ACH, HATERS, HT, BUILD, STYLES, CELE, NET, MACT, DERBY, MOM, XIDS, TACT, PERKS2, ROLE, WIDS, AGENTS, NATN, WX, INV, DIFF, KPROV, KWORLD, setWorld as setData, SCN, MVAR, UPG, SESS, PROLE, SCENS, COLK, SPN, KLIK, PTAG , REN , PITCH } from './data.js';
 
 export let S = null;
 export const WEEKS = 38;
@@ -102,6 +102,7 @@ function setMeta(m) { try { localStorage.setItem(META, JSON.stringify(m)); } cat
 
 // ---------- sorgular ----------
 export const club = id => CLUBS[id] || S.gen[id];
+export const dif = () => DIFF[S.diff] || DIFF.normal;   // seçilen zorluğun ayarları
 export function OVR() { const w = POS[S.pos].w; let s = 0; for (const k in w) s += S.at[k] * w[k]; return Math.round(s); }
 export function leagueOf(id) { for (const k in S.lg) if (S.lg[k].t.includes(id)) return k; return null; }
 export const tier = () => LMAP[leagueOf(S.clubId)].tier;
@@ -411,7 +412,7 @@ export function act(id) {
 export function train(tid, mult) {
   S.used++; questHit('train'); S.trn = (S.trn || 0) + 1;
   const Tn = TRAIN.find(t => t.id === tid);
-  const m = 0.28 * mult * (TRAITS[S.trait].tr || 1) * (1 + eff('tr')) * (Tn.a.length === 1 ? 1.5 : 1) * facF(facOf(S.clubId)) * (mentor() ? 1.1 : 1);
+  const m = 0.28 * mult * (TRAITS[S.trait].tr || 1) * dif().tr * (1 + eff('tr')) * (Tn.a.length === 1 ? 1.5 : 1) * facF(facOf(S.clubId)) * (mentor() ? 1.1 : 1);
   const gs = Tn.a.map(k => [k, grow(k, m)]);
   if (tid === 'ort' || tid === 'zih') { const b = S.spb || (S.spb = {}); for (const k of tid === 'ort' ? ['fk', 'cor'] : ['pen']) b[k] = Math.min(4, (b[k] || 0) + .25); }
   fx({ en: -10, hoca: 0.4, prof: 0.4 });
@@ -1056,8 +1057,8 @@ export const tourTable = (k = 'nt') => { const T = S[k].tour; return T ? tbSort(
 
 
 // ---------- maç ----------
-const MATTR = { kpas: ['pas', 'zihin'], sut: ['sut'], kafa: ['kafa'], frikik: ['sut', 'teknik'], penalti: ['sut', 'zihin'], pas: ['pas'], calim: ['teknik'], savunma: ['savunma'], kurtaris: ['kaleci'], vole: ['sut', 'teknik'], rovesata: ['teknik', 'kafa'], orta: ['pas', 'teknik'], korner: ['pas', 'teknik'], duvar: ['kaleci', 'zihin'], penkurtar: ['kaleci', 'zihin'], kosu: ['hiz', 'zihin'], ribaund: ['sut', 'zihin'], markaj: ['savunma', 'zihin'], cikis: ['kaleci', 'zihin'], birebir: ['kaleci', 'hiz'], blok: ['savunma', 'guc'], kesme: ['zihin', 'savunma'], verkac: ['pas', 'hiz'], asirtma: ['teknik', 'sut'] };
-const XP = { kpas: ['pas', 'zihin'], sut: ['sut', 'zihin'], kafa: ['kafa', 'guc'], frikik: ['sut', 'teknik'], penalti: ['zihin', 'sut'], pas: ['pas', 'zihin'], calim: ['teknik', 'hiz'], savunma: ['savunma', 'guc'], kurtaris: ['kaleci', 'zihin'], vole: ['sut', 'teknik'], rovesata: ['teknik', 'kafa'], orta: ['pas', 'teknik'], korner: ['pas', 'teknik'], duvar: ['kaleci', 'zihin'], penkurtar: ['kaleci', 'zihin'], kosu: ['hiz', 'zihin'], ribaund: ['sut', 'zihin'], markaj: ['savunma', 'zihin'], cikis: ['kaleci', 'zihin'], birebir: ['kaleci', 'hiz'], blok: ['savunma', 'guc'], kesme: ['zihin', 'savunma'], verkac: ['pas', 'hiz'], asirtma: ['teknik', 'sut'] };
+const MATTR = { kpas: ['pas', 'zihin'], sut: ['sut'], kafa: ['kafa'], frikik: ['sut', 'teknik'], penalti: ['sut', 'zihin'], pas: ['pas'], calim: ['teknik'], savunma: ['savunma'], kurtaris: ['kaleci'], vole: ['sut', 'teknik'], rovesata: ['teknik', 'kafa'], orta: ['pas', 'teknik'], korner: ['pas', 'teknik'], duvar: ['kaleci', 'zihin'], penkurtar: ['kaleci', 'zihin'], kosu: ['hiz', 'zihin'], ribaund: ['sut', 'zihin'], markaj: ['savunma', 'zihin'], cikis: ['kaleci', 'zihin'], birebir: ['kaleci', 'hiz'], blok: ['savunma', 'guc'], kesme: ['zihin', 'savunma'], verkac: ['pas', 'hiz'], asirtma: ['teknik', 'sut'], degaj: ['kaleci', 'pas'], refleks: ['kaleci'], supurme: ['kaleci', 'hiz'], ofsayt: ['zihin', 'savunma'], uzaklastir: ['savunma', 'hiz'], havatop: ['kafa', 'guc'], diyagonal: ['pas', 'teknik'], koruma: ['guc', 'teknik'], geri: ['pas', 'zihin'], hiz: ['hiz'], sirt: ['guc', 'teknik'], pres: ['hiz', 'zihin'] };
+const XP = { kpas: ['pas', 'zihin'], sut: ['sut', 'zihin'], kafa: ['kafa', 'guc'], frikik: ['sut', 'teknik'], penalti: ['zihin', 'sut'], pas: ['pas', 'zihin'], calim: ['teknik', 'hiz'], savunma: ['savunma', 'guc'], kurtaris: ['kaleci', 'zihin'], vole: ['sut', 'teknik'], rovesata: ['teknik', 'kafa'], orta: ['pas', 'teknik'], korner: ['pas', 'teknik'], duvar: ['kaleci', 'zihin'], penkurtar: ['kaleci', 'zihin'], kosu: ['hiz', 'zihin'], ribaund: ['sut', 'zihin'], markaj: ['savunma', 'zihin'], cikis: ['kaleci', 'zihin'], birebir: ['kaleci', 'hiz'], blok: ['savunma', 'guc'], kesme: ['zihin', 'savunma'], verkac: ['pas', 'hiz'], asirtma: ['teknik', 'sut'], degaj: ['kaleci', 'pas'], refleks: ['kaleci'], supurme: ['kaleci', 'hiz'], ofsayt: ['zihin', 'savunma'], uzaklastir: ['savunma', 'hiz'], havatop: ['kafa', 'guc'], diyagonal: ['pas', 'teknik'], koruma: ['guc', 'teknik'], geri: ['pas', 'zihin'], hiz: ['hiz'], sirt: ['guc', 'teknik'], pres: ['hiz', 'zihin'] };
 export const GOOD = ['gol', 'ok', 'gecti', 'kapildi', 'kurtardi', 'kacti', 'bloke'];
 export function skillFor(k) { const a = MATTR[k]; return a.reduce((s, x) => s + S.at[x], 0) / a.length + (has('krampon') ? 2 : 0); }
 
@@ -1089,12 +1090,13 @@ export function buildMatch(fxt, rl) {
 }
 
 export function simMoment(k, M, v) {
+  if (MOM[k] && MOM[k].as) k = MOM[k].as;   // yeni anlar, bağlı oldukları anın olasılığıyla
   const base = { sut: .17, kafa: .15, frikik: .08, penalti: .76, pas: .62, calim: .45, savunma: .58, kurtaris: .74, vole: .13, rovesata: .07, orta: .48, korner: .45, duvar: .7, penkurtar: .26, kosu: .42, ribaund: .22, markaj: .6, cikis: .7, birebir: .5, blok: .52, kesme: .5, verkac: .46, asirtma: .19, kpas: .5 }[k];
   const shot = k === 'sut' || k === 'kafa' || k === 'frikik' || k === 'vole' || k === 'rovesata' || k === 'ribaund' || k === 'asirtma';
   // güç farkı 8 puandan sonra yarı etki eder: zayıf ligde yıldız oyuncu çift markajla karşılaşır, saha ve oyun kaotiktir
   const gap0 = skillFor(k) - M.oppR, gap = gap0 > 8 ? 8 + (gap0 - 8) * .5 : gap0, kid = !M.nat && !M.aka && S.age <= 17 ? .02 : 0;   // 17 yaş altı yetişkinlere karşı fiziksel olarak geride
   const tag = shot && !M.nat && !M.aka && S.st.apps >= 5 ? clamp(S.st.g / S.st.apps - .35, 0, .5) * .14 : 0;   // çok gol atan oyuncuya rakipler özel markaj koyar
-  const ok = chance(clamp(base - kid - tag + gap * (shot ? 0.008 : 0.013) + (M.focus ? .06 : 0) + (M.prep ? .03 : 0) + (M.big ? .04 : 0) - (M.adapt ? .03 : 0) - (M.awayEu ? .02 : 0) - ((M.lh || 1) - 1) * .2 - (v && MVAR[v] ? MVAR[v].dif : 0) - (M.wx && WX[M.wx][4].includes(k) ? .03 : 0) - (S.diff === 'gercek' ? .03 : 0) + (S.diff === 'kolay' ? .04 : S.diff === 'zor' ? -.04 : 0) + (k === 'penalti' && perk('buz') ? .1 : 0) + (k === 'penalti' && M.gkw === 'pen' ? .05 : 0), .05, shot ? .42 : .92));
+  const ok = chance(clamp(base - kid - tag + gap * (shot ? 0.008 : 0.013) + (M.focus ? .06 : 0) + (M.prep ? .03 : 0) + (M.big ? .04 : 0) - (M.adapt ? .03 : 0) - (M.awayEu ? .02 : 0) - ((M.lh || 1) - 1) * .2 - (v && MVAR[v] ? MVAR[v].dif : 0) - (M.wx && WX[M.wx][4].includes(k) ? .03 : 0) + dif().sim + (k === 'penalti' && perk('buz') ? .1 : 0) + (k === 'penalti' && M.gkw === 'pen' ? .05 : 0), .05, shot ? .42 : .92));
   switch (k) {
     case 'pas': return ok ? { out: 'ok', adv: chance(.5) } : { out: pick(['kesildi', 'bos']) };
     case 'orta': case 'korner': return ok ? { out: 'ok', adv: true } : { out: pick(['kesildi', 'bos']) };
@@ -1114,6 +1116,7 @@ export function simMoment(k, M, v) {
 }
 
 export function applyMoment(M, k, res, v) {
+  const k0 = k, A = MOM[k] || {}; if (A.as) k = A.as;   // yeni anlar bağlı oldukları anın kurallarıyla sonuçlanır
   const lucky = k === 'kosu' && res.out === 'ofsayt' && M.lines === false && chance(.4); if (lucky) res = { out: 'kacti' };   // mahalle maçında yan hakem yok
   const out = res.out, me = S.name.split(' ').slice(-1)[0], lines = []; let chain = null;
   const good = GOOD.includes(out);
@@ -1124,7 +1127,7 @@ export function applyMoment(M, k, res, v) {
   if (out === 'gol' || out === 'kurtaris' || out === 'direk') cn.on++;
   if (['kesildi', 'bos', 'kaptirdi', 'gec', 'iska', 'ofsayt'].includes(out)) cn.bad++;
   if (good && v && MVAR[v]) M.rt += MVAR[v].rt;   // zor koşulda başarı daha çok yazar
-  XP[k].forEach(a => grow(a, good ? 0.04 : 0.02));
+  (XP[k0] || XP[k]).forEach(a => grow(a, good ? 0.04 : 0.02));
   const mate = !M.nat && S.sc[S.clubId] ? pick(S.sc[S.clubId])[0] : tt('takım arkadaşın');
   if (k === 'ribaund') {
     if (out === 'gol') { M.usG++; M.pg++; M.rt += 1.05; (M.goals || (M.goals = [])).push({ min: M.cmin || 0, k }); lines.push({ s: tt`GOL! ${me} dönen topu tamamladı!`, c: 'g' }); }
@@ -1186,7 +1189,7 @@ export function applyMoment(M, k, res, v) {
     else { M.rt -= k === 'penalti' ? 0.7 : 0.2; lines.push({ s: tt('Vuruşun çerçeveyi bulmadı.') }); }
   } else if (k === 'pas' || k === 'orta' || k === 'korner') {
     if (out === 'ok') {
-      if (chance((k !== 'pas' ? .5 : res.adv ? .35 : .12) + (perk('gorus') ? .08 : 0) + chem() * .1)) { M.usG++; M.pa++; M.rt += 0.8; lines.push({ s: tt`GOL! ${me} asist yaptı, ${mate} tamamladı!`, c: 'g' }); }
+      if (chance((k !== 'pas' ? .5 : res.adv ? .35 : A.as ? .06 : .12) + (perk('gorus') ? .08 : 0) + chem() * .1)) { M.usG++; M.pa++; M.rt += 0.8; lines.push({ s: tt`GOL! ${me} asist yaptı, ${mate} tamamladı!`, c: 'g' }); }
       else { M.rt += 0.35; lines.push({ s: k === 'orta' ? tt('Ortan adrese gitti ama vuruş dışarıda.') : k === 'korner' ? tt('Kornerin ceza sahasını karıştırdı.') : tt('Pasın yerini buldu, atak sürdü.') }); }
     } else if (out === 'kesildi') {
       M.rt -= 0.3; lines.push({ s: k === 'pas' ? tt('Pasın kesildi.') : tt('Savunma ortanı uzaklaştırdı.') });
@@ -1216,6 +1219,8 @@ export function applyMoment(M, k, res, v) {
     if (out === 'kurtardi') { M.rt += k === 'duvar' ? 0.55 : 0.45; lines.push({ s: k === 'duvar' ? tt('Baraj işini yaptı, gerisini sen tamamladın!') : M.mark ? tt`${M.mark} vurdu, harika kurtardın!` : tt('Harika kurtarış!') }); }
     else { M.oppG++; M.rt -= 0.5; lines.push({ s: k === 'duvar' ? tt('Frikik barajı aştı, ağlarda.') : tt('Top ağlarda.'), c: 'b' }); }
   }
+  const own = good ? A.ok : ['kesildi', 'bos', 'kaptirdi', 'gecildi', 'yedi'].includes(out) ? A.no : null;   // yeni anın kendi cümlesi (faul, kurtarış gibi özel sonuçlarda temel cümle kalır): gol satırlarının önüne eklenir, düz satırın yerine geçer
+  if (own && lines.length) { if (lines[0].c) lines.unshift({ s: own }); else lines[0] = { ...lines[0], s: own }; }
   return { lines, chain };
 }
 
@@ -1293,7 +1298,7 @@ export function postMatch(M) {
   const spent = M.stam0 > M.stam ? clamp((M.stam0 - M.stam) / 45, .6, 1.6) : 1;   // maçta harcanan efor
   s.en = clamp(s.en - (M.cup ? 12 : M.role === '11' ? 18 : 9) * spent * (perk('akciger') ? .7 : 1), 0, 100);
   if (M.fxt.press) { if (win && rt >= 7) { fx({ taraf: 6 }); lines.push(tt('Sözünü tuttun. Taraftar +6')); } else { fx({ taraf: -5 }); lines.push(tt('İddialı konuştun, olmadı. Taraftar −5')); } }
-  if (chance((0.015 + tired) * (M.role === '11' ? 1 : .5) * (M.risk || 1) * (perk('celik') ? .6 : 1) * (1 - .04 * ((s.up || {}).ekip || 0)) * (s.fl.kronik ? 1.8 : 1) * (s.scn && s.scn.risk && s.scn.s === s.season ? 1.6 : 1) * (1 + Math.max(0, 60 - health()) / 60) * (s.diff === 'gercek' ? 1.5 : 1))) {
+  if (chance((0.015 + tired) * (M.role === '11' ? 1 : .5) * (M.risk || 1) * (perk('celik') ? .6 : 1) * (1 - .04 * ((s.up || {}).ekip || 0)) * (s.fl.kronik ? 1.8 : 1) * (s.scn && s.scn.risk && s.scn.s === s.season ? 1.6 : 1) * (1 + Math.max(0, 60 - health()) / 60) * dif().inj)) {
     const r = Math.random(); s.fl.injN = (s.fl.injN || 0) + 1;
     if (r < .7) { s.inj = ri(1, 3); hurt(3); lines.push(tt`Maçta sakatlandın: ${s.inj} hafta yoksun.`); }
     else if (r < .92) { s.inj = ri(4, 8); hurt(7); lines.push(tt`Kas yırtığı: ${s.inj} hafta yoksun.`); s.q.push({ id: 'kas', at: absWeek() + 1 }); docAdd('sakat', tt`Kas yırtığı: ${s.inj} hafta saha dışında`, 3, 'plus'); }
@@ -1353,13 +1358,23 @@ function checkAch(M) {
 
 // ---------- hedef takım ----------
 // Hedef takım: doğduğun şehrin en güçlü kulübü; bulunamazsa oyuncu kendi seçer
-const CITYC = { 'İstanbul': ['Galata', 'Kadıköy', 'Beşiktaş', 'Başakşehir', 'Kasımpaşa', 'Eyüp', 'Karagümrük', 'İstanbul', 'Ümraniye', 'Pendik', 'Sarıyer', 'Esenler', 'Silivri', 'Beylerbeyi', 'Ataşehir'], 'İzmir': ['Göztepe', 'İzmir A', 'Karşıyaka', 'İzmir O', 'Menemen', 'Bucaspor', 'Konak'], 'Ankara': ['Ankara G', 'Ankara A', 'Keçiören', 'Ankara', 'Fomget'], 'Bursa': ['Bursa', 'İnegöl'], 'Kocaeli': ['Kocaeli', 'Gebze'], 'Trabzon': ['Trabzon'], 'Adana': ['Adana D', 'Adana', 'Adana'], 'Antalya': ['Antalya', 'Alanya', 'Serik'], 'Konya': ['Konya'], 'Samsun': ['Samsun'], 'Sakarya': ['Sakarya', 'Sakarya'] };
+const CITYC = { 'İstanbul': ['Galata', 'Kadıköy', 'Beşiktaş', 'Başakşehir', 'Kasımpaşa', 'Eyüp', 'Karagümrük', 'İstanbul', 'Ümraniye', 'Pendik', 'Sarıyer', 'Esenler', 'Silivri', 'Beylerbeyi', 'Ataşehir', 'Kartal', 'Çengelköy', 'Moda', 'Sultanbeyli', 'Şile', 'Bakırköy', 'Dudullu', 'Avcılar', 'Sancaktepe', 'Tuzla', 'Yakacık', 'Rusumat'], 'İzmir': ['Göztepe', 'İzmir', 'Karşıyaka', 'Menemen', 'Bucaspor', 'Konak', 'Tepecik'], 'Ankara': ['Ankara', 'Keçiören', 'Fomget', 'Haymana', 'Akıncılar'], 'Bursa': ['Bursa', 'İnegöl', 'Mudanya', 'Orhangazi'], 'Kocaeli': ['Kocaeli', 'Gebze', 'Darıca', 'Gölcük'], 'Adana': ['Adana'], 'Antalya': ['Antalya', 'Alanya', 'Serik'], 'Sakarya': ['Sakarya', 'Hendek', 'Sapanca'], 'Muğla': ['Muğla', 'Bodrum', 'Fethiye'], 'Balıkesir': ['Balıkesir', 'Bandırma', 'Ayvalık'], 'Manisa': ['Manisa', 'Soma', '7 Eylül'], 'Tekirdağ': ['Tekirdağ', 'Çorlu'], 'Aydın': ['Aydın', 'Nazilli'], 'Rize': ['Rize', 'Pazar'], 'Bilecik': ['Bilecik', 'Bozüyük'], 'Kırklareli': ['Kırklareli', 'Lüleburgaz'], 'Hakkari': ['Hakkari', 'Yüksekova'], 'Ordu': ['Ordu', 'Ünye'], 'Denizli': ['Denizli', 'Horozkent'], 'Şanlıurfa': ['Şanlıurfa', 'Siverek'], 'Zonguldak': ['Zonguldak', 'Ereğli'], 'Afyonkarahisar': ['Afyon'], 'Hatay': ['Hatay', 'Defne'], 'Kayseri': ['Kayseri', 'Kılıçaslan'] };
+// Memleketteki kulüplere ek olarak bakılan yakın iller (yakından uzağa). Kulübü olmayan ilde seçmeler buradan gelir.
+const NEAR = { 'Adıyaman': ['Malatya', 'Şanlıurfa'], 'Afyonkarahisar': ['Kütahya', 'Uşak'], 'Ağrı': ['Erzurum', 'Iğdır'], 'Amasya': ['Samsun', 'Çorum'], 'Artvin': ['Rize', 'Trabzon'], 'Bingöl': ['Elazığ', 'Diyarbakır'], 'Bitlis': ['Van', 'Batman'], 'Burdur': ['Isparta', 'Antalya'], 'Çankırı': ['Ankara', 'Çorum'], 'Erzincan': ['Erzurum', 'Sivas'], 'Gümüşhane': ['Trabzon', 'Erzurum'], 'Hakkari': ['Van'], 'Mersin': ['Adana', 'Hatay'], 'Kars': ['Erzurum', 'Iğdır'], 'Kırşehir': ['Ankara', 'Aksaray'], 'Kahramanmaraş': ['Gaziantep', 'Adana'], 'Muş': ['Erzurum', 'Van'], 'Nevşehir': ['Kayseri', 'Aksaray'], 'Niğde': ['Aksaray', 'Kayseri'], 'Siirt': ['Batman', 'Diyarbakır'], 'Sinop': ['Samsun', 'Kastamonu'], 'Tokat': ['Sivas', 'Samsun'], 'Tunceli': ['Elazığ', 'Erzurum'], 'Yozgat': ['Kayseri', 'Sivas'], 'Bayburt': ['Erzurum', 'Trabzon'], 'Karaman': ['Konya'], 'Kırıkkale': ['Ankara'], 'Şırnak': ['Mardin', 'Batman'], 'Bartın': ['Zonguldak', 'Karabük'], 'Ardahan': ['Erzurum', 'Iğdır'], 'Karabük': ['Zonguldak', 'Kastamonu'], 'Kilis': ['Gaziantep'], 'Osmaniye': ['Adana', 'Hatay'], 'Aydın': ['İzmir', 'Denizli'], 'Muğla': ['Aydın', 'Denizli'], 'Mardin': ['Diyarbakır', 'Batman'], 'Iğdır': ['Erzurum'], 'Çorum': ['Samsun', 'Ankara'], 'Kastamonu': ['Karabük', 'Samsun'], 'Kütahya': ['Eskişehir', 'Uşak'], 'Uşak': ['Denizli', 'Manisa'], 'Isparta': ['Antalya', 'Burdur'], 'Aksaray': ['Konya', 'Kayseri'], 'Edirne': ['Kırklareli', 'Tekirdağ'], 'Yalova': ['Bursa', 'Kocaeli'], 'Düzce': ['Sakarya', 'Bolu'], 'Bolu': ['Düzce', 'Sakarya'], 'Çanakkale': ['Balıkesir', 'Tekirdağ'], 'Giresun': ['Trabzon', 'Ordu'] };
 export function cityClubs(prov = S.prov) {
   const names = CITYC[prov] || [prov], out = [];
   for (const lid in S.lg) { if (LMAP[lid].c !== 'TR' || LMAP[lid].gen) continue; for (const id of S.lg[lid].t) { const n = CLUBS[id] && CLUBS[id].n; if (n && names.some(x => n.startsWith(x))) out.push(id); } }
   return out.sort((a, b) => S.rt[b] - S.rt[a]);
 }
 const SAK = () => cityClubs()[0] || null;
+// Coğrafi bölgeler: memlekette ve yakın illerde yeterli kulüp yoksa seçmeler bölgeden gelir
+const REG = ['İstanbul Edirne Kırklareli Tekirdağ Çanakkale Kocaeli Yalova Sakarya Bilecik Bursa Balıkesir', 'İzmir Manisa Aydın Denizli Muğla Uşak Kütahya Afyonkarahisar', 'Antalya Isparta Burdur Mersin Adana Hatay Osmaniye Kahramanmaraş', 'Ankara Konya Kayseri Eskişehir Sivas Yozgat Kırşehir Kırıkkale Aksaray Niğde Nevşehir Karaman Çankırı', 'Samsun Trabzon Rize Artvin Giresun Ordu Tokat Amasya Çorum Sinop Kastamonu Bartın Karabük Zonguldak Düzce Bolu Gümüşhane Bayburt', 'Erzurum Erzincan Kars Ardahan Iğdır Ağrı Van Muş Bitlis Bingöl Elazığ Malatya Tunceli Hakkari', 'Gaziantep Kilis Adıyaman Şanlıurfa Diyarbakır Mardin Batman Siirt Şırnak'].map(x => x.split(' '));
+// Memleket ve yakın iller: [id, 'home' | 'near'] (her il içinde güçlüden zayıfa)
+export function homeClubs(prov = S.prov) {
+  const out = cityClubs(prov).map(id => [id, 'home']);
+  for (const p of NEAR[prov] || []) for (const id of cityClubs(p)) if (!out.some(x => x[0] === id)) out.push([id, 'near']);
+  return out;
+}
 export function dreamList() {
   const out = [];
   for (const L of LEAGUES) { if (L.gen || L.tier > 2) continue; out.push(...[...S.lg[L.id].t].sort((a, b) => S.rt[b] - S.rt[a]).slice(0, L.id === 'tr1' ? 6 : 3)); }
@@ -2227,10 +2242,12 @@ export function nickCheck() {
 // S.aka: { id, lvl: 'U16' | 'U19', apps, g, a, rs (bu sezon), tot (toplam), pr: A takıma yakınlık 0-100, call: A takım kadrosuna çağrıldığın hafta, baba: babanın kulübü }
 export const akaR = (id, lvl = S.aka ? S.aka.lvl : 'U16') => Math.round(S.rt[id] * (lvl === 'U16' ? .47 : .56) * 10) / 10;   // gençler takımının gücü
 export const akaCalled = () => !!(S.aka && S.aka.call === absWeek());
-// Ünlü kulüplerin U16 seçmeleri: Elit Ligin en güçlü beşi ve 1. Ligin devi
+// U16 seçmeleri: önce memleketin kulüpleri (en güçlüsü başta), sonra yakın iller; üç seçenek kalmazsa bölge, o da yetmezse büyük kulüpler tamamlar
 export function akaClubs(tried = []) {
-  const by = lid => (S.lg[lid] ? [...S.lg[lid].t].sort((a, b) => S.rt[b] - S.rt[a]) : []);
-  return [...by('tr1').slice(0, 5), ...by('tr2').slice(0, 1)].filter(id => !tried.includes(id)).map(id => ({ id, lid: leagueOf(id), r: akaR(id, 'U16'), d: akaR(id, 'U16') - OVR() }));
+  const list = homeClubs().filter(x => !tried.includes(x[0])).slice(0, 4), add = (id, w) => { if (list.length < 4 && !tried.includes(id) && !list.some(x => x[0] === id)) list.push([id, w]); };
+  if (list.length < 3) for (const id of (REG.find(r => r.includes(S.prov)) || []).flatMap(p => cityClubs(p)).sort((a, b) => S.rt[b] - S.rt[a])) add(id, 'reg');
+  if (list.length < 3) for (const id of [...S.lg.tr1.t].sort((a, b) => S.rt[b] - S.rt[a])) add(id, 'big');
+  return list.map(([id, w]) => ({ id, w, lid: leagueOf(id), r: akaR(id, 'U16'), d: akaR(id, 'U16') - OVR() }));
 }
 // Seçme sonucu: üç denemeden ikisi yeter; torpil varsa biri de yetebilir
 export function akaTrial(id, ok) { return ok >= 2 || (ok === 1 && (!!S.fl.torpil || akaR(id, 'U16') - OVR() <= -2)); }

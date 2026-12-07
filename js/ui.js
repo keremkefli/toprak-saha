@@ -70,6 +70,12 @@ function art(p, icon, tn) {
   const s = G.S, name = p === 'rakip' ? s.rival.n : p === 'par' && s.fl.evli ? tt('Eşin') : PERS[p].n;
   return tt`<div class="art t-${tn}"><div class="art-ic">${ic(icon, 150)}</div><div class="art-av">${persona(p, G.club(s.clubId), G.KW)}</div><span class="art-n">${esc(name)}</span></div>`;
 }
+// Oyuncunun kendi anları: rastgele persona yerine kendi avatarı (saç, ten, forma, numara)
+function meArt(icon, tn, nat, mood) {
+  const s = G.S, c = nat ? { c1: '#d81e2c', c2: '#f2f2f2' } : G.club(s.clubId), lx = lookX({ num: s.num });
+  if (mood) lx.mood = mood;
+  return `<div class="art t-${tn}"><div class="art-ic">${ic(icon, 150)}</div><div class="art-av">${avatar(s.look, c.c1, c.c2, lx)}</div><span class="art-n">${esc(s.name)}</span></div>`;
+}
 const evArt = id => art(...(EV[id] || ['ark', 'news', 'life']));
 function clubArt(id, sub = '') { const c = G.club(id); return tt`<div class="art club" style="--c1:${c.c1};--c2:${c.c2}"><div class="art-cr">${crest(id, 86)}</div><div class="art-t"><b>${esc(c.n)}</b><small>${esc(sub)}</small></div></div>`; }
 
@@ -269,7 +275,7 @@ function applyTheme() {
 const grey = h => { const n = parseInt((h || '#000000').slice(1), 16), v = [n >> 16, (n >> 8) & 255, n & 255]; return Math.max(...v) - Math.min(...v) < 40; };   // beyaz, gri, siyah
 
 // ---------- başlık ve oyuncu yaratma ----------
-const SQUAD = [[{ skin: 2, hair: 6, hc: 1, beard: 2 }, '#12265e', '#ffd21a', 4], [{ skin: 3, hair: 5, hc: 0, beard: 1 }, '#d81e2c', '#ffd21a', 10], [{ skin: 1, hair: 2, hc: 0, band: 1 }, '#0f8a4b', '#161616', 9], [{ skin: 0, hair: 1, hc: 2 }, '#f47b20', '#12265e', 7], [{ skin: 1, hair: 3, hc: 1, beard: 1 }, '#f2f2f2', '#161616', 1]];
+const SQUAD = [[{ skin: 2, hair: 6, hc: 1, beard: 2 }, '#12265e', '#ffd21a', 4], [{ skin: 3, hair: 5, hc: 0, beard: 1 }, '#d81e2c', '#ffd21a', 10], [{ skin: 1, hair: 2, hc: 0, band: 1 }, '#d81e2c', '#f2f2f2', 9], [{ skin: 0, hair: 1, hc: 2 }, '#7a1b2b', '#38a8e0', 7], [{ skin: 1, hair: 3, hc: 1, beard: 1 }, '#f2f2f2', '#161616', 1]];
 function vTitle() {
   const m = G.meta();
   const crew = [3, 1, 2, 0, 4].map(i => { const [l, a, b, n] = SQUAD[i]; return `<div>${avatar(l, a, b, { num: n, mood: i === 2 ? 'joy' : '' })}</div>`; }).join('');
@@ -297,9 +303,26 @@ function vTitle() {
 // Kariyer türü kartları: [tür, ad, kısa bilgi, portre]
 const KTYPE = [['e', tt('Erkekler'), tt('8 kademe · 3 Avrupa kupası'), { skin: 1, hair: 0, hc: 0, beard: 1 }], ['k', tt('Kadınlar'), tt('4 kademe · 2 Avrupa kupası'), { skin: 1, hair: 8, hc: 1 }]];
 const OIC = { mahalle: 'home', okul: 'book', altyapi: 'shield', gurbet: 'globe' }, TIC = { hirsli: 'bolt', sakin: 'target', asi: 'alert', lider: 'crown' };
+// Köken / karakter etkileri kısa etiketler olarak: [sınıf, metin]. n: bilgi, neg: bedel, boş: kazanç
+const RLB = { prof: tt('Profesyonellik'), ego: tt('Ego'), aile: tt('Aile'), taraf: tt('Taraftar'), hoca: tt('Hoca'), takim: tt('Takım') };
+function mets(o, org) {
+  const out = [], sg = v => (v > 0 ? '+' : '−') + Math.abs(v);
+  if (org) { const L = LEAGUES.find(l => l.c === 'TR' && l.tier === o.tier); if (L) out.push(['n', L.name]); out.push(['n', G.fmt(o.money)]); if (o.aka) out.push(['n', tt`${C.prov} U16 seçmesi`]); }
+  if (o.all) out.push(['', tt`Tüm özellikler ${sg(o.all)}`]);
+  for (const k in o.at || {}) out.push(['', `${ATTR[k]} ${sg(o.at[k])}`]);
+  if (o.tr) out.push(['', tt`Antrenman +%${Math.round((o.tr - 1) * 100)}`]);
+  if (o.sl) out.push(['', tt('Maç anları yavaş')]);
+  if (o.pot) out.push(['', tt`Potansiyel ${sg(o.pot)}`]);
+  if (o.egt) out.push(['', tt`Eğitim ${sg(o.egt)}`]);
+  if (o.dil) out.push(['', tt('İkinci dil')]);
+  for (const g of [o.hid, o.rel]) for (const k in g || {}) out.push([(k === 'ego' ? -g[k] : g[k]) < 0 ? 'neg' : '', `${RLB[k]} ${sg(g[k])}`]);
+  return out;
+}
+const mchips = a => `<div class="chg mch">${a.map(([c, t]) => `<span class="${c}">${esc(t)}</span>`).join('')}</div>`;
 function vCreate() {
   const chip = (k, v, l) => tt`<button class="chip ${C[k] === v ? 'on' : ''}" data-a="set" data-v="${k}:${v}">${l}</button>`;
-  const card = (k, v, o, i) => tt`<button class="pickc ${C[k] === v ? 'on' : ''}" data-a="set" data-v="${k}:${v}"><span class="pic">${ic(i, 22)}</span><span><b>${o.n}</b><small>${o.d}</small></span></button>`;
+  const tile = (k, v, o, i, sub) => `<button class="ktc tl ${C[k] === v ? 'on' : ''}" data-a="set" data-v="${k}:${v}"><span class="pic">${ic(i, 20)}</span><span><b>${o.n}</b><small>${esc(sub)}</small></span></button>`;
+  const pickGrid = (k, M, I, org) => { const o = M[C[k]] || M[Object.keys(M)[0]]; return `<div class="ktg">${Object.keys(M).map(v => tile(k, v, M[v], I[v], org ? (mets(M[v], 1)[0] || [])[1] || '' : (mets(M[v])[0] || [])[1] || '')).join('')}</div><div class="tdet"><p>${o.d}</p>${mchips(mets(o, org))}</div>`; };
   const sw = (k, arr) => tt`<div class="sws">${arr.map((c, i) => `<button class="swc ${C.look[k] === i ? 'on' : ''}" style="background:${c}" data-a="look" data-v="${k}:${i}" aria-label="${k} ${i + 1}"></button>`).join('')}</div>`;
   return tt`<div class="create">
     ${tag(tt('Yeni kariyer'))}<h2>Oyuncunu yarat</h2>
@@ -320,12 +343,12 @@ function vCreate() {
     <div class="fld"><span>Oyun stili</span><div class="chips">${STYLES[C.pos].map((x, i) => chip('style', String(i), x.n)).join('')}</div></div>
     <div class="fld"><span>Gol sevinci</span><div class="chips">${Object.keys(CELE).map(k => chip('cele', k, CELE[k][0] + (CELE[k][2] && !GL.owns(CELE[k][2]) ? ic('lock', 12) : ''))).join('')}</div></div>
     ${scenFld()}
-    <div class="fld"><span>Zorluk</span><div class="chips">${Object.keys(DIFF).map(k => chip('diff', k, DIFF[k][0])).join('')}</div></div>
+    <div class="fld"><span>Zorluk</span><div class="chips">${Object.keys(DIFF).map(k => chip('diff', k, DIFF[k].n)).join('')}</div>${mchips((DIFF[C.diff] || DIFF.normal).c.map(t => [{ kolay: '', zor: 'neg', gercek: 'neg' }[C.diff] ?? 'n', t]))}</div>
     <label class="fld" ${C.world ? 'hidden' : ''}><span>Memleket</span><select data-c="prov">${Object.keys(PROV).sort((a, b) => a.localeCompare(b, 'tr')).map(p => tt`<option ${C.prov === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
-    <div class="fld"><span>Köken</span>${Object.keys(ORIGINS).map(k => card('origin', k, ORIGINS[k], OIC[k])).join('')}</div>
+    <div class="fld"><span>Köken</span>${pickGrid('origin', ORIGINS, OIC, 1)}</div>
     ${C.origin === 'gurbet' ? tt`<div class="fld"><span>Doğduğun ülke</span><div class="chips">${Object.keys(NATN).filter(k => k !== 'TR').map(k => chip('gur', k, NATN[k])).join('')}</div></div>` : ''}
     ${C.world ? tt`<p class="note">${ic('home', 14)} ${esc(C.world.name)} soyadını taşıyorsun. Aynı dünyada, aynı kulüplerle başlıyorsun; ${esc(C.world.prov)} amatör ligleri seni bekliyor.</p>` : ''}
-    <div class="fld"><span>Karakter</span>${Object.keys(TRAITS).map(k => card('trait', k, TRAITS[k], TIC[k])).join('')}</div>
+    <div class="fld"><span>Karakter</span>${pickGrid('trait', TRAITS, TIC)}</div>
     ${C.sc && !C.world ? scenStartBtn() : tt`<button class="cta" data-a="start">Deneme antrenmanlarına çık ${ic('right', 22)}</button>
     <p class="mut sm">Kulübünü kendin bulacaksın: deneme, teklif, pazarlık.</p>`}
     <button class="link" data-a="title">Geri</button>
@@ -1186,9 +1209,27 @@ function render() {
   else if (V.scr === 'create') app.innerHTML = vCreate();
   else if (V.scr === 'hub') app.innerHTML = vHub();
   else if (V.scr === 'end') app.innerHTML = endHTML;
-  app.dataset.scr = V.scr; polish(); liveSet();
+  app.dataset.scr = V.scr; polish(); liveSet(); fold();
   if (V.scr === 'hub' && G.S && G.S.pop.length && !busy) { toast(G.S.pop.splice(0).slice(0, 3).join(' · '), 'star'); sfx.up(); }
 }
+// Uzun sekmelerde kartlar katlanır: ilk ikisi açık, uzun olanlar başlık olarak durur. Dokununca açılır; açtığın kart oturum boyunca açık kalır.
+const FOLD = new Set(), FTABS = { kar: 1, hay: 1 }, NOFOLD = [tt('Özellikler'), tt('Bu sezon'), tt('Teklif masası')];
+function fold() {
+  if (V.scr !== 'hub' || !FTABS[V.tab] || !G.S || G.S.mgr) return;
+  let n = 0;
+  for (const sec of app.querySelectorAll('main section')) {
+    if (sec.parentElement.closest('section')) continue;
+    const hd = sec.querySelector(':scope > .y-ph, :scope > .tagk'); if (!hd || !sec.offsetHeight) continue;
+    const k = V.tab + ':' + (hd.querySelector('b') || hd).textContent.replace(/[\d.,₺€$%+−-]+/g, '').trim().slice(0, 24);
+    if (n++ < 2 || sec.offsetHeight < 160 || NOFOLD.some(x => k.includes(x.slice(0, 24)))) continue;
+    sec.dataset.fk = k; sec.classList.add('fdx'); if (!FOLD.has(k)) sec.classList.add('fd');
+  }
+}
+app.addEventListener('click', e => {
+  const sec = e.target.closest('section.fdx'); if (!sec || e.target.closest('[data-a], [data-c], a, input, select, label')) return;
+  const shut = sec.classList.contains('fd'); if (!shut && !e.target.closest('.y-ph, .tagk')) return;
+  sec.classList.toggle('fd'); if (shut) FOLD.add(sec.dataset.fk); else FOLD.delete(sec.dataset.fk); sfx.click();
+});
 
 // ---------- mini oyun katmanı ----------
 async function playMini(kind, oppR, label, x = {}) {
@@ -1197,7 +1238,7 @@ async function playMini(kind, oppR, label, x = {}) {
   if (!mini) mini = new Mini($mini.querySelector('canvas'));
   const ovr = G.OVR(), oppQ = G.clamp(0.5 + (oppR - ovr) / 28, .08, 1);
   const sk = a => G.clamp((a - (oppR - 12)) / 30, 0, 1);
-  const hard = (1 + (s.en < 30 ? .16 : s.en < 50 ? .07 : 0) + (50 - s.mo) / 350) * (s.trait === 'sakin' ? .92 : 1) * (DIFF[s.diff] || DIFF.normal)[1] * (x.lh || G.leagueHard(null));   // lig yükseldikçe zorlaşır
+  const hard = (1 + (s.en < 30 ? .16 : s.en < 50 ? .07 : 0) + (50 - s.mo) / 350) * (TRAITS[s.trait].sl || 1) * G.dif().mini * (x.lh || G.leagueHard(null));   // lig yükseldikçe zorlaşır
   const cu = x.nat ? '#d81e2c' : s.clubId ? G.club(s.clubId).c1 : '#ff6a2b';
   let co = x.opp ? G.club(x.opp).c1 : '#5a6470'; if (co === cu) co = x.opp ? G.club(x.opp).c2 : '#f2f2f2';
   const L = s.look || {}, cu2 = x.nat ? '#f2f2f2' : s.clubId ? G.club(s.clubId).c2 : '#f2f2f2', co2 = x.opp ? (co === G.club(x.opp).c2 ? G.club(x.opp).c1 : G.club(x.opp).c2) : '#1b1b1b';
@@ -1209,8 +1250,8 @@ async function playMini(kind, oppR, label, x = {}) {
 // ---------- akışlar ----------
 async function trainFlow() {
   const s = G.S, list = TRAIN.filter(t => !t.pos || t.pos.includes(s.pos));
-  const TI = { bit: 'target', top: 'ball', fiz: 'bolt', kon: 'bolt', sav: 'shield', kal: 'shield', zih: 'star' };
-  const i = await dialog({ k: tt('Antrenman'), t: tt('Neye çalışacaksın?'), opts: [...list.map(t => ({ t: t.n, s: t.a.map(a => ATTR[a]).join(' + '), i: TI[t.id] })), { t: tt('Vazgeç'), c: 'ghost' }] });
+  const TI = { bit: 'target', top: 'ball', fiz: 'bolt', kon: 'heart', sav: 'shield', kal: 'shield', zih: 'star', ort: 'flag' };
+  const i = await dialog({ k: tt('Antrenman'), t: tt('Neye çalışacaksın?'), opts: [...list.map(t => ({ t: t.n, s: t.a.map(a => ATTR[a]).join(' + '), i: TI[t.id] || 'ball' })), { t: tt('Vazgeç'), c: 'ghost' }] });
   if (i >= list.length) return;
   const T = list[i]; let mult = 1, drill = null;
   if (T.g) {
@@ -1611,7 +1652,7 @@ async function runMatch(fxt, rl, mode) {
       const myGoal = () => { mark(e.min, 'g me'); bump(); if (!AUTO) sfx.goal(); if (pitch) pitch.goal(true); roar(true); };
       const cele = async () => {   // maçın ilk golünde sevinç seçilir
         if (sim || M.celeb || M.red) return; M.celeb = 1;
-        const ci = await dialog({ art: art('taraftar', 'star', 'fame'), k: tt`${e.min}. dakika`, t: tt('Gol sevinci'), opts: G.CELEB.map(c => ({ t: c.t, s: c.s, i: c.i })), cls: 'ev', grid: true }), ch = G.celebrate(M, ci);
+        const ci = await dialog({ art: meArt('star', 'fame', nat, 'joy'), k: tt`${e.min}. dakika`, t: tt('Gol sevinci'), opts: G.CELEB.map(c => ({ t: c.t, s: c.s, i: c.i })), cls: 'ev', grid: true }), ch = G.celebrate(M, ci);
         put(e.min, G.CELEB[ci].t + (ch.length ? ' · ' + ch.slice(0, 3).join(' · ') : ''), 'm', G.CELEB[ci].i); if (M.red) put(e.min, tt('İkinci sarı! Kırmızı kart gördün.'), 'b', 'alert');
       };
       for (;;) {
@@ -1619,13 +1660,13 @@ async function runMatch(fxt, rl, mode) {
         const vk = bonus ? null : G.momVar(M, e, k), VR = vk ? MVAR[vk] : null;
         put(e.min, MOM[k].i, 'm', 'target'); if (VR) put(e.min, `${VR.n}: ${VR.d}`, 'm', 'alert'); if (pitch) pitch.focus(k); await wait(sim ? 620 : 1100);
         if (vk === 'kontra' && k === 'sut' && !sim) {   // önün açık: nasıl bitireceğine sen karar verirsin
-          const ch = await dialog({ art: art('takim', 'right', 'club'), k: tt`${e.min}. dakika`, t: tt('Kontra: önün açık'), body: tt('<p>Savunma geride kaldı. Yanında bir arkadaşın koşuyor, kaleci çizgisinde.</p>'), opts: [{ t: tt('Kendin bitir'), s: tt('Şut: gol senin olur'), i: 'target' }, { t: tt('Boştaki arkadaşa ver'), s: tt('Pas: asist şansı yüksek'), i: 'swap' }, { t: tt('Kaleciyi de geç'), s: tt('Çalım: tutarsa boş kaleye'), i: 'bolt' }], cls: 'ev' });
+          const ch = await dialog({ art: meArt('right', 'club', nat), k: tt`${e.min}. dakika`, t: tt('Kontra: önün açık'), body: tt('<p>Savunma geride kaldı. Yanında bir arkadaşın koşuyor, kaleci çizgisinde.</p>'), opts: [{ t: tt('Kendin bitir'), s: tt('Şut: gol senin olur'), i: 'target' }, { t: tt('Boştaki arkadaşa ver'), s: tt('Pas: asist şansı yüksek'), i: 'swap' }, { t: tt('Kaleciyi de geç'), s: tt('Çalım: tutarsa boş kaleye'), i: 'bolt' }], cls: 'ev' });
           k = ['sut', 'kpas', 'calim'][ch];
         }
         let vx = null;   // bu ana özel seçim
         if (!sim && bonus && k === 'sut' && (from === 'kosu' || from === 'calim')) {   // kaleciyle karşı karşıya
           const gw = M.gkw === 'bire' ? `<p class="note">${tt('Bu kaleci bire birde erken çıkıyor: aşırtma ve çalım daha kolay.')}</p>` : '';
-          const ch = await dialog({ art: art('takim', 'target', 'club'), k: tt`${e.min}. dakika`, t: tt('Kaleciyle karşı karşıyasın'), body: gw, opts: [{ t: tt('Plase'), s: tt('Köşeyi seç: isabet kolaylaşır'), i: 'target' }, { t: tt('Aşırtma'), s: tt('Kaleci öne çıkmış: topun altına vur, yumuşak kaydır'), i: 'up' }, { t: tt('Kaleciyi geç'), s: tt('Çalım: tutarsa boş kale'), i: 'bolt' }], cls: 'ev', grid: true });
+          const ch = await dialog({ art: meArt('target', 'club', nat), k: tt`${e.min}. dakika`, t: tt('Kaleciyle karşı karşıyasın'), body: gw, opts: [{ t: tt('Plase'), s: tt('Köşeyi seç: isabet kolaylaşır'), i: 'target' }, { t: tt('Aşırtma'), s: tt('Kaleci öne çıkmış: topun altına vur, yumuşak kaydır'), i: 'up' }, { t: tt('Kaleciyi geç'), s: tt('Çalım: tutarsa boş kale'), i: 'bolt' }], cls: 'ev', grid: true });
           if (ch === 2) {
             const g1 = M.usG, rr = await playMini('calim', M.oppR - (M.gkw === 'bire' ? 6 : 0), lbl(), { env: ENVM, lh: M.lh, bonus: true, opp: nat ? null : fxt.opp, nat, focus: M.focus, big: M.big });
             M.cmin = e.min; G.roundKeeper(M, rr.out === 'gecti').forEach(l => put(e.min, l.s, l.c || '', l.c === 'g' ? 'ball' : ''));
@@ -1636,7 +1677,7 @@ async function runMatch(fxt, rl, mode) {
           else vx = { acc: .82 };
         }
         if (!sim && k === 'penalti') {   // penaltıyı nasıl kullanacaksın
-          const ch = await dialog({ art: art('takim', 'target', 'club'), k: tt`${e.min}. dakika`, t: tt('Penaltıyı nasıl kullanacaksın?'), body: M.gkw === 'pen' ? `<p class="note">${tt('Bu kaleci penaltılarda erken yatıyor.')}</p>` : '', opts: [{ t: tt('Köşeye vur'), s: tt('Bildiğin vuruş'), i: 'target' }, { t: tt('Duraksayarak vur'), s: tt('Kaleci erken yatar ama isabet zorlaşır'), i: 'clock' }, { t: 'Panenka', s: tt('Ortaya aşırt: tutarsa efsane, tutmazsa rezalet'), i: 'star' }], cls: 'ev', grid: true });
+          const ch = await dialog({ art: meArt('target', 'club', nat), k: tt`${e.min}. dakika`, t: tt('Penaltıyı nasıl kullanacaksın?'), body: M.gkw === 'pen' ? `<p class="note">${tt('Bu kaleci penaltılarda erken yatıyor.')}</p>` : '', opts: [{ t: tt('Köşeye vur'), s: tt('Bildiğin vuruş'), i: 'target' }, { t: tt('Duraksayarak vur'), s: tt('Kaleci erken yatar ama isabet zorlaşır'), i: 'clock' }, { t: 'Panenka', s: tt('Ortaya aşırt: tutarsa efsane, tutmazsa rezalet'), i: 'star' }], cls: 'ev', grid: true });
           if (ch === 2) {
             const g1 = M.usG; M.cmin = e.min; G.panenka(M).forEach(l => put(e.min, l.s, l.c || '', 'ball'));
             if (M.usG > g1) { myGoal(); upd(e.min); tkUpd(); await wait(680); await vr(true, true, e.min); if (M.usG > g1) await cele(); } else if (!AUTO) sfx.ooh();
@@ -1649,7 +1690,8 @@ async function runMatch(fxt, rl, mode) {
         const g0 = M.usG, o0 = M.oppG, crowd = M.crowdOn; M.crowdOn = 0;
         if (!sim) { M.stam = Math.max(0, M.stam - (M.mode === 'o' ? 8 : M.mode === 'd' ? 5 : 6) * (M.drain || 1)); stamUpd(); }
         const res = sim ? G.simMoment(k, M, vk) : await playMini(k, M.oppR, `${e.min}' · ${e.kader ? tt('Kader anı') : MOM[k].n}${VR ? ' · ' + VR.n : ''}`, { env: ENVM, lh: M.lh, prep: M.prep, gkw: M.gkw, vr: vx ? { ...(VR && MVAR[vk].k.includes(k) ? VR.vr : {}), ...vx } : VR && MVAR[vk].k.includes(k) ? VR.vr : null, wall, wxh: WX[M.wx][4].includes(k) ? WX[M.wx][5] : 1, bonus, opp: nat ? null : fxt.opp, nat, focus: M.focus, crowd, big: M.big, adapt: M.adapt, tired: M.stam < 15 ? 1.3 : M.stam < 30 ? 1.15 : 1 });
-        M.cmin = e.min; const r = G.applyMoment(M, k, res, vk);
+        M.cmin = e.min; const ng = (M.goals || []).length, r = G.applyMoment(M, k, res, vk);
+        if (res.clip && M.goals && M.goals.length > ng) Object.defineProperty(M.goals[M.goals.length - 1], 'clip', { value: res.clip });   // gerçek gol tekrarı
         r.lines.forEach(l => put(e.min, l.s, l.c || '', l.c === 'g' || l.c === 'b' ? 'ball' : ''));
         if (M.usG > g0) { mark(e.min, 'g me'); bump(); if (sim && !AUTO) sfx.goal(); if (pitch) pitch.goal(true); roar(true); }
         if (M.oppG > o0) { mark(e.min, 'b'); bump(); if (!AUTO) sfx.conceded(); if (pitch) pitch.goal(false); roar(false); }
@@ -2504,14 +2546,15 @@ async function childFlow() {
   await dialog({ art: art(pp, i === 1 ? 'bolt' : 'heart', 'life'), t: pn, body: tt`<p>${esc(i === 0 ? tt('"Sana öğretebileceğim her şeyi öğrettim. Gerisi sahada, senin."') : i === 1 ? tt('"Benim gibi olmak zorunda değilsin. Ama bir gün tribünde olacağım, bil."') : tt('"Okul iyi. Ama top seni bekliyor, unutma."'))}</p>${chips(ch)}`, opts: [{ t: tt('Devam') }], auto: 0, cls: 'ev' });
 }
 
-// Altyapı seçmeleri: babanın kulübü (torpilli, doğrudan) ya da ünlü kulüplerin U16 seçmeleri. Katılırsan true döner.
+// Altyapı seçmeleri: babanın kulübü (torpilli, doğrudan) ya da memleketin (yoksa yakın illerin, bölgenin) kulüplerinin U16 seçmeleri. Katılırsan true döner.
+const AKAW = { home: tt('Memleket'), near: tt('Yakın il'), reg: tt('Bölge'), big: tt('Büyük kulüp') };
 async function akaStartFlow() {
   const s = G.S, P = s.parent, tried = [], fid = P && P.club && G.club(P.club) && P.club in s.rt ? P.club : null;
-  await dialog({ art: art('scout', 'shield', 'fame'), k: tt('Haziran'), t: tt('Altyapı seçmeleri'), body: tt('<p>Büyük kulüplerin U16 takımları yeni oyuncu arıyor. Seçmeyi geçersen akademiye katılırsın: önce U16, sonra U19. İyi oynarsan A takım kapısı açılır. Olmazsa yetişkinler futbolunda deneme yaparsın.</p>'), opts: [{ t: tt('Seçmelere git'), i: 'ball' }], auto: 0, cls: 'ev' });
+  await dialog({ art: art('scout', 'shield', 'fame'), k: tt('Haziran'), t: tt('Altyapı seçmeleri'), body: tt`<p>${esc(s.prov)} ve çevresindeki kulüplerin U16 takımları oyuncu arıyor. Seçmeyi geçersen akademiye katılırsın: önce U16, sonra U19, sonra A takım.</p>`, opts: [{ t: tt('Seçmelere git'), i: 'ball' }], auto: 0, cls: 'ev' });
   for (let round = 0; round < 2; round++) {
     const list = G.akaClubs(tried).filter(c => c.id !== fid).slice(0, 4), opts = [];
     if (fid && !tried.includes(fid)) opts.push({ t: tt`${G.club(fid).n} U16`, s: tt`${G.KW ? tt('Annenin') : tt('Babanın')} kulübü · güç ${Math.round(G.akaR(fid, 'U16'))} · torpilli: seçmesiz kabul`, i: 'star', id: fid, baba: 1 });
-    for (const c of list) opts.push({ t: tt`${G.club(c.id).n} U16`, s: tt`${LMAP[c.lid].name} · gençler gücü ${Math.round(c.r)} · ${c.d >= 3 ? tt('zor seçme') : c.d >= -1 ? tt('dengeli') : tt('rahat')}`, i: c.d >= 3 ? 'alert' : 'target', id: c.id });
+    for (const c of list) opts.push({ t: tt`${G.club(c.id).n} U16`, s: tt`${AKAW[c.w]} · ${LMAP[c.lid].name} · güç ${Math.round(c.r)} · ${c.d >= 3 ? tt('zor seçme') : c.d >= -1 ? tt('dengeli') : tt('rahat')}`, i: c.w === 'home' ? 'home' : c.d >= 3 ? 'alert' : 'target', id: c.id });
     opts.push({ t: tt('Altyapıyı boş ver'), s: tt('Doğrudan yetişkin takımlarda denemeye çık'), c: 'ghost' });
     const i = await dialog({ art: art('scout', 'target', 'fame'), k: round ? tt('Temmuz · son şans') : tt('Haziran · seçme'), t: tt('Hangi akademiye gidiyorsun?'), opts, cls: 'ev' });
     const o = opts[i]; if (!o.id) return false;
@@ -2686,7 +2729,7 @@ async function nextStep() {
       const j = await dialog({
         art: f.eu ? tt`<div class="art euA eu-${f.eu}">${euLogo(f.eu, 96)}<div class="art-t"><b>${esc(G.club(f.opp).n)}</b><small>${esc(f.name)} · ${f.round} · ${f.final ? tt('tarafsız saha') : f.home ? tt('iç saha') : tt('deplasman')}</small></div></div>` : clubArt(f.opp, `${f.cup ? f.name + ' · ' + f.round : LMAP[f.lid].name} · ${f.final ? tt('tarafsız saha') : f.home ? tt('iç saha') : tt('deplasman')}`), k: f.eu ? tt('Avrupa gecesi') : tt('Maç günü'),
         body: tt`<div class="tgrid"><div>${ic('shirt', 16)}<small>Görevin</small><b>${ROLE[r2]}</b></div><div>${ic('bolt', 16)}<small>Enerji</small><b>${Math.round(s.en)}</b></div><div>${ic('shield', 16)}<small>Takımın</small><b>${Math.round(s.rt[s.clubId])}</b></div><div>${ic('shield', 16)}<small>Rakip</small><b>${Math.round(s.rt[f.opp])}</b></div></div><div class="stn st-${rf.cold ? 'kilit' : 'acik'}">${ic('whistle', 16)}Hakem <b>${esc(rf.n)}</b> · ${rf.style} · ${rf.att}</div>${why + preExtra(f, rf)}<div class="stn">${ic(TACT[G.coach().st].i, 16)}Hoca <b>${esc(G.coach().n)}</b> · ${TACT[G.coach().st].n} · uyum %${G.tacFit()}</div>${s.adapt > 0 ? tt`<p class="warn">${ic('clock', 16)} Uyum sürecindesin (${s.adapt} hafta): anlar biraz zorlaşır.</p>` : ''}${s.en < 35 ? tt`<p class="warn">${ic('alert', 16)} Enerjin düşük: anlar zorlaşır, sakatlık riski artar.</p>` : ''}`,
-        opts: [{ t: tt('Maça çık'), s: tt('Kilit anları sen oynarsın'), i: 'ball' }, { t: tt('Simüle et'), i: 'right' }, ...(back && s.diff !== 'gercek' ? [{ t: tt('Geri dön'), s: tt('Hafta harcanmaz'), c: 'ghost' }] : [])],
+        opts: [{ t: tt('Maça çık'), s: tt('Kilit anları sen oynarsın'), i: 'ball' }, { t: tt('Simüle et'), i: 'right' }, ...(back && G.dif().back ? [{ t: tt('Geri dön'), s: tt('Hafta harcanmaz'), c: 'ghost' }] : [])],
       });
       if (j === 2) return 'back';
       if (!AUTO && G.ivDue() && G.bigMatch(f) && (f.final || G.chance(.12))) await ivFlow('pre', f);
@@ -2883,6 +2926,25 @@ function colHTML() {
 
 // Maç: devre arası konuşması, gol tekrarı
 const htHTML = (M, H) => `<p class="quo"><b>${esc(G.coach().n)}</b>${esc(H.line)}</p><div class="stn st-acik">${ic('target', 16)}<span>${tt('Hocanın ikinci yarı isteği')}: <b>${H.ask}</b></span></div><div class="kv">${ic('star', 16)}<span>${tt('İlk yarı notun')}</span><b>${dec(M.rt, 1)}</b></div>`;
+// Mini oyunda kaydedilen golü oynatır: normal hız, gol anında ağır çekim, sonda kısa duraklama, başa sar
+function clipPlayer(cv, clip, min) {
+  const P = { on: true, stop() { this.on = false; } }, ims = clip.map(src => { const im = new Image(); im.src = src; return im; });
+  cv.width = 360; cv.height = 460; cv.classList.add('rplv'); const g = cv.getContext('2d'), n = ims.length, slow0 = Math.max(0, n - 34), slow1 = Math.max(0, n - 12);
+  let i = 0, acc = 0, hold = 0, last = performance.now();
+  const step = now => {
+    if (!P.on || !cv.isConnected) return;
+    const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (hold > 0) hold -= dt;
+    else { acc += dt; const fr = i >= slow0 && i < slow1 ? 1 / 7 : 1 / 16; if (acc >= fr) { acc = 0; i++; if (i >= n) { i = 0; hold = .7; } } }
+    const im = ims[Math.min(i, n - 1)]; if (im.complete && im.naturalWidth) g.drawImage(im, 0, 0, 360, 460);
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(12, 12, 108, 28); g.fillStyle = '#ff4d4d'; g.beginPath(); g.arc(28, 26, 5, 0, 7); g.fill();
+    g.font = '800 15px Barlow, system-ui, sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(`${tt('TEKRAR')} · ${min}`, 40, 27);
+    if (i >= slow0 && i < slow1) { g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(tt('AĞIR ÇEKİM'), 346, 27); }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  return P;
+}
 async function replayFlow(M, fxt) {
   const s = G.S, nat = M.nat, cu = nat ? '#d81e2c' : G.club(s.clubId).c1; let co = nat ? '#3b4754' : G.club(fxt.opp).c1; if (co === cu) co = nat ? '#f2f2f2' : G.club(fxt.opp).c2;
   const opN = nat ? fxt.opp.n : G.club(fxt.opp).n;
@@ -2890,7 +2952,8 @@ async function replayFlow(M, fxt) {
     const g = M.goals[gi];
     const p = dialog({ cls: 'ev', k: tt`${g.min}. dakika`, t: MOM[g.k].n, body: `<canvas id="rpl" class="opch"></canvas><p class="note">${tt`Gol ${gi + 1}/${M.goals.length} · tekrar oynuyor`}</p>`, opts: [{ t: gi < M.goals.length - 1 ? tt('Sıradaki gol') : tt('Kapat') }, { t: tt('Gol kartını paylaş'), i: 'phone', c: 'ghost' }, ...(clipType() ? [{ t: tt('Klibi kaydet'), s: tt('5 saniyelik video: paylaş ya da indir'), i: 'down', c: 'ghost' }] : [])], auto: 0 });
     const cv = $('#rpl'); let pt = null;
-    if (cv) {
+    if (cv && g.clip) pt = clipPlayer(cv, g.clip, `${g.min}'`);
+    else if (cv) {
       pt = new Pitch(cv, { cu, co, me: PSLOT[s.pos], flip: false });
       (async () => { for (let n = 0; n < 8 && pt.on; n++) { pt.focus(); await sleep(1100); if (!pt.on) break; pt.attack(true); await sleep(650); if (!pt.on) break; pt.goal(true); if (!n) sfx.goal(); await sleep(2600); } })();
     }

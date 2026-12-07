@@ -48,6 +48,18 @@ export const INTRO = {
   verkac: [tt('VER-KAÇ'), tt('Çizgi yeşilken arkadaşına dokun.'), tt('Dönüşte sen ve top çemberde buluşunca dokun.'), 'tap'],
   kpas: [tt('KALE ÖNÜ'), tt('Yol yeşilken koşan arkadaşına dokun.'), tt('Kaleye dokunursan kendin vurursun.'), 'tap'],
   asirtma: [tt('AŞIRTMA'), tt('Kaleci üstüne çıksın, bekle.'), tt('Güç çubuğu yeşildeyken dokun.'), 'tap'],
+  degaj: [tt('DEGAJ'), tt('Arkadaşına bas ve basılı tut.'), tt('Sarı nokta halkaya girince bırak.'), 'tap'],
+  refleks: [tt('REFLEKS'), tt('Şut çıkınca topun gittiği tarafa dokun.'), tt('Top sekebilir. Erken atlarsan ters köşe.'), 'tap'],
+  supurme: [tt('SÜPÜRME'), tt('Analogla topa forvetten önce koş.'), tt('Top halkana girince VUR.'), 'drag'],
+  ofsayt: [tt('OFSAYT'), tt('Pasör vurmadan hemen önce dokun: hat çıkar.'), tt('Erken çıkarsan forvet bekler, geç kalırsan kaçar.'), 'tap'],
+  uzaklastir: [tt('ÇİZGİDEN ÇIKAR'), tt('Analogla topa koş, kale çizgisini geçmeden.'), tt('Top halkana girince VUR.'), 'drag'],
+  havatop: [tt('HAVA TOPU'), tt('Analogla gölgenin üstüne git.'), tt('Halka yeşilken ATLA.'), 'drag'],
+  diyagonal: [tt('KANAT DEĞİŞTİR'), tt('Parmağını kaydır: yön ve uzunluk.'), tt('Top kanattaki arkadaşının halkasına düşsün.'), 'swipe'],
+  koruma: [tt('TOP SAKLA'), tt('Analogla topu rakibin uzağında tut.'), tt('Sıkışınca DÖN.'), 'drag'],
+  geri: [tt('GERİ ÇEVİR'), tt('Çizgiye indin. Yol yeşilken arkadaşına dokun.'), tt('Savunmacı yolu kapatmasın.'), 'tap'],
+  hiz: [tt('HIZ DÜELLOSU'), tt('Ekrana hızlı hızlı dokun.'), tt('Topa rakipten önce var.'), 'tap'],
+  sirt: [tt('SIRTI DÖNÜK'), tt('İbre kaydıkça karşı tarafa dokun.'), tt('İbreyi yeşilde tut, topu sakla.'), 'tap'],
+  pres: [tt('ÖNDE BASKI'), tt('Analogla stopere yaklaş.'), tt('Topu açtığında (halka yeşil) KAP.'), 'drag'],
 };
 
 // ---------- çizim ----------
@@ -1017,6 +1029,428 @@ function chipGame(m, o) {
   };
 }
 
+// ---------- v26: mevkiye özel yeni anlar ----------
+// Ortak: arkadaş/rakip/kaleci çizimi man(); sonuçlar mevcut sonuç kodlarıyla (ok/kesildi, kurtardi/yedi, kapildi/gecildi, gecti/kaptirdi)
+const unit = (dx, dy) => { const L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L, L]; };
+function bar(g, f0, f1, p, y = 418) {   // zamanlama çubuğu: yeşil bölge [f0,f1], beyaz imleç p
+  const bx0 = 40, bw = 280;
+  g.fillStyle = 'rgba(0,0,0,.55)'; rr(g, bx0 - 4, y - 4, bw + 8, 26, 6); g.fill();
+  g.fillStyle = '#7a1f1f'; g.fillRect(bx0, y, bw, 18); g.fillStyle = '#2fbf71'; g.fillRect(bx0 + f0 * bw, y, (f1 - f0) * bw, 18);
+  if (p >= 0) { g.fillStyle = '#fff'; g.fillRect(bx0 + clamp(p, 0, 1) * bw - 2, y - 5, 4, 28); }
+}
+function ring(g, x, y, r, on, fill) { g.beginPath(); g.arc(x, y, r, 0, 7); if (fill) { g.fillStyle = on ? 'rgba(47,191,113,.22)' : 'rgba(255,255,255,.06)'; g.fill(); } g.lineWidth = on ? 3 : 2; g.strokeStyle = on ? OKC() : 'rgba(255,255,255,.3)'; g.stroke(); }
+function flight(g, b, dur, arc = 0) {   // b: {x0,y0,x1,y1,t}: topun uçuşu, arc: yükseklik
+  const q = Math.min(1, b.t / dur), h = Math.sin(q * Math.PI) * arc;
+  if (arc) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(lerp(b.x0, b.x1, q), lerp(b.y0, b.y1, q) + 4, 6, 3, 0, 0, 7); g.fill(); }
+  ballD(g, lerp(b.x0, b.x1, q), lerp(b.y0, b.y1, q) - h, 6 + h / 18);
+}
+
+// Uzun degaj (kaleci): arkadaşına bas, basılı tut; uçuş noktası ileri geri gider, halkaya girince bırak.
+function degajGame(m, o) {
+  const V = o.vr || {}, me = { x: 180, y: 418 }, R = 20 + o.skill * 12, w = (1.5 + o.oppQ * .7) * o.hard * (V.sp || 1), T = clamp(5.5 / o.hard * (V.t || 1), 3.5, 6);
+  const mates = [{ x: rnd(60, 120), y: rnd(240, 270) }, { x: rnd(240, 300), y: rnd(160, 190) }, { x: rnd(130, 230), y: rnd(80, 110) }].map((p, i) => ({ ...p, ph: rnd(0, 6), sp: 18 + i * 8 }));
+  const opps = mates.map(p => ({ x: p.x, y: p.y, ph: rnd(0, 6) })), Lmax = 380;
+  let t = 0, sel = -1, ht = 0, pw = 0, done = false, ball = null;
+  const dir = () => { const q = mates[sel]; return unit(q.x - me.x, q.y - me.y); };
+  const landAt = () => { const [ux, uy] = dir(); return { x: me.x + ux * pw * Lmax, y: me.y + uy * pw * Lmax }; };
+  const end = (out, ok, L) => { done = true; ball = { x0: me.x, y0: me.y - 8, x1: L.x, y1: L.y, t: 0 }; if (ok) { m.burst(L.x, L.y, 14, ['#fff', OKC()], 130); sfx.up(); } else { m.shake(5); sfx.ooh(); } m.finish({ out }); };
+  return {
+    _s: { mates, opps, me, R, land: () => (sel >= 0 ? landAt() : null) },
+    down(x, y) { if (done || sel >= 0) return; let b = -1, bd = 70; mates.forEach((q, i) => { const d = Math.hypot(x - q.x, y - q.y); if (d < bd) { bd = d; b = i; } }); if (b >= 0) { sel = b; ht = 0; sfx.click(); } },
+    up() {
+      if (done || sel < 0) return; sfx.kick();
+      const L = landAt(), q = mates[sel], dm = hyp(L, q), dop = Math.min(...opps.map(p => hyp(L, p)));
+      if (dm <= R) end(dop < 14 ? 'kesildi' : 'ok', dop >= 14, L); else end(dop < 24 ? 'kesildi' : 'bos', false, L);
+    },
+    update(dt) {
+      if (done) return; t += dt;
+      mates.forEach((q, i) => { q.x = clamp(q.x + Math.sin(t * .9 + q.ph) * q.sp * dt, 30, 330); const p = opps[i], a = t * (1.2 + o.oppQ * .8) + p.ph; p.x = q.x + Math.sin(a) * 30; p.y = q.y - 14 + Math.cos(a * .8) * 16; });
+      if (sel >= 0) { ht += dt; pw = .5 - .5 * Math.cos(ht * w); }
+      if (t >= T) end('gec', false, { x: me.x, y: me.y - 30 });
+    },
+    after(dt) { if (ball) ball.t += dt; },
+    draw(g) {
+      pitch(g);
+      g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.strokeRect(70, 322, 220, 130); g.strokeRect(130, 408, 100, 44);
+      mates.forEach((q, i) => { if (!done) ring(g, q.x, q.y, R, sel === i && hyp(landAt(), q) <= R, sel === i); man(g, q.x, q.y, o.cu, false); });
+      opps.forEach(p => man(g, p.x, p.y, o.co, false));
+      man(g, me.x, me.y, '#ffd23f', true);
+      if (sel >= 0 && !done) {
+        const L = landAt(); g.setLineDash([5, 7]); g.strokeStyle = 'rgba(255,210,63,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(me.x, me.y - 8); g.lineTo(mates[sel].x, mates[sel].y); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.arc(L.x, L.y, 7, 0, 7); g.fillStyle = '#ffd23f'; g.fill(); g.strokeStyle = '#15120f'; g.lineWidth = 2; g.stroke();
+        head(g, tt('BIRAK!'), 180, 300, 18, hyp(L, mates[sel]) <= R ? OKC() : 'rgba(255,255,255,.5)');
+      }
+      if (ball) flight(g, ball, .8, 70); else ballD(g, me.x + 10, me.y - 12, 6);
+      if (sel < 0 && !done) head(g, tt('ARKADAŞINA BAS, TUT'), 180, 300, 18, 'rgba(255,255,255,.85)');
+      timer(g, done ? 0 : 1 - t / T);
+    },
+  };
+}
+
+// Refleks (kaleci): yakın mesafeden şut, bazen savunmacıya çarpıp yön değiştirir. Şuttan sonra topun gittiği tarafa dokun.
+function reflexGame(m, o) {
+  const V = o.vr || {}, s = { x: rnd(120, 240), y: rnd(150, 175) }, d = { x: 0, y: 98 }, tv = clamp((.66 - o.oppQ * .1) / o.hard / (V.sp || 1), .42, .78), reach = 20 + o.skill * 14;
+  d.x = clamp(s.x + rnd(-18, 18), 120, 240);
+  const k = { x: 180, y: 30 }; let t = 0, wait = rnd(.9, 1.8), ph = 'wait', st = 0, dive = null, done = false, tx = Math.random() < .5 ? rnd(146, 162) : rnd(198, 214), defl = Math.random() < .5, flip = false;
+  const endX = () => (flip ? 360 - tx : tx);
+  const ballAt = q => { if (!defl || q < .42) { const qq = defl ? q / .42 : q, ex = defl ? d.x : tx, ey = defl ? d.y : 14; return { x: lerp(s.x, ex, qq), y: lerp(s.y - 10, ey, qq) }; } const qq = (q - .42) / .58; return { x: lerp(d.x, endX(), qq), y: lerp(d.y, 14, qq) }; };
+  const end = (out, ok) => { done = true; if (ok) { m.burst(k.x, k.y + 6, 18, ['#fff', OKC()], 150); m.shake(6); sfx.save(); sfx.up(); } else { m.shake(7); m.flash(.2); sfx.conceded(); } m.finish({ out }); };
+  return {
+    _s: { k, endX: () => endX(), ph: () => ph },
+    down(x) {
+      if (done || dive) return; dive = { x: clamp(x, 142, 218) }; sfx.swoosh();
+      if (ph === 'wait') { tx = dive.x < 180 ? rnd(198, 214) : rnd(146, 162); defl = false; }   // erken atıldın: ters köşe
+    },
+    update(dt) {
+      if (done) return; t += dt;
+      if (dive) k.x += clamp(dive.x - k.x, -560 * dt, 560 * dt);
+      if (ph === 'wait') { wait -= dt; s.x += Math.sin(t * 4) * 20 * dt; if (wait <= 0) { ph = 'shot'; sfx.kick(); } return; }
+      st += dt; const q = st / tv;
+      if (defl && !flip && q >= .42) { flip = Math.random() < .7; if (flip) { sfx.kick(); m.shake(3); } }
+      if (q >= 1) { if (dive && Math.abs(k.x - endX()) <= reach) end('kurtardi', true); else end('yedi', false); }
+    },
+    draw(g) {
+      box(g);
+      for (const x of [110, 250]) man(g, x + Math.sin(t * 2 + x) * 3, 120, o.co, false);
+      man(g, d.x, d.y, o.cu, false); man(g, s.x, s.y, o.co, false);
+      man(g, k.x, k.y, '#ffd23f', true, dive ? 1.3 : 1, dive ? .75 : 1);
+      const b = ph === 'shot' ? ballAt(Math.min(1, st / tv)) : { x: s.x + 6, y: s.y - 10 }; ballD(g, b.x, b.y, 6);
+      if (flip && st / tv < .7) head(g, tt('SEKTİ!'), d.x, d.y + 34, 18, '#ffd23f');
+      head(g, ph === 'wait' ? tt('BEKLE…') : tt('ŞİMDİ!'), 180, 424, 22, ph === 'wait' ? 'rgba(255,255,255,.7)' : '#ffd23f');
+    },
+  };
+}
+
+// Süpürme (kaleci): savunmanın arkasına top atıldı. Analogla topa forvetten önce var, halkaya girince VUR.
+function sweepGame(m, o) {
+  const V = o.vr || {}, k = { x: 180, y: 40 }, tgt = { x: rnd(110, 250), y: rnd(150, 185) }, b = { x: tgt.x + rnd(-40, 40), y: 360 }, f = { x: b.x + (Math.random() < .5 ? -50 : 50), y: 330 };
+  const sp = 150 + o.speed * 60, fv = (88 + o.oppQ * 44) * o.hard * (V.sp || 1), R = 24 + o.skill * 10;
+  let t = 0, down = 0, done = false, clr = null;
+  const end = (out, ok) => { done = true; if (ok) { clr = { x0: b.x, y0: b.y, x1: b.x < 180 ? -20 : 380, y1: b.y + 60, t: 0 }; m.burst(b.x, b.y, 16, ['#fff', OKC()], 150); m.shake(6); sfx.kick(); sfx.up(); } else { m.shake(7); m.flash(.2); sfx.conceded(); } m.finish({ out }); };
+  return {
+    _s: { k, b, f, R },
+    act() { if (done || down > 0) return; if (hyp(k, b) <= R) end('kurtardi', true); else { down = .55; sfx.swoosh(); } },
+    update(dt) {
+      if (done) return; t += dt;
+      const [bx, by, bl] = unit(tgt.x - b.x, tgt.y - b.y), bs = Math.min(bl, 230 * Math.exp(-t * .9) * dt + 6 * dt); b.x += bx * bs; b.y += by * bs;
+      const [fx, fy] = unit(b.x - f.x, b.y - f.y); f.x += fx * fv * dt; f.y += fy * fv * dt;
+      if (down > 0) down -= dt; else { k.x = clamp(k.x + m.sx * sp * dt, 30, 330); k.y = clamp(k.y + m.sy * sp * dt, 26, 330); }
+      if (hyp(f, b) < 13) end('yedi', false);
+    },
+    after(dt) { if (clr) clr.t += dt; },
+    draw(g) {
+      box(g);
+      g.setLineDash([6, 6]); g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(10, 250); g.lineTo(350, 250); g.stroke(); g.setLineDash([]);
+      for (const x of [70, 140, 220, 290]) man(g, x, 262 + Math.sin(t * 2 + x) * 3, o.cu, false);
+      if (!done) ring(g, k.x, k.y, R, hyp(k, b) <= R, true);
+      man(g, f.x, f.y, o.co, false); man(g, k.x, k.y, '#ffd23f', true, down > 0 ? 1.3 : 1, down > 0 ? .7 : 1);
+      if (clr) flight(g, clr, .5, 40); else ballD(g, b.x, b.y, 6);
+      if (!done && hyp(k, b) <= R) head(g, tt('VUR!'), 180, 424, 22, OKC());
+    },
+  };
+}
+
+// Ofsayt tuzağı (defans): pasör vurmadan hemen önce dokun, hat bir adım çıkar. Erken çıkarsan forvet bekler, geç kalırsan kaçar.
+function offsideGame(m, o) {
+  const V = o.vr || {}, tk = rnd(1.6, 2.6) / ((V.sp || 1) * Math.sqrt(o.hard)), zw = clamp((.32 + o.skill * .2 - o.oppQ * .1) / o.hard, .16, .5), ly0 = 226, fx = rnd(120, 240), px = rnd(120, 240);
+  const xs = [70, 140, 220, 290], mi = xs.reduce((a, x, i) => (Math.abs(x - fx) < Math.abs(xs[a] - fx) ? i : a), 0);
+  let t = 0, step = -1, done = false, okEnd = false, ly = ly0, fy = ly0 + 8, ball = null;
+  const zone = [(tk - zw) / (tk + .5), tk / (tk + .5)];
+  const end = (out, ok) => { done = true; okEnd = ok; if (ok) { m.burst(fx, fy, 14, ['#fff', OKC()], 130); sfx.whistle(1); sfx.up(); } else { m.shake(6); sfx.ooh(); } m.finish({ out }); };
+  const kick = () => {   // pas çıktı: kararın sonucu
+    sfx.kick(); ball = { x0: px, y0: 352, x1: fx + 30, y1: ly0 - 90, t: 0 };
+    const at = step < 0 ? 99 : tk - step;
+    if (at >= 0 && at <= zw) end('kapildi', true); else end('gecildi', false);
+  };
+  return {
+    _s: { zone, p: () => t / (tk + .5) },
+    down() { if (done || step >= 0) return; step = t; sfx.click(); },
+    update(dt) {
+      if (done) return; t += dt;
+      if (step >= 0) ly = Math.min(ly0 + 26, ly + 90 * dt);   // hat topa doğru bir adım çıkar
+      fy = step >= 0 && tk - step > zw ? ly + 8 : ly0 + 8;   // erken çıkışta forvet de geri çekilir, ofsayta düşmez
+      if (t >= tk) kick();
+    },
+    after(dt) { if (ball) ball.t += dt; },
+    draw(g) {
+      pitch(g);
+      g.setLineDash([6, 6]); g.strokeStyle = 'rgba(255,210,63,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, ly); g.lineTo(350, ly); g.stroke(); g.setLineDash([]);
+      xs.forEach((x, i) => man(g, x, ly + (i === mi ? 0 : Math.sin(t * 3 + i) * 2), o.cu, i === mi));
+      const run = done && ball && !okEnd ? Math.min(1, ball.t / .6) * 110 : 0;
+      man(g, fx + 10, fy - run, o.co, false);
+      const wind = clamp(t / tk, 0, 1); man(g, px, 360, o.co, false);
+      if (!done) { g.beginPath(); g.arc(px, 360, 22, -Math.PI / 2, -Math.PI / 2 + wind * Math.PI * 2); g.strokeStyle = wind > 1 - zw / tk ? OKC() : '#ffd23f'; g.lineWidth = 3; g.stroke(); }
+      if (ball) flight(g, ball, .6, 30); else ballD(g, px + 8, 350, 6);
+      if (done && okEnd) head(g, tt('OFSAYT!'), 180, 150, 30, '#ffd23f');
+      bar(g, zone[0], zone[1], t / (tk + .5));
+      if (step < 0 && !done) head(g, tt('HATTI ÇIKAR: DOKUN'), 180, 396, 18, 'rgba(255,255,255,.85)');
+    },
+  };
+}
+
+// Çizgiden çıkarma (defans): kaleci yerde, top boş kaleye yuvarlanıyor. Analogla topa yetiş, halkana girince VUR.
+function clearGame(m, o) {
+  const V = o.vr || {}, b = { x: rnd(140, 220), y: rnd(175, 205) }, gx = rnd(150, 210), me = { x: Math.random() < .5 ? rnd(50, 90) : rnd(270, 310), y: rnd(240, 290) }, f = { x: b.x + rnd(-30, 30), y: b.y + 70 };
+  const bv = (66 + o.oppQ * 30) * o.hard * (V.sp || 1), fv = (70 + o.oppQ * 30) * o.hard, sp = 130 + o.speed * 60, R = 22 + o.skill * 10;
+  let t = 0, swing = 0, done = false, clr = null;
+  const end = (out, ok) => { done = true; if (ok) { clr = { x0: b.x, y0: b.y, x1: b.x < 180 ? -20 : 380, y1: b.y + 40, t: 0 }; m.burst(b.x, b.y, 16, ['#fff', OKC()], 150); m.shake(6); sfx.kick(); sfx.save(); sfx.up(); } else { m.shake(7); m.flash(.2); sfx.conceded(); } m.finish({ out }); };
+  return {
+    _s: { me, b, R },
+    act() { if (done || swing > 0) return; if (hyp(me, b) <= R) end('kapildi', true); else { swing = .4; sfx.swoosh(); } },
+    update(dt) {
+      if (done) return; t += dt; swing -= dt;
+      const [bx, by] = unit(gx - b.x, 6 - b.y); b.x += bx * bv * dt; b.y += by * bv * dt;
+      const [fx, fy] = unit(b.x - f.x, b.y - f.y); f.x += fx * fv * dt; f.y += fy * fv * dt;
+      me.x = clamp(me.x + m.sx * sp * dt, 20, 340); me.y = clamp(me.y + m.sy * sp * dt, 12, 400);
+      if (b.y <= 10 || hyp(f, b) < 12) end('gecildi', false);
+    },
+    after(dt) { if (clr) clr.t += dt; },
+    draw(g) {
+      box(g);
+      man(g, 120, 40, '#ffd23f', false, 1.3, .6);   // yerdeki kaleci
+      g.setLineDash([4, 6]); g.strokeStyle = 'rgba(255,77,77,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(gx, 8); g.stroke(); g.setLineDash([]);
+      if (!done) ring(g, me.x, me.y, R, hyp(me, b) <= R, true);
+      man(g, f.x, f.y, o.co, false); man(g, me.x, me.y, o.cu, true, swing > 0 ? 1.25 : 1, swing > 0 ? .8 : 1);
+      if (clr) flight(g, clr, .5, 50); else ballD(g, b.x, b.y, 6);
+      if (!done && hyp(me, b) <= R) head(g, tt('VUR!'), 180, 424, 22, OKC());
+    },
+  };
+}
+
+// Hava topu (defans): uzun top iniyor. Analogla gölgenin üstüne git, halka yeşilken ATLA. Forvet de geliyor.
+function airGame(m, o) {
+  const V = o.vr || {}, s0 = { x: rnd(80, 280), y: 470 }, L = { x: rnd(120, 240), y: rnd(170, 230) }, Tf = clamp(rnd(1.9, 2.5) / ((V.sp || 1) * Math.sqrt(o.hard)), 1.4, 2.6);
+  const me = { x: L.x + (Math.random() < .5 ? -1 : 1) * rnd(60, 100), y: L.y - rnd(30, 70) }, f = { x: L.x + rnd(-70, 70), y: L.y + rnd(60, 90) };
+  const sp = 140 + o.speed * 55, fv = (52 + o.oppQ * 28) * o.hard, R = 20 + o.skill * 10, win = clamp(.13 + o.skill * .08 - o.oppQ * .04, .08, .22);
+  let t = 0, jump = 0, done = false, okEnd = false, clr = null;
+  const q = () => Math.min(1, t / Tf), hgt = () => Math.sin(q() * Math.PI * .5 + Math.PI * .5) * 110 * (1 - q()) + (1 - q()) * 20;
+  const inWin = () => q() >= 1 - win - .04 && q() <= 1;
+  const end = (out, ok) => { done = true; okEnd = ok; if (ok) { clr = { x0: L.x, y0: L.y, x1: L.x + rnd(-120, 120), y1: 470, t: 0 }; m.burst(me.x, me.y - 10, 16, ['#fff', OKC()], 150); m.shake(6); sfx.kick(); sfx.up(); } else { m.shake(6); sfx.ooh(); } m.finish({ out }); };
+  return {
+    _s: { me, L, R, inWin, q },
+    act() {
+      if (done || jump > 0) return; jump = .35; sfx.swoosh();
+      if (inWin() && hyp(me, L) <= R) end('kapildi', true); else if (q() > .7) end('gecildi', false);
+    },
+    update(dt) {
+      if (done) return; t += dt; jump -= dt;
+      if (jump <= 0) { me.x = clamp(me.x + m.sx * sp * dt, 20, 340); me.y = clamp(me.y + m.sy * sp * dt, 40, 420); }
+      const [fx, fy, fl] = unit(L.x - f.x, L.y - f.y); if (fl > 24) { f.x += fx * fv * dt; f.y += fy * fv * dt; }
+      if (q() >= 1) end('gecildi', false);
+    },
+    after(dt) { if (clr) clr.t += dt; },
+    draw(g) {
+      pitch(g);
+      const bx = lerp(s0.x, L.x, q()), by = lerp(s0.y, L.y, q()), h = done ? 0 : hgt();
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(L.x, L.y, R, R * .5, 0, 0, 7); g.fill();
+      if (!done) { g.beginPath(); g.arc(L.x, L.y, R + h * .5, 0, 7); g.strokeStyle = inWin() ? OKC() : 'rgba(255,210,63,.6)'; g.lineWidth = inWin() ? 3.5 : 2; g.stroke(); }
+      man(g, f.x, f.y, o.co, false); man(g, me.x, me.y - (jump > 0 ? 8 : 0), o.cu, true, jump > 0 ? 1.15 : 1, 1);
+      if (clr) flight(g, clr, .7, 90);
+      else if (!done) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(bx, by + 4, 6, 3, 0, 0, 7); g.fill(); ballD(g, bx, by - h, 6 + h / 16); }
+      else ballD(g, f.x + 8, f.y - 6, 6);
+      if (!done) head(g, inWin() ? tt('ATLA!') : tt('GÖLGEYE GİT'), 180, 424, 20, inWin() ? OKC() : 'rgba(255,255,255,.8)');
+    },
+  };
+}
+
+// Kanat değiştirme (orta saha): parmağını kaydır; yön ve uzunluk topun nereye düşeceğini belirler. Kanattaki arkadaşının halkasına düşür.
+function switchGame(m, o) {
+  const V = o.vr || {}, left = Math.random() < .5, me = { x: left ? 90 : 270, y: 380 }, mate = { x: left ? 300 : 60, y: rnd(110, 160), vy: -(22 + o.oppQ * 10) };
+  const fb = { x: mate.x + (left ? -40 : 40), y: mate.y + 30 }, R = 24 + o.skill * 12, T = clamp(6 / o.hard * (V.t || 1), 3.6, 6.5);
+  const crowd = [{ x: me.x + (left ? 40 : -40), y: me.y - 40 }, { x: me.x, y: me.y - 90 }, { x: 180, y: 300 }];
+  let t = 0, st = null, cur = null, done = false, ball = null;
+  const landOf = (a, b) => { const [ux, uy, Ls] = unit(b.x - a.x, b.y - a.y), d = clamp(Ls * 2.5, 40, 440); return { x: me.x + ux * d, y: me.y - 8 + uy * d }; };
+  const end = (out, ok, L) => { done = true; ball = { x0: me.x, y0: me.y - 8, x1: L.x, y1: L.y, t: 0 }; if (ok) { m.burst(L.x, L.y, 14, ['#fff', OKC()], 130); sfx.up(); } else { m.shake(5); sfx.ooh(); } m.finish({ out }); };
+  return {
+    _s: { me, mate, fb, R },
+    down(x, y) { if (!done) { st = { x, y }; cur = { x, y }; } },
+    move(x, y) { if (st) cur = { x, y }; },
+    up(x, y) {
+      if (done || !st) return; cur = { x, y }; const sw = Math.hypot(x - st.x, y - st.y); if (sw < 16) { st = null; return; }
+      sfx.kick(); const L = landOf(st, cur), dm = hyp(L, mate), dfb = Math.min(hyp(L, fb), ...crowd.map(c => hyp(L, c)));
+      st = null; if (dm <= R && dfb > dm + 4) end('ok', true, L); else if (dfb < 28) end('kesildi', false, L); else end('bos', false, L);
+    },
+    update(dt) {
+      if (done) return; t += dt;
+      mate.y = clamp(mate.y + mate.vy * dt, 60, 220); fb.x = lerp(fb.x, mate.x + (left ? -1 : 1) * (26 + Math.sin(t * 2) * 14), dt * (1 + o.oppQ)); fb.y = lerp(fb.y, mate.y + 16, dt * 1.5);
+      crowd.forEach((c, i) => { c.x += Math.sin(t * 2 + i) * 30 * dt; });
+      if (t >= T) end('gec', false, { x: crowd[0].x, y: crowd[0].y });
+    },
+    after(dt) { if (ball) ball.t += dt; },
+    draw(g) {
+      pitch(g);
+      if (!done) ring(g, mate.x, mate.y, R, !!(st && cur && hyp(landOf(st, cur), mate) <= R), true);
+      man(g, mate.x, mate.y, o.cu, false); man(g, fb.x, fb.y, o.co, false); crowd.forEach(c => man(g, c.x, c.y, o.co, false));
+      man(g, me.x, me.y, o.cu, true);
+      if (st && cur && !done) {
+        const L = landOf(st, cur); g.setLineDash([5, 7]); g.strokeStyle = 'rgba(255,210,63,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(me.x, me.y - 8); g.quadraticCurveTo((me.x + L.x) / 2, Math.min(me.y, L.y) - 70, L.x, L.y); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.arc(L.x, L.y, 7, 0, 7); g.fillStyle = '#ffd23f'; g.fill();
+      }
+      if (ball) flight(g, ball, .9, 90); else ballD(g, me.x + 8, me.y - 10, 6);
+      if (!done && !st) head(g, tt('KAYDIR: YÖN + UZUNLUK'), 180, 424, 18, 'rgba(255,255,255,.85)');
+      timer(g, done ? 0 : 1 - t / T);
+    },
+  };
+}
+
+// Top saklama (orta saha): rakip arkandan bastırıyor. Analogla topu ondan uzak tarafta tut; sıkışınca DÖN.
+function shieldGame(m, o) {
+  const V = o.vr || {}, me = { x: 180, y: 250 }, pr = { x: 180, y: 190 }, T = clamp(3.4 * o.hard * (V.t ? 1 / V.t : 1), 2.6, 4.4), sa = (74 + o.oppQ * 40) * o.hard * (V.sp || 1);
+  let t = 0, ang = Math.PI / 2, cd = 0, done = false, lunge = 0, side = Math.random() < .5 ? 1 : -1, sw = rnd(.9, 1.5);
+  const ball = () => ({ x: me.x + Math.cos(ang) * 16, y: me.y + Math.sin(ang) * 16 + 4 });
+  const end = (out, ok) => { done = true; if (ok) { m.burst(me.x, me.y, 14, ['#fff', OKC()], 130); sfx.up(); } else { m.shake(6); sfx.ooh(); } m.finish({ out }); };
+  return {
+    _s: { me, pr, ball, T },
+    act() { if (done || cd > 0) return; ang += Math.PI; cd = 1.1; sfx.swoosh(); },
+    update(dt) {
+      if (done) return; t += dt; cd -= dt; lunge -= dt;
+      if (Math.hypot(m.sx, m.sy) > .3) { const ta = Math.atan2(m.sy, m.sx); let d = ta - ang; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; ang += clamp(d, -6 * dt, 6 * dt); }
+      me.x = clamp(me.x + m.sx * 30 * dt, 120, 240); me.y = clamp(me.y + m.sy * 30 * dt, 200, 300);
+      sw -= dt; if (sw <= 0) { side = -side; sw = rnd(.9, 1.5); }
+      const b = ball(), v = sa * (lunge > 0 ? 2.1 : 1); let [ux, uy] = unit(b.x - pr.x, b.y - pr.y); [ux, uy] = unit(ux - uy * side * .6, uy + ux * side * .6); pr.x += ux * v * dt; pr.y += uy * v * dt;   // yandan dolanır
+      if (lunge < -.8 && Math.random() < dt * 1.4) lunge = .3;
+      const [px, py, pl] = unit(pr.x - me.x, pr.y - me.y); if (pl < 22) { pr.x = me.x + px * 22; pr.y = me.y + py * 22; }   // vücudun arada: içinden geçemez
+      if (hyp(pr, b) < 11) end('kesildi', false); else if (t >= T) end('ok', true);
+    },
+    draw(g) {
+      pitch(g);
+      g.beginPath(); g.arc(me.x, me.y, 30, 0, 7); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; g.stroke();
+      for (const [x, y] of [[80, 120], [290, 140], [100, 380]]) man(g, x + Math.sin(t * 2 + x) * 4, y, o.cu, false);
+      man(g, pr.x, pr.y, o.co, false, lunge > 0 ? 1.2 : 1, 1); man(g, me.x, me.y, o.cu, true);
+      const b = ball(); ballD(g, b.x, b.y, 6);
+      g.fillStyle = 'rgba(0,0,0,.5)'; rr(g, 60, 16, 240, 14, 5); g.fill(); g.fillStyle = '#2fbf71'; g.fillRect(62, 18, 236 * clamp(t / T, 0, 1), 10);
+      if (!done && hyp(pr, b) < 26) head(g, cd > 0 ? tt('SIKIŞTIN') : tt('DÖN!'), 180, 424, 22, cd > 0 ? BADC() : '#ffd23f');
+    },
+  };
+}
+
+// Geri çevirme (kanat): çizgiye indin, çizgi boyunca kaleye yaklaşıyorsun. İçeri koşan arkadaşına yol yeşilken dokun.
+function cutbackGame(m, o) {
+  const V = o.vr || {}, side = Math.random() < .5 ? 1 : -1, me = { x: 180 + side * 150, y: 34 }, gk = { x: 180 + side * 30, y: 24 };
+  const mates = [{ x: 180 - side * 20, y: 200, tx: 180 - side * 10, ty: 112 }, { x: 180 + side * 40, y: 230, tx: 180 + side * 20, ty: 70 }];
+  const d = { x: 180 + side * 70, y: 90 }, mv = 40 * o.hard, lw = clamp(20 - o.skill * 5 + o.oppQ * 4, 12, 26), T = clamp(3.4 / o.hard * (V.t || 1), 2.4, 4);
+  let t = 0, done = false, ball = null;
+  const blocked = q => segD(d.x, d.y, me.x, me.y + 6, q.x, q.y) < lw;
+  const end = (out, ok, q) => { done = true; ball = { x0: me.x, y0: me.y + 6, x1: q.x, y1: q.y, t: 0 }; if (ok) { m.burst(q.x, q.y, 14, ['#fff', OKC()], 130); sfx.up(); } else { m.shake(5); sfx.ooh(); } m.finish({ out }); };
+  return {
+    _s: { mates, blocked, me },
+    down(x, y) { if (done) return; let b = null, bd = 60; for (const q of mates) { const dd = Math.hypot(x - q.x, y - q.y); if (dd < bd) { bd = dd; b = q; } } if (!b) return; sfx.kick(); if (blocked(b)) end('kesildi', false, { x: d.x, y: d.y }); else end('ok', true, b); },
+    update(dt) {
+      if (done) return; t += dt;
+      me.x += -side * 34 * dt; me.x = side > 0 ? Math.max(me.x, 240) : Math.min(me.x, 120);
+      for (const q of mates) { q.x = lerp(q.x, q.tx, dt * .9); q.y = lerp(q.y, q.ty, dt * .9); }
+      const tgt = mates[Math.floor(t * .8) % 2], mx = (me.x + tgt.x) / 2, my = (me.y + tgt.y) / 2;
+      d.x += clamp(mx - d.x, -mv * dt * 2, mv * dt * 2); d.y += clamp(my - d.y, -mv * dt, mv * dt);
+      gk.x = lerp(gk.x, 180 + side * 26, dt);
+      if (t >= T) end('gec', false, { x: d.x, y: d.y });
+    },
+    after(dt) { if (ball) ball.t += dt; },
+    draw(g) {
+      box(g);
+      if (!done) for (const q of mates) { const bl = blocked(q); g.strokeStyle = bl ? BADC() : OKC(); g.lineWidth = 3; g.setLineDash(bl ? [4, 6] : []); g.beginPath(); g.moveTo(me.x, me.y + 6); g.lineTo(q.x, q.y); g.stroke(); g.setLineDash([]); }
+      man(g, gk.x, gk.y, '#ffd23f', false); man(g, d.x, d.y, o.co, false); man(g, 180 - side * 60, 150, o.co, false);
+      for (const q of mates) man(g, q.x, q.y, o.cu, false);
+      man(g, me.x, me.y, o.cu, true);
+      if (ball) flight(g, ball, .35); else ballD(g, me.x - side * 8, me.y + 8, 6);
+      if (!done) { head(g, tt('ARKADAŞINA DOKUN'), 180, 424, 18, 'rgba(255,255,255,.85)'); timer(g, 1 - t / T); }
+    },
+  };
+}
+
+// Hız düellosu (kanat, forvet): topu savunmanın arkasına attın. Ekrana hızlı hızlı dokun, topa rakipten önce var.
+function sprintGame(m, o) {
+  const V = o.vr || {}, b = { x: 180, y: 120 }, me = { x: 150, y: 380, v: 60 }, d = { x: 215, y: 372 }, dv = (118 + o.oppQ * 46) * o.hard * (V.sp || 1);
+  const kick = 26 + o.speed * 16, vmax = 175 + o.speed * 50;
+  let t = 0, done = false, taps = 0, okEnd = false;
+  const end = (out, ok) => { done = true; okEnd = ok; if (ok) { m.burst(b.x, b.y, 16, ['#fff', OKC()], 150); sfx.up(); } else { m.shake(6); sfx.ooh(); } m.finish({ out }); };
+  const tap = () => { if (done) return; me.v = Math.min(vmax, me.v + kick); taps++; if (taps % 2) sfx.click(); };
+  return {
+    _s: { me, d, b },
+    down() { tap(); }, act() { tap(); },
+    update(dt) {
+      if (done) return; t += dt; me.v = Math.max(50, me.v - 95 * dt);
+      b.y = Math.max(110, b.y - 4 * dt);
+      const [mx, my, ml] = unit(b.x - me.x, b.y - me.y); me.x += mx * me.v * dt; me.y += my * me.v * dt;
+      const [dx, dy, dl] = unit(b.x - d.x, b.y - d.y); d.x += dx * dv * dt; d.y += dy * dv * dt;
+      if (ml < 12) end('gecti', true); else if (dl < 12) end('kaptirdi', false);
+    },
+    draw(g) {
+      pitch(g);
+      g.setLineDash([6, 6]); g.strokeStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(me.x, me.y); g.moveTo(b.x, b.y); g.lineTo(d.x, d.y); g.stroke(); g.setLineDash([]);
+      man(g, 180, 40, '#ffd23f', false);
+      man(g, d.x, d.y, o.co, false); man(g, me.x, me.y, o.cu, true); ballD(g, b.x, b.y, 6);
+      g.fillStyle = 'rgba(0,0,0,.5)'; rr(g, 60, 16, 240, 14, 5); g.fill(); g.fillStyle = me.v > dv ? '#2fbf71' : '#ffd23f'; g.fillRect(62, 18, 236 * clamp(me.v / vmax, 0, 1), 10);
+      if (!done) head(g, tt('DOKUN! DOKUN!'), 180, 424, 24, Math.sin(t * 14) > 0 ? '#ffd23f' : '#fff');
+    },
+  };
+}
+
+// Sırtı dönük (forvet): stoper arkandan itiyor; ibre kaydıkça karşı tarafa dokun, ibreyi yeşilde tut.
+function holdGame(m, o) {
+  const V = o.vr || {}, T = clamp(2.6 * Math.sqrt(o.hard), 2.2, 3.4), zw = clamp(.42 + o.skill * .18 - o.oppQ * .1, .3, .6), push = (1.1 + o.oppQ * .8) * o.hard * (V.sp || 1);
+  let t = 0, n = 0, v = 0, ft = 0, f = 0, done = false, okEnd = false, held = 0;
+  const end = (out, ok) => { done = true; okEnd = ok; if (ok) { m.burst(180, 260, 14, ['#fff', OKC()], 130); sfx.up(); } else { m.shake(6); sfx.ooh(); } m.finish({ out }); };
+  return {
+    _s: { n: () => n, zw },
+    down(x) { if (done) return; v += x < 180 ? -1.05 : 1.05; sfx.click(); },
+    update(dt) {
+      if (done) return; t += dt; ft -= dt;
+      if (ft <= 0) { f = (Math.random() < .5 ? -1 : 1) * push * rnd(.8, 1.3); ft = rnd(.6, 1.1); }
+      v += f * dt * 2.2; v *= Math.exp(-3 * dt); n += v * dt;
+      if (Math.abs(n) <= zw) held += dt;
+      if (Math.abs(n) >= 1 || t > T * 2.2) end('kaptirdi', false); else if (held >= T) end('gecti', true);
+    },
+    draw(g) {
+      box(g);
+      const lean = n * 14;
+      man(g, 180 + lean * .6, 236, o.co, false);
+      man(g, 180 + lean, 258, o.cu, true); ballD(g, 180 + lean * 1.4, 276, 6);
+      man(g, 110, 330, o.cu, false); man(g, 250, 170, o.co, false);
+      const bx0 = 40, bw = 280, y = 418, cx = bx0 + bw / 2;
+      g.fillStyle = 'rgba(0,0,0,.55)'; rr(g, bx0 - 4, y - 4, bw + 8, 26, 6); g.fill();
+      g.fillStyle = '#7a1f1f'; g.fillRect(bx0, y, bw, 18); g.fillStyle = '#2fbf71'; g.fillRect(cx - zw * bw / 2, y, zw * bw, 18);
+      g.fillStyle = '#fff'; g.fillRect(cx + clamp(n, -1, 1) * bw / 2 - 2, y - 5, 4, 28);
+      g.fillStyle = 'rgba(0,0,0,.5)'; rr(g, 60, 16, 240, 14, 5); g.fill(); g.fillStyle = '#2fbf71'; g.fillRect(62, 18, 236 * clamp(held / T, 0, 1), 10);
+      if (!done) { head(g, '◀', 40, 380, 30, n > zw * .6 ? '#ffd23f' : 'rgba(255,255,255,.35)'); head(g, '▶', 320, 380, 30, n < -zw * .6 ? '#ffd23f' : 'rgba(255,255,255,.35)'); head(g, tt('KARŞI TARAFA DOKUN'), 180, 392, 16, 'rgba(255,255,255,.8)'); }
+    },
+  };
+}
+
+// Önde baskı (forvet, orta saha): stoper topla oyalanıyor. Analogla yaklaş; topu ayağından açtığı an (halka yeşil) KAP.
+function pressGame(m, o) {
+  const V = o.vr || {}, cb = { x: rnd(120, 240), y: 130, vx: 0 }, me = { x: 180, y: 360 }, sp = 140 + o.speed * 55, R = 30 + o.skill * 10, T = clamp(5.4 / o.hard * (V.t || 1), 3.6, 6);
+  let t = 0, loose = 0, nextL = rnd(.7, 1.2), cd = 0, done = false, okEnd = false, bo = 0;
+  const ball = () => ({ x: cb.x + cb.vx * .1, y: cb.y + 14 + bo });
+  const end = (out, ok) => { done = true; okEnd = ok; if (ok) { m.burst(me.x, me.y, 16, ['#fff', OKC()], 150); m.shake(5); sfx.save(); sfx.up(); } else { m.shake(5); sfx.ooh(); } m.finish({ out }); };
+  return {
+    _s: { me, cb, ball, R, loose: () => loose > 0 },
+    act() {
+      if (done || cd > 0) return; cd = .6; sfx.swoosh();
+      const d = hyp(me, ball()); if (d > R) return;
+      if (loose > 0) end('kapildi', true); else if (Math.random() < .6) end('gecildi', false);
+    },
+    update(dt) {
+      if (done) return; t += dt; cd -= dt; nextL -= dt;
+      if (nextL <= 0 && loose <= 0) { loose = clamp(.42 - o.oppQ * .12, .22, .45) / o.hard; nextL = rnd(.9, 1.5); }
+      if (loose > 0) { loose -= dt; bo = Math.min(22, bo + 120 * dt); } else bo = Math.max(0, bo - 90 * dt);
+      const want = (me.x < cb.x ? 1 : -1) * (60 + o.oppQ * 40) * o.hard; cb.vx += (want - cb.vx) * Math.min(1, 3 * dt); cb.x = clamp(cb.x + cb.vx * dt, 50, 310);
+      me.x = clamp(me.x + m.sx * sp * dt, 20, 340); me.y = clamp(me.y + m.sy * sp * dt, 60, 430);
+      if (t >= T) end('gecildi', false);
+    },
+    draw(g) {
+      pitch(g);
+      g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.strokeRect(70, 8, 220, 90); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(140, 2, 80, 6);
+      man(g, 180, 30, '#ffd23f', false); man(g, cb.x > 180 ? 90 : 270, 150, o.co, false);
+      const b = ball(); if (!done) ring(g, b.x, b.y, 13, loose > 0, true);
+      man(g, cb.x, cb.y, o.co, false); ballD(g, b.x, b.y, 6);
+      if (!done) ring(g, me.x, me.y, R, hyp(me, b) <= R && loose > 0, false);
+      man(g, me.x, me.y, o.cu, true);
+      if (!done) head(g, loose > 0 && hyp(me, b) <= R ? tt('KAP!') : loose > 0 ? tt('TOP AÇILDI') : tt('YAKLAŞ'), 180, 424, 20, loose > 0 ? OKC() : 'rgba(255,255,255,.8)');
+      timer(g, done ? 0 : 1 - t / T);
+    },
+  };
+}
+
 export const GAMES = {
   sut: (m, o) => shotGame(m, { ...o, variant: 'sut' }), kafa: (m, o) => shotGame(m, { ...o, variant: 'kafa' }),
   frikik: (m, o) => shotGame(m, { ...o, variant: 'frikik' }), penalti: (m, o) => shotGame(m, { ...o, variant: 'penalti' }),
@@ -1025,9 +1459,13 @@ export const GAMES = {
   pas: passGame, calim: dribGame, savunma: defGame, kurtaris: keepGame, duvar: keepGame, penkurtar: (m, o) => keepGame(m, { ...o, pen: 1 }),
   kosu: (m, o) => timeGame(m, { ...o, variant: 'kosu' }), cikis: (m, o) => timeGame(m, { ...o, variant: 'cikis' }), ribaund: tapGame, markaj: trackGame,
   birebir: oneGame, blok: blockGame, kesme: cutGame, verkac: wallGame, asirtma: chipGame, kpas: boxPassGame,
+  degaj: degajGame, refleks: reflexGame, supurme: sweepGame, ofsayt: offsideGame, uzaklastir: clearGame, havatop: airGame,
+  diyagonal: switchGame, koruma: shieldGame, geri: cutbackGame, hiz: sprintGame, sirt: holdGame, pres: pressGame,
 };
-const PADS = { calim: tt('ÇALIM'), savunma: tt('KAY'), markaj: tt('PRES'), kurtaris: tt('UZAN'), duvar: tt('UZAN'), penkurtar: tt('UZAN'), birebir: tt('KAPAN'), blok: tt('BLOK') };   // analog + eylem tuşu kullanan oyunlar
+const PADS = { calim: tt('ÇALIM'), savunma: tt('KAY'), markaj: tt('PRES'), kurtaris: tt('UZAN'), duvar: tt('UZAN'), penkurtar: tt('UZAN'), birebir: tt('KAPAN'), blok: tt('BLOK'), supurme: tt('VUR'), uzaklastir: tt('VUR'), havatop: tt('ATLA'), koruma: tt('DÖN'), pres: tt('KAP') };   // analog + eylem tuşu kullanan oyunlar
 
+// Gol tekrarı: oyunun son ~3,5 saniyesi küçük karelerle halka tamponda tutulur; gol olursa kareler JPEG'e çevrilip sonuca eklenir (res.clip)
+const RW = 216, RH = 276, RF = 1 / 16, RN = 72;
 export class Mini {
   constructor(cv) {
     this.cv = cv; this.g = cv.getContext('2d');
@@ -1067,6 +1505,17 @@ export class Mini {
   burst(x, y, n, cols, spd = 170) { for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), s = rnd(.3, 1) * spd; this.p.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, l: rnd(.4, 1), c: cols[i % cols.length], r: rnd(1.5, 4) }); } }
   shake(v) { this.sh = Math.max(this.sh, v); }
   slowmo(f, d) { this.slow = f; this.slowT = d; }
+  recFrame(rdt) {
+    if (GFX.low) return;
+    if (!this.rp) this.rp = Array.from({ length: RN }, () => { const c = document.createElement('canvas'); c.width = RW; c.height = RH; return c; });
+    this.rt += rdt; if (this.rt < RF) return; this.rt = 0;
+    this.rp[this.ri].getContext('2d').drawImage(this.cv, 0, 0, RW, RH); this.ri = (this.ri + 1) % RN; this.rn = Math.min(RN, this.rn + 1);
+  }
+  recClip() {
+    const out = [];
+    try { for (let i = 0; i < this.rn; i++) out.push(this.rp[(this.ri - this.rn + i + RN) % RN].toDataURL('image/jpeg', .7)); } catch (e) { return null; }
+    return out.length > 10 ? out : null;
+  }
   flash(a) { this.fl = a; }
   finish(r) {
     if (this.res) return; this.res = r; this.endT = 0;
@@ -1074,7 +1523,7 @@ export class Mini {
   }
   play(kind, o) {
     return new Promise(resolve => {
-      this.res = null; this.started = false; this.hasP = false; this.endT = 0; this.kind = kind; this.p = []; this.sh = 0; this.slow = 1; this.slowT = 0; this.fl = 0; this.it = 0;
+      this.res = null; this.started = false; this.hasP = false; this.endT = 0; this.kind = kind; this.ri = 0; this.rn = 0; this.rt = 0; this.p = []; this.sh = 0; this.slow = 1; this.slowT = 0; this.fl = 0; this.it = 0;
       EV = { ...ENV0, c1: o.co || ENV0.c1, ...(o.env || {}), flash: 0 }; this.cam = null;
       ME = { c1: o.cu || '#ff6a2b', c2: o.cu2 || '#f2f2f2', skin: o.skin, hair: o.hair, hs: o.hs, num: o.num, long: o.long, boot: o.boot, tired: o.tired > 1 }; OP = { c1: o.co || '#5a6470', c2: o.co2 || '#1b1b1b' };
       this.game = GAMES[kind](this, o); this.sx = this.sy = 0;
@@ -1094,6 +1543,7 @@ export class Mini {
         this.game.draw(g); weather(g, W, H, EV.wx, clk(), { tod: EV.tod, gy: GY, lens: true }); if (EV.flash > 0) EV.flash = Math.max(0, EV.flash - rdt * .45);
         for (const q of this.p) { g.globalAlpha = clamp(q.l * 2, 0, 1); g.fillStyle = q.c; g.fillRect(q.x - q.r, q.y - q.r, q.r * 2, q.r * 2); }
         g.globalAlpha = 1; g.restore();
+        if (this.started && (!this.res || this.endT < 1.3)) this.recFrame(rdt);
         if (this.fl > .01) { g.fillStyle = `rgba(255,255,255,${this.fl})`; g.fillRect(0, 0, W, H); this.fl *= Math.exp(-7 * rdt); }
         if (!this.started) { this.it += rdt; this.intro(); }
         if (this.res) {
@@ -1102,7 +1552,7 @@ export class Mini {
           if (this.res.out === 'faul' || (this.res.out === 'ofsayt' && EV.lines !== false)) fig(g, W - 58, H - 22, 1.5, { c1: '#15120f', c2: '#ffd23f', pat: 'duz', pose: POSE.card(), card: this.res.out === 'faul' ? '#ffd23f' : '#ff6a2b' });   // hakem
           if (rep && this.endT > 1.5) netCam(g, clamp((this.endT - 1.5) / 1.4, 0, 1), this.cam, clk());
           else if (this.endT > .4) this.banner(Math.min(1, (this.endT - .4) / .18));
-          if (this.endT > (rep ? 3.3 : 1.75)) { const r = this.res; this.game = null; resolve(r); return; }
+          if (this.endT > (rep ? 3.3 : 1.75)) { const r = this.res; this.game = null; if (r.out === 'gol' && this.rn) { const c = this.recClip(); if (c) Object.defineProperty(r, 'clip', { value: c }); } resolve(r); return; }
         }
         next(loop);
       };
