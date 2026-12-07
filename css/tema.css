@@ -623,7 +623,7 @@ html, body { background: #07090d; -webkit-font-smoothing: antialiased; }
 .chip, .mini-b { border-radius: 999px; }
 .tagk { border-radius: 4px; }
 .opt { border-radius: 14px; }
-.sheet { border-radius: 22px; overflow: hidden; }
+.sheet { border-radius: 22px; overflow: hidden auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }   /* uzun kart (transfer teklifi) kendi içinde kayar */
 .icb { border-radius: 12px; }
 .bar, .pw, .prefb { border-radius: 99px; }
 .bar i, .pw i { border-radius: 99px; }
@@ -778,6 +778,10 @@ canvas.opch { border-radius: 18px; }
 .y-ev .y-ep svg { width: 100%; height: 100%; display: block; }
 .y-ev .y-ep.y-epi { display: grid; place-items: center; color: color-mix(in srgb, var(--k) 70%, #fff); opacity: .5; }
 .y-ev .y-ep.y-epi svg { width: 110px; height: 110px; }
+/* başlık altı: olayın ikonu rozet olarak, yanında konuşan kişi */
+.y-ev .y-eic { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.y-ev .y-eic i { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--k) 34%, rgba(0, 0, 0, .35)); border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); color: color-mix(in srgb, var(--k) 45%, #fff); }
+.y-ev .y-eic i svg { width: 24px; height: 24px; }
 .y-ev .y-mb { display: grid; gap: 8px; font-size: 14px; color: var(--tx); }
 .y-ev .y-mb > p:first-child { position: relative; margin: 0; padding: 12px 14px; border-radius: 4px 16px 16px 16px; background: var(--p3); font-size: 15px; line-height: 1.4; }
 .y-ev .y-mb p { margin: 0; }
@@ -846,6 +850,18 @@ button.y-story:disabled { opacity: .45; }
 .title.y-title .y-ttl .y-crew div svg { width: 100%; height: 100%; }
 .title.y-title .y-ttl h1 { font-size: 72px; text-align: left; margin: 0; }
 .title.y-title > p.tag { margin: 0; }
+/* giriş: oyuncular reklam panosunun arkasında, başlık panonun altında; üst üste binmez */
+.title.y-title .y-ttl { height: 372px; }
+.title.y-title .y-ttl .y-crew { bottom: 136px; }
+.title.y-title .y-ttl .y-brd { position: absolute; left: 0; right: 0; bottom: 116px; height: 24px; z-index: 3; display: flex; gap: 3px; padding: 0 6px; background: #0c121b; border-top: 2px solid var(--or); box-shadow: 0 -8px 18px rgba(0, 0, 0, .45); }
+.title.y-title .y-ttl .y-brd i { flex: 1; margin: 4px 0; border-radius: 2px; background: linear-gradient(90deg, rgba(255, 106, 43, .55), rgba(255, 210, 63, .35)); }
+.title.y-title .y-ttl .y-brd i:nth-child(even) { background: linear-gradient(90deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05)); }
+.title.y-title .y-ttl h1 { bottom: 6px; font-size: 64px; line-height: .82; }
+.title.y-title .y-ttl .y-crew div { width: 74px; height: 84px; margin: 0 -8px; }
+.title.y-title .y-ttl .y-crew div:nth-child(2), .title.y-title .y-ttl .y-crew div:nth-child(4) { width: 86px; height: 96px; }
+.title.y-title .y-ttl .y-crew div:nth-child(3) { width: 108px; height: 120px; }
+@media (max-width: 360px) { .title.y-title .y-ttl .y-crew div { margin: 0 -12px; } }
+@media (min-width: 520px) { .title.y-title .y-ttl .y-crew div { margin: 0 -2px; } }
 .y-slot { font-family: inherit; color: var(--tx); }
 .y-slot.y-on { box-shadow: 0 0 0 2px var(--or); }
 .y-slot small { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

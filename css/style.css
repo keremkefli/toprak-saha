@@ -1226,11 +1226,13 @@ html, body { background: #050609; }
 .prd .chip { padding: 5px 9px; border-radius: 999px; font: 700 12px/1 var(--fb); transform: none; }
 .glin.tstore { margin-top: 10px; padding: 10px 12px; border-radius: 16px; background: linear-gradient(100deg, rgba(255, 210, 63, .16), rgba(255, 210, 63, .04)); border: 1px solid rgba(255, 210, 63, .4); }
 /* katlanan kartlar */
-section.fdx { position: relative; } section.fdx > .y-ph, section.fdx > .tagk { cursor: pointer; }
-section.fdx::after { content: ''; position: absolute; right: 18px; top: 20px; width: 8px; height: 8px; border-right: 2px solid var(--mu); border-bottom: 2px solid var(--mu); transform: rotate(-135deg); pointer-events: none; }
-section.fd { cursor: pointer; } section.fd::after { transform: rotate(45deg); top: 16px; }
-section.fd > :not(.y-ph):not(.tagk) { display: none !important; }
-section.fdx > .y-ph { padding-right: 26px; }
+section.kfx { position: relative; } section.kfx > .y-ph, section.kfx > .tagk { cursor: pointer; }
+section.kfx::after { content: ''; position: absolute; right: 18px; top: 20px; width: 8px; height: 8px; border-right: 2px solid var(--mu); border-bottom: 2px solid var(--mu); transform: rotate(-135deg); pointer-events: none; }
+section.kfo { cursor: pointer; } section.kfo::after { transform: rotate(45deg); top: 16px; }
+section.kfo > :not(.y-ph):not(.tagk) { display: none !important; }
+section.kfx > .y-ph { padding-right: 26px; }
+/* katlanan kart hep tek sütun (sınıf adı haber akışının .fd ızgarasıyla çakışıyordu: yazı iki dar sütuna sıkışıyordu) */
+section.kfx { grid-template-columns: minmax(0, 1fr); } section.kfx > * { min-width: 0; }
 /* ayarlar: tek satırlık seçenekler iki sütun */
 @media (max-width: 999px) {
   .hvw[data-hv="ayar"] { grid-template-columns: 1fr 1fr; }
