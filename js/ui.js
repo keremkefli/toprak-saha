@@ -92,6 +92,8 @@ const hexD = (a, b) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i
 const awayKit = (o, us) => (hexD(o.c1, us.c1) < 90 ? { c1: o.c2, c2: o.c1 } : o);
 let NATK = natKit('Türkiye'), NATO = natKit('');   // o anki milli maçın formaları
 const setNat = fxt => { NATK = natKit(fxt.usN); NATO = awayKit(natKit(fxt.opp && fxt.opp.n), NATK); };
+// milli takım kipi: tema rengi, portreler ve formalar milli takımınkine geçer; kapanınca kulübe döner
+const natMode = (fxt, usN) => { natOn = !!(fxt || usN); if (fxt) setNat(fxt); else if (usN) NATK = natKit(usN); applyTheme(); };
 const evArt = id => art(...(EV[id] || ['ark', 'news', 'life']));
 function clubArt(id, sub = '') { const c = G.club(id); return tt`<div class="art club" style="--c1:${c.c1};--c2:${c.c2}"><div class="art-cr">${crest(id, 86)}</div><div class="art-t"><b>${esc(c.n)}</b><small>${esc(sub)}</small></div></div>`; }
 
@@ -295,7 +297,7 @@ function theme() { try { return localStorage.getItem(TKEY) || 'kulup'; } catch (
 function applyTheme() {
   let c = (THEMES.find(x => x[0] === theme()) || THEMES[0])[2];
   // kulübün parlak rengi (--hc): tepe ışığı ve oyuncu kartı; siyah ya da beyaz/gri formada turuncuya düşer
-  let hc = '#ff6a2b'; if (G.S) { const cl = G.club(G.S.clubId); hc = lum(cl.c1) > .06 && !grey(cl.c1) ? cl.c1 : lum(cl.c2) > .06 && !grey(cl.c2) ? cl.c2 : hc; }
+  let hc = '#ff6a2b'; if (G.S) { const cl = natOn ? NATK : G.club(G.S.clubId); hc = lum(cl.c1) > .06 && !grey(cl.c1) ? cl.c1 : lum(cl.c2) > .06 && !grey(cl.c2) ? cl.c2 : hc; }
   if (!c) c = hc;   // çok koyu ya da renksiz kulüp rengi koyu zeminde kaybolur, beyaz düğme sönük durur
   const r = document.documentElement.style; r.setProperty('--or', c); r.setProperty('--hc', hc); r.setProperty('--on', lum(c) > .4 ? '#14110e' : '#fff');
 }
@@ -1239,7 +1241,7 @@ function yFin(M, rep, o) {
   const chg = d(s.mo - o.pre.mo, tt('Moral'), 'smile') + d(s.rel.hoca - o.pre.h, tt('Hoca'), 'whistle') + d(s.rel.taraf - o.pre.tf, tt('Taraftar'), 'heart') + d(s.en - o.pre.en, tt('Enerji'), 'bolt') + ln;
   const x2 = o.x2 ? '<span class="y-x2">×2</span>' : '';
   return Y`<div class="fin"><span class="tag y" style="justify-self:center">${tt('Maç sonu')} · ${esc(o.lbl)}</span>
-      <div class="res"><div class="tm">${L[0]}${esc(yAbbr(L[1]))}</div><b>${L[2]}–${R[2]}</b><div class="tm">${R[0]}${esc(yAbbr(R[1]))}</div></div>
+      <div class="res"><div class="tm">${L[0]}<span class="tn">${esc(L[1])}</span></div><b>${L[2]}–${R[2]}</b><div class="tm">${R[0]}<span class="tn">${esc(R[1])}</span></div></div>
       <div class="frs"><span class="${yc('chip', o.win ? 'g' : M.usG < M.oppG || o.pens === false ? 'r' : '')}">${ik(o.win ? 'trophy' : 'whistle', 12)} ${res}</span>${sub ? yChip(sub, '', 'swap') : ''}</div>
       <div class="rat"><div class="rp" style="--c1:${c.c1}">${av}</div><div style="flex:1;display:grid;gap:6px;justify-items:start"><div class="rv" style="color:${rc}">${dec(rt, 1)}<small>${tt('maç notun')}</small></div>${rt >= 8 ? Y`<span class="motm">${ik('star', 13)} ${tt('Maçın oyuncusu')}</span>` : rt >= 7 ? yChip(tt('İyi maç'), 'g', 'up') : rt < 6 ? yChip(tt('Zor gece'), 'r', 'down') : ''}</div></div>
       <div class="sts"><div><b>${M.pg}</b>${tt('Gol')}</div><div><b>${M.pa}</b>${tt('Asist')}</div><div><b>${M.ok}/${M.mom}</b>${tt('An')}</div><div><b>%${an}</b>${tt('Başarı')}</div></div></div>
@@ -1274,7 +1276,6 @@ function yWeek() {
   return Y`<section class="pn"><div class="ph"><span class="pi">${ik('cal', 17)}</span><b>Bu hafta</b><div class="pips">${pips}</div>${x2}</div><div class="y-tw${W.open ? ' twon' : ''}${W.last ? ' twl' : ''}">${ik(W.open ? 'swap' : 'lock', 14)}<span>${twl}</span><em>${G.dateStr()} · ${tt`Hafta ${s.week}/${G.WEEKS}`}</em></div><div class="acts">${acts}${adt}</div></section>`;
 }
 // maç ekranı: kısa takım adı, LED saha kenarı panoları (sponsor alanı), oyuncu satırı (canlı not)
-const yAbbr = n => { const w = String(n).replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean); return w.length > 1 ? w.map(x => x[0]).join('').slice(0, 3).toLocaleUpperCase(LC) : String(n).slice(0, 3).toLocaleUpperCase(LC); };
 function yLed(cls) {
   const b = GL.boardAds().filter(x => !String(x).startsWith('@')), L = (b.length > 1 ? b : ['TOPRAK SAHA', ...b]).map(x => `<i>${esc(String(x).toLocaleUpperCase(LC))}</i>`).join('');
   return `<div class="${'y-led ' + cls}"><span>${L}${L}${L}${L}</span></div>`;
@@ -1644,7 +1645,12 @@ async function transferWindow(kind) {
 const scnHTML = M => `<div class="stn st-acik">${ic(SCN[M.scn].i, 16)}<span><b>${SCN[M.scn].n}</b><small>${SCN[M.scn].d}</small></span></div><div class="kv">${ic('chart', 16)}<span>${tt('Lig seviyesi')}</span><b>${stars(G.hardStars(M.lh))}</b></div>`;
 
 async function runMatch(fxt, rl, mode) {
-  const s = G.S, M = G.buildMatch(fxt, rl), nat = M.nat; let sim = mode === 'sim' || AUTO; mSim = false; natOn = !!nat; if (nat) setNat(fxt);
+  if (!fxt.nat) return runMatch0(fxt, rl, mode);
+  const was = natOn; natMode(fxt);
+  try { return await runMatch0(fxt, rl, mode); } finally { if (!was) natMode(null); }
+}
+async function runMatch0(fxt, rl, mode) {
+  const s = G.S, M = G.buildMatch(fxt, rl), nat = M.nat; let sim = mode === 'sim' || AUTO; mSim = false;
   const ENVM = G.matchEnv(fxt, M.wx); let stad = null;   // stadyum: kademe, saat, doluluk
   const roar = us => { if (stad) stad.cheer((nat ? us : us === ENVM.home) ? 1 : .12); };
   M.gkw = nat ? null : G.gkWeak(fxt.opp).k; M.lines = ENVM.lines;   // rakip kalecinin zaafı; yan hakem var mı
@@ -1670,7 +1676,7 @@ async function runMatch(fxt, rl, mode) {
     app.innerHTML = tt`<div class="match${euCls(fxt)}">
       <div class="m-h">${fxt.eu ? tt`<span class="eut">${euLogo(fxt.eu, 26)}${esc(fxt.name)} · ${fxt.round}</span>` : tag(lbl, fxt.cup || nat ? 'ye' : '')}${sim ? tt('<span class="where">simülasyon</span>') : tt('<button class="chip sm" data-a="msim">Kalanı simüle et</button>')}</div>
       <canvas id="stad" class="stad"></canvas>
-      <div class="y-sb" data-tier="${ENVM.tier}"><div class="y-t">${home ? usC : opC}${esc(yAbbr(home ? usN : opN))}</div><div class="y-sc0"><b id="sc">0 - 0</b><span class="y-min" id="mn">0'</span></div><div class="y-t y-r">${esc(yAbbr(home ? opN : usN))}${home ? opC : usC}</div></div>${fxt.agg ? tt`<div class="aggb">${ic('swap', 14)}İlk maç ${fxt.agg[0]}-${fxt.agg[1]} · tur için toplam skor geçerli</div>` : ''}
+      <div class="y-sb" data-tier="${ENVM.tier}"><div class="y-t">${home ? usC : opC}<span class="y-tn">${esc(home ? usN : opN)}</span></div><div class="y-sc0"><b id="sc">0 - 0</b><span class="y-min" id="mn">0'</span></div><div class="y-t y-r">${home ? opC : usC}<span class="y-tn">${esc(home ? opN : usN)}</span></div></div>${fxt.agg ? tt`<div class="aggb">${ic('swap', 14)}İlk maç ${fxt.agg[0]}-${fxt.agg[1]} · tur için toplam skor geçerli</div>` : ''}
       <div class="y-ptc"><canvas id="pitch" class="opch"></canvas>${yLed('y-top')}${yLed('y-bot y-rev')}</div>
       ${Y`<section class="pn m-feed"><div class="ph"><span class="pi" style="--k:var(--mu)">${ik('mic', 16)}</span><b>Anlatım</b></div><div id="feed" class="feed y-cm"></div></section>`}
       ${sim ? '' : yMeRow(M)}
@@ -1870,7 +1876,7 @@ async function runMatch(fxt, rl, mode) {
   if (!sim && ENVM.tier >= 4 && !M.et) { put(90, tt`Dördüncü hakem tabelayı kaldırdı: +${2 + (M.usG + M.oppG) % 4} dakika.`, '', 'clock'); await wait(500); }
   put(90, tt('Son düdük.'), '', 'whistle'); if (!AUTO) { sfx.whistle(3); sfx.ambOff(); } await wait(800);
   if (M.stam < 15) M.risk = Math.max(M.risk || 1, 1.5);
-  curM = null; natOn = false; if (pitch) pitch.stop(); if (stad) stad.stop(); spiker.stop();
+  curM = null; if (pitch) pitch.stop(); if (stad) stad.stop(); spiker.stop();
   const pre = { m: s.money, f: s.fol, mo: s.mo, h: s.rel.hoca, tf: s.rel.taraf, en: s.en };
   const rep = G.postMatch(M), win = M.ko ? tu() > to() || pens === true : M.usG > M.oppG;
   if (!AUTO && fxt.final && win) sfx.trophy();
@@ -2028,10 +2034,15 @@ async function awardFlow(r) {
 // ---------- milli takım yaz turnuvası ----------
 async function tourFlow(k = 'nt') {
   if (k === 'nt') await tourFlow('yt');   // önce genç milli turnuva, sonra A milli
+  const was = natOn;
+  try { return await tourFlow0(k); } finally { if (!was) natMode(null); }
+}
+async function tourFlow0(k) {
   const T = G.tourStart(k); if (!T) return;
   const yt = k === 'yt';
   if (yt && !T.me) { while (G.tourFixture(k)) G.tourRound(null, k); G.save(); return; }   // kadroda değilsen genç turnuva sessizce oynanır
   const me = yt ? G.myNat() + G.ySuf() : G.myNat(), nc = NATC[G.S.nat] || NATC.TR;
+  if (T.me) natMode(null, me);
   const flag = sub => tt`<div class="art club" style="--c1:${nc[0]};--c2:${nc[1]}"><div class="art-cr">${crestSvg(me, nc[0], nc[1], 86)}</div><div class="art-t"><b>${esc(T.name)}</b><small>${esc(sub)}</small></div></div>`;
   const tbl = () => tt`<table class="tb lg nt">${G.tourTable(k).map((r, i) => tt`<tr class="${r.n === G.myNat() ? 'me' : ''} ${i < 2 ? 'up' : ''}"><td>${i + 1}</td><td class="tn">${esc(r.n)}</td><td>${r.p}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td><b>${r.pts}</b></td></tr>`).join('')}</table>`;
   await dialog({ art: flag(tt('Final turnuvası')), k: tt('Yaz turnuvası'), t: T.me ? tt('Kadrodasın!') : tt`${me} finallerde`, body: tt`<p>Grup: ${T.grp.map(x => esc(tt(x))).join(', ')}.</p><p>${T.me ? tt('Milli takım hocası kadroyu açıkladı; adın listede. Valizini hazırla.') : tt('Bu kez kadroda yoksun. Maçları ekrandan izleyeceksin.')}</p>`, opts: [{ t: tt('Devam') }], auto: 0, cls: 'ev' });
@@ -2927,9 +2938,10 @@ async function nextStep() {
     if (s.over) { await retireFlow(s.over); return; }
     const nf = s.fl.natw === wk ? null : G.natFixture();
     if (nf) {
-      s.fl.natw = wk;
+      s.fl.natw = wk; natMode(nf);
       const j = await dialog({ art: art('fed', 'flag', 'fame'), k: nf.lvl === 'U21' ? tt('Genç milli takım') : tt('Milli takım'), t: tt`${nf.usN} kadrosundasın`, body: tt`<p>${esc(nf.name)} · ${nf.home ? tt('iç saha') : tt('deplasman')}</p><p>Rakip: <b>${esc(nf.opp.n)}</b></p>`, opts: [{ t: tt('Maça çık'), i: 'ball' }, { t: tt('Simüle et'), c: 'ghost' }] });
       const nr = await runMatch(nf, s.car.caps > 3 || nf.lvl === 'U21' ? '11' : 'yedek', j === 0 ? 'play' : 'sim');
+      natMode(null);   // milli maç bitti: kulüp renklerine dön
       if (nf.q) G.natApply(nr ? { us: nr.us, opp: nr.opp } : null, nf.k);
     }
     const rl = G.role(), can = (rl === '11' || rl === 'yedek') && !s.fl.skip;

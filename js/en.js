@@ -2,6 +2,7 @@
 // d: işaretli metinler. v: kayıtta Türkçe duran adlar (ülke, kupa, tur); yalnızca gösterilirken çevrilir.
 // p: kayıtta Türkçe duran bileşik adlar için kalıplar [düzenli ifade, karşılık]; {1}, {2} yakalanan gruplardır ve ayrıca çevrilir.
 globalThis.__TS_EN = { d: {
+    "Top boş kaleye yuvarlandı: gol.": "The ball rolled into the empty net: goal.",
     "Menajerin aradı: kulüp masaya geri döndü, bu hafta cevap bekliyor.": "Your agent called: the club is back at the table and wants an answer this week.",
     "A takım idmanında parladın: hoca adını not aldı. Yakınlık +{0}": "You shone in first-team training: the coach wrote your name down. Closeness +{0}",
     "A takım idmanı zor geçti; hoca yine de izledi. Yakınlık +{0}": "First-team training was tough; the coach still watched. Closeness +{0}",

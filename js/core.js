@@ -1171,7 +1171,10 @@ export function applyMoment(M, k, res, v) {
   if (good && v && MVAR[v]) M.rt += MVAR[v].rt;   // zor koşulda başarı daha çok yazar
   (XP[k0] || XP[k]).forEach(a => grow(a, good ? 0.04 : 0.02));
   const mate = !M.nat && S.sc[S.clubId] ? pick(S.sc[S.clubId])[0] : tt('takım arkadaşın');
-  if (k === 'ribaund') {
+  if (k0 === 'uzaklastir') {   // kaleci yerde, top boş kaleye gidiyor: yetişemezsen gol
+    if (good) { M.rt += .55; lines.push({ s: tt('Topu kale çizgisinden çıkardın!') }); }
+    else { M.oppG++; M.rt -= .4; lines.push({ s: tt('Top boş kaleye yuvarlandı: gol.'), c: 'b' }); }   // anın kendi "yetişemedin" cümlesi önüne eklenir
+  } else if (k === 'ribaund') {
     if (out === 'gol') { M.usG++; M.pg++; M.rt += 1.05; (M.goals || (M.goals = [])).push({ min: M.cmin || 0, k }); lines.push({ s: tt`GOL! ${me} dönen topu tamamladı!`, c: 'g' }); }
     else if (out === 'kurtaris') { M.rt += .05; lines.push({ s: tt('Geç kaldın; kaleci toparlandı ve çıkardı.') }); }
     else if (out === 'blok') { M.rt -= .15; lines.push({ s: tt('Savunma senden önce davrandı.') }); }
