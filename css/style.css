@@ -161,7 +161,7 @@ main { display: grid; gap: 12px; }
 .act .aic { grid-row: span 2; }
 .act:first-child { grid-column: 1 / -1; background: var(--p2); border-color: #4a3f34; }
 .act:not(:disabled):active { transform: scale(.96); }
-.act:not(:disabled):hover { border-color: var(--or); }
+@media (hover: hover) { .act:not(:disabled):hover { border-color: var(--or); } }
 .act b { font: 800 18px/1 var(--fh); letter-spacing: .03em; text-transform: uppercase; }
 .aic { width: 40px; height: 40px; display: grid; place-items: center; background: var(--bg); border-radius: 4px; color: var(--or); flex: none; }
 .efx { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -244,9 +244,10 @@ main { display: grid; gap: 12px; }
 .opt { display: flex; align-items: center; gap: 11px; width: 100%; padding: 13px 14px; border-radius: 4px; background: var(--p2); border: 1px solid #4a3f34; transition: transform .1s, border-color .15s, background .15s; }
 .opt span { display: grid; gap: 2px; }
 .opt .ic { color: var(--or); }
-.opt:not(:disabled):hover { border-color: var(--or); background: #2c251f; }
+@media (hover: hover) { .opt:not(:disabled):hover { border-color: var(--or); background: #2c251f; } }
 .opt:not(:disabled):active { transform: scale(.98); }
 .opt b { font-weight: 600; font-size: 15.5px; }
+select.ph { color: var(--mu); }   /* "Memleketini seç" yer tutucusu */
 .opt.sel, .opt.sel:not(:disabled):hover { border-color: var(--or); background: rgba(255, 106, 43, .16); box-shadow: inset 3px 0 0 var(--or); }
 .opt.on, .opt.on:not(:disabled):hover { border-color: var(--or); background: var(--or); } .opt.on b, .opt.on small, .opt.on .ic { color: #1a0f05; }
 .opt .optn { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: var(--or); color: #1a0f05; font: 800 12px/1.3 inherit; font-style: normal; }
@@ -723,11 +724,11 @@ main > section:has(> .sh) > :not(.sh) { margin: 10px 10px 0; }
 /* eylem kutuları, haberler, seçenekler */
 .act { border-radius: 4px; background: var(--p2); border-color: var(--ln); }
 .act:first-child { background: linear-gradient(100deg, color-mix(in srgb, var(--or) 16%, var(--p3)), var(--p2)); border-color: color-mix(in srgb, var(--or) 40%, var(--ln)); }
-.act:not(:disabled):hover { background: var(--p3); }
+@media (hover: hover) { .act:not(:disabled):hover { background: var(--p3); } }
 .aic { background: #0a0e13; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ln); }
 .news li { background: var(--p2); border-radius: 0 3px 3px 0; }
 .opt { border-color: var(--ln); border-radius: 4px; }
-.opt:not(:disabled):hover { background: var(--p3); }
+@media (hover: hover) { .opt:not(:disabled):hover { background: var(--p3); } }
 .mbody p { color: #d6dee8; }
 #modal { background: rgba(3, 6, 10, .82); backdrop-filter: blur(3px); }
 .sheet { border-radius: 4px; box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
@@ -744,7 +745,7 @@ main > section:has(> .sh) > :not(.sh) { margin: 10px 10px 0; }
 /* tablolar: zebra, başlık satırı */
 .tb th { background: var(--p2); padding: 8px 4px; font: 700 11px/1 var(--fp); letter-spacing: .12em; }
 .tb tr:nth-child(even) td { background: rgba(255, 255, 255, .022); }
-.tb tr[data-a="club"]:hover td { background: rgba(255, 255, 255, .06); }
+@media (hover: hover) { .tb tr[data-a="club"]:hover td { background: rgba(255, 255, 255, .06); } }
 .card .kv + .kv { border-top: 1px solid rgba(255, 255, 255, .045); padding-top: 7px; }
 .tgrid div { box-shadow: inset 2px 0 0 var(--ln); border-radius: 3px; }
 

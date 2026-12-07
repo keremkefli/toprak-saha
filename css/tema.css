@@ -248,7 +248,7 @@ html, body { background: #07090d; -webkit-font-smoothing: antialiased; }
 .y-mo3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .y-mo { display: grid; justify-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 15px; background: rgba(0, 0, 0, .4); border: 1px solid var(--ln2); transition: transform .1s, border-color .15s; }
 .y-mo:active { transform: scale(.94); }
-.y-mo:hover { border-color: var(--or); }
+@media (hover: hover) { .y-mo:hover { border-color: var(--or); } }
 .y-mo .ic { color: var(--or); }
 .y-mo b { font: 900 18px/1 var(--fh); text-transform: uppercase; }
 .y-mo .y-pct { width: 80%; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
@@ -302,7 +302,8 @@ html, body { background: #07090d; -webkit-font-smoothing: antialiased; }
 .y-quote { position: relative; padding: 12px 14px; border-radius: 4px 16px 16px 16px; background: var(--p3); font-size: 15px; }
 .y-eo { display: grid; gap: 7px; }
 .y-eo button { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; align-items: center; padding: 11px 12px; border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid var(--ln2); transition: transform .1s, border-color .15s, background .15s; }
-.y-eo button:hover { border-color: var(--or); background: rgba(255, 106, 43, .08); }
+@media (hover: hover) { .y-eo button:hover { border-color: var(--or); background: rgba(255, 106, 43, .08); } }   /* dokunmatikte hover takılı kalmasın */
+.y-eo .y-btn.y-o, .y-eo .y-btn.y-o:hover { background: var(--or); border-color: transparent; }   /* tek turuncu düğme her durumda okunur kalsın */
 .y-eo button:active { transform: scale(.98); }
 .y-eo .y-oi { grid-row: span 2; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--k, var(--or)) 18%, transparent); color: var(--k, var(--or)); }
 .y-eo b { font-weight: 700; font-size: 15px; }
