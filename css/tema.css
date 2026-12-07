@@ -941,3 +941,10 @@ button.y-story:disabled { opacity: .45; }
 .y-stc.y-on { border-color: #fff; box-shadow: 0 0 0 2px var(--vp); }
 .y-stt { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--tx); font: 700 12px/1 var(--fh); border: 1px solid rgba(255, 255, 255, .1); }
 .y-stt.y-on { background: var(--vp); color: #fff; border-color: transparent; }
+
+/* Skor tabelası: kısaltma yok, tam takım adı; uzun ad iki satıra kırılır, skora ve düğmelere taşmaz */
+.y-sb { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.y-sb .y-t, .y-sb .y-t.y-r { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; min-width: 0; text-align: center; }
+.y-sb .y-tn, .y-fin .y-res .y-tn { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; font: 900 13.5px/1.08 var(--fh); text-transform: uppercase; overflow-wrap: anywhere; hyphens: auto; }
+.y-fin .y-res { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
+.y-fin .y-res .y-tm { min-width: 0; text-align: center; }
