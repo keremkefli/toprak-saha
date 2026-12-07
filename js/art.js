@@ -65,6 +65,7 @@ export function ic(n, s = 20, cls = '') {
 // ---------- portre ----------
 export const SKIN = ['#f3cfa6', '#e0ac7e', '#c08a5c', '#8d5a3b'];
 export const HAIRC = ['#1b1612', '#4a2f1c', '#9a6a32', '#d8d2c8'];
+const IRIS = ['#56708a', '#5a3d24', '#3f2a1a', '#2a1b12'];   // ten rengine göre göz rengi
 const HAIR = [
   c => `<path d="M28.5 42C25 22 38 12 50 12s25 10 21.5 30c-2-9-7-15-21.5-15S30.5 33 28.5 42z" fill="${c}"/>`,
   c => `<path d="M29.5 38C28 23 39 15 50 15s22 8 20.5 23c-2-8-8-12-20.5-12s-18.5 4-20.5 12z" fill="${c}" opacity=".75"/>`,
@@ -106,30 +107,37 @@ export function avatar(look = {}, c1 = '#3a3f47', c2 = '#f2f2f2', x = {}) {
   const eyes = x.glasses ? '<path d="M34 40h13v8H34zM53 40h13v8H53z" fill="#101010"/><path d="M47 43h6" stroke="#101010" stroke-width="2"/>'
     : m === 'tir' ? '<path d="M39.5 44h5M55.5 44h5" stroke="#191512" stroke-width="2.2" stroke-linecap="round"/>'
     : m === 'joy' ? '<path d="M39.5 44.6q2.5-3.2 5 0M55.5 44.6q2.5-3.2 5 0" stroke="#191512" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
-    : '<circle cx="42" cy="43.5" r="2.3" fill="#191512"/><circle cx="58" cy="43.5" r="2.3" fill="#191512"/>';
+    : [42, 58].map(ex => `<ellipse cx="${ex}" cy="43.6" rx="3.7" ry="2.7" fill="#fbf8f2"/><circle cx="${ex + .4}" cy="43.8" r="2.1" fill="${IRIS[look.skin ?? 1]}"/><circle cx="${ex + .4}" cy="43.8" r="1.15" fill="#120e0b"/><circle cx="${ex + 1.1}" cy="43" r=".65" fill="#fff"/><path d="M${ex - 3.9} 43.1q3.9-3.1 7.8 0" stroke="#191512" stroke-width="1.4" fill="none" stroke-linecap="round"/>`).join('');
   const mouth = m === 'joy' ? '<path d="M42 56q8 9.5 16 0z" fill="#5a2a22"/><path d="M44.2 56.4h11.6v1.7H44.2z" fill="#fff" opacity=".92"/>'
     : m === 'ang' ? '<path d="M44 59.5q6-4 12 0" stroke="#5a2a22" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
     : m === 'tir' ? '<path d="M45 58.5h10" stroke="#5a2a22" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
-    : '<path d="M43.5 57.5q6.5 4 13 0" stroke="#5a2a22" stroke-width="2.2" fill="none" stroke-linecap="round"/>';
+    : '<path d="M43.5 57.5q6.5 4 13 0" stroke="#5a2a22" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M46 61.2q4 1.6 8 0" stroke="#000" opacity=".1" stroke-width="1.6" fill="none" stroke-linecap="round"/>';
   return tt`<svg class="av" viewBox="0 0 100 110" aria-hidden="true">
     ${back}
     <path d="M8 110C8 88 24 79 40 77h20c16 2 32 11 32 33z" fill="${c1}"/>
     ${kit}
+    <path d="M8 110C8 92 17 83 29 79.5 24 90 22 100 22 110z" fill="#000" opacity=".13"/><path d="M92 110c0-18-9-27-21-30.5 5 10.5 7 20.5 7 30.5z" fill="#000" opacity=".2"/>
+    <path d="M25 83q5 11 5 27M75 83q-5 11-5 27" stroke="#000" opacity=".12" stroke-width="1.4" fill="none"/><path d="M17 98q7-9 18-12.5" stroke="#fff" opacity=".13" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M40.5 79 50 91.5 59.5 79" fill="none" stroke="#000" opacity=".22" stroke-width="3"/>
     <path d="M39 77 50 90l11-13" fill="none" stroke="${c2}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M30.5 91h9v4.6c0 3.3-2.2 5-4.5 6-2.3-1-4.5-2.7-4.5-6z" fill="${c2}" stroke="rgba(0,0,0,.35)" stroke-width="1"/><path d="M33 93.5h4M33 96h4" stroke="${c1}" stroke-width="1.1" opacity=".8"/>
     ${x.cap ? '<path d="M77.5 86.5l11.5 8-1.6 6.5-12.4-7.5z" fill="#ffd23f" stroke="rgba(0,0,0,.35)" stroke-width="1"/>' : ''}
     <rect x="42" y="58" width="16" height="22" rx="6" fill="${sk}"/><rect x="42" y="64" width="16" height="9" fill="#000" opacity=".13"/>
-    <circle cx="29" cy="45" r="4.5" fill="${sk}"/><circle cx="71" cy="45" r="4.5" fill="${sk}"/>
+    <circle cx="29" cy="45" r="4.5" fill="${sk}"/><circle cx="71" cy="45" r="4.5" fill="${sk}"/><path d="M29.6 42.6q-2.4 2.4 0 5M70.4 42.6q2.4 2.4 0 5" stroke="#000" opacity=".2" stroke-width="1.2" fill="none" stroke-linecap="round"/>
     <ellipse cx="50" cy="42" rx="21" ry="25" fill="${sk}"/>
-    <path d="M50 17c12 0 21 11 21 25s-9 25-21 25z" fill="#000" opacity=".07"/>
+    <path d="M50 17c12 0 21 11 21 25s-9 25-21 25z" fill="#000" opacity=".07"/><ellipse cx="42" cy="31" rx="9" ry="5.5" fill="#fff" opacity=".1"/>
+    <ellipse cx="36" cy="51.5" rx="4.2" ry="2.5" fill="#e0624f" opacity=".14"/><ellipse cx="64" cy="51.5" rx="4.2" ry="2.5" fill="#e0624f" opacity=".14"/>
+    <path d="M38 63q12 7 24 0" stroke="#000" opacity=".08" stroke-width="3" fill="none" stroke-linecap="round"/>
     ${age >= 34 ? '<path d="M41 30.5q9-2.2 18 0M36 49.5q2 1.6 4 1.2M64 49.5q-2 1.6-4 1.2" stroke="#000" opacity=".17" stroke-width="1.4" fill="none" stroke-linecap="round"/>' : ''}
     ${bd ? `<path d="M30 46c1 16 9 23 20 23s19-7 20-23c-3 8-6 11-10 12-6-3-14-3-20 0-4-1-7-4-10-12z" fill="${hc}" opacity="${bd === 1 ? .3 : .9}"/>` : ''}
     ${hair(hc)}
+    ${[5, 6].includes(look.hair ?? 0) ? '<ellipse cx="44" cy="24" rx="7" ry="3.5" fill="#fff" opacity=".14"/>' : '<path d="M37.5 21.5q12-7.5 25 0" stroke="#fff" stroke-width="2.6" opacity=".17" fill="none" stroke-linecap="round"/>'}
     ${age >= 31 && (look.hair ?? 0) !== 5 ? '<path d="M29.4 41c0-5 1-9.5 3.2-13l1.8 3.4c-1.2 3-1.9 6-2 9.6zM70.6 41c0-5-1-9.5-3.2-13l-1.8 3.4c1.2 3 1.9 6 2 9.6z" fill="#d8d2c8" opacity=".6"/>' : ''}
     ${look.band || x.hurt ? '<path d="M29.6 33q20.4-9.5 40.8 0v5.5q-20.4-9.5-40.8 0z" fill="#f2f2f2"/>' : ''}${x.hurt ? '<path d="M60.5 27.6l5.5 8.4M63.8 26.6l5 8.2" stroke="#d63b3b" stroke-width="1.8" stroke-linecap="round"/>' : ''}
     ${x.num ? tt`<text x="64" y="104" text-anchor="middle" font-family="'Big Shoulders Display','Arial Narrow',sans-serif" font-weight="900" font-size="17" fill="${c2}" stroke="rgba(0,0,0,.35)" stroke-width="1.5" paint-order="stroke">${x.num}</text>` : ''}
     <path d="${brow}" stroke="#000" opacity=".55" stroke-width="2.2" fill="none" stroke-linecap="round"/>
     ${eyes}
-    <path d="M50 46v6l-2.5 1.5" stroke="#000" opacity=".25" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <path d="M50.5 45.5v6.4q-1.8 1.6-4 .9" stroke="#000" opacity=".25" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M46.6 54q3.6 1.5 7 0" stroke="#000" opacity=".12" stroke-width="1.3" fill="none" stroke-linecap="round"/><ellipse cx="52" cy="49.5" rx="1.6" ry="3" fill="#fff" opacity=".12"/>
     ${mouth}
     ${m === 'tir' ? '<path d="M74.5 27q3.4 5.4 0 8.4q-3.4-3 0-8.4z" fill="#8fd0ff"/>' : ''}
   </svg>`;

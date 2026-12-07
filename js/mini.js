@@ -4,7 +4,7 @@
 import { tt } from './i18n.js';
 import { sfx } from './sfx.js';
 import { boardAds, boardLogo } from './gelir.js';
-import { backdrop, weather, turf, patches, fig, topMan, POSE, ENV0, GFX } from './scene.js';
+import { backdrop, weather, turf, patches, lineSet, fig, topMan, POSE, ENV0, GFX, ball, grass } from './scene.js';
 
 const W = 360, H = 460;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -52,7 +52,9 @@ export const INTRO = {
 
 // ---------- çizim ----------
 // Sahne durumu: ortam (stadyum kademesi, saat, hava), benim ve rakibin forması. Mini.play doldurur.
-let EV = { ...ENV0 }, ME = { c1: '#ff6a2b', c2: '#f2f2f2' }, OP = { c1: '#5a6470', c2: '#1b1b1b' };
+let EV = { ...ENV0 }, ME = { c1: '#ff6a2b', c2: '#f2f2f2' }, OP = { c1: '#5a6470', c2: '#1b1b1b' }, GY = 0;   // GY: son çizilen sahnede zeminin başladığı y (hava efektleri için)
+// Havaya göre oyuncu görünümü: gece projektör gölgeleri, yağmurda ıslak, karda nefes buharı, sıcakta ter
+const wxLook = () => ({ night: EV.tod !== 'gun', wet: EV.wx === 'yagmur', breath: EV.wx === 'kar', sweat: EV.wx === 'sicak' });
 const clk = () => performance.now() / 1000;
 const OKC = () => (GFX.cb ? '#4aa3ff' : '#5dff9e'), BADC = () => (GFX.cb ? '#ffb000' : '#ff4d4d');   // iyi/kötü işaret renkleri (renk körü paletinde mavi/turuncu)
 const kitOf = col => (col === ME.c1 ? ME : col === '#ffd23f' ? { c1: '#ffd23f', c2: '#15120f', gk: 1 } : OP);
@@ -64,20 +66,22 @@ function timer(g, f) { g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 0, W, 6); g
 function pitch(g) {
   const [a, b] = turf(EV);
   for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? a : b; g.fillRect(0, i * H / 8, W, H / 8 + 1); }
-  patches(g, 0, 0, W, H, EV);
-  g.strokeStyle = EV.tier <= 1 ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.strokeRect(8, 8, W - 16, H - 16);
-  g.beginPath(); g.arc(W / 2, H / 2, 46, 0, 7); g.moveTo(8, H / 2); g.lineTo(W - 8, H / 2); g.stroke();
+  if (EV.tier >= 3) { g.fillStyle = 'rgba(255,255,255,.025)'; for (let i = 0; i < 6; i += 2) g.fillRect(i * W / 6, 0, W / 6, H); }   // çapraz biçilmiş çim
+  grass(g, 0, 0, W, H); patches(g, 0, 0, W, H, EV, clk(), true); GY = 0;
+  if (EV.tod === 'gun' && EV.tier >= 3 && EV.wx !== 'yagmur' && EV.wx !== 'kar') { g.fillStyle = 'rgba(10,20,30,.13)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, H * .2); g.lineTo(0, H * .1); g.fill(); }   // gündüz tribünün gölgesi sahaya düşer
+  lineSet(g, EV); g.lineWidth = 2; g.strokeRect(8, 8, W - 16, H - 16);
+  g.beginPath(); g.arc(W / 2, H / 2, 46, 0, 7); g.moveTo(8, H / 2); g.lineTo(W - 8, H / 2);
+  g.moveTo(15, 8); g.arc(8, 8, 7, 0, Math.PI / 2); g.moveTo(W - 8, 15); g.arc(W - 8, 8, 7, Math.PI / 2, Math.PI); g.moveTo(8, H - 15); g.arc(8, H - 8, 7, -Math.PI / 2, 0); g.moveTo(W - 15, H - 8); g.arc(W - 8, H - 8, 7, Math.PI, Math.PI * 1.5); g.stroke();
+  g.setLineDash([]); g.beginPath(); g.arc(W / 2, H / 2, 3, 0, 7); g.fillStyle = g.strokeStyle; g.fill();
+  const vg = g.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
   // saha kenarı: reklam panosu ve ilk sıra seyirci (kademeye göre)
   if (EV.tier >= 2) { g.fillStyle = EV.c1; g.globalAlpha = .5; g.fillRect(0, 0, W, 4); g.fillRect(0, H - 4, W, 4); g.globalAlpha = 1; }
 }
 function man(g, x, y, col, me, sx = 1, sy = 1) {
   const k = kitOf(col), mine = k === ME;
-  topMan(g, x, y, { c1: k.c1, c2: k.c2, gk: k.gk, me, sx, sy, t: clk(), ph: (x + y) * .2, skin: mine && me ? ME.skin : undefined, hair: mine && me ? ME.hair : undefined, boot: mine && me ? ME.boot : undefined });
+  topMan(g, x, y, { c1: k.c1, c2: k.c2, gk: k.gk, me, sx, sy, t: clk(), ph: (x + y) * .2, night: EV.tod !== 'gun', skin: mine && me ? ME.skin : undefined, hair: mine && me ? ME.hair : undefined, hs: mine && me ? ME.hs : undefined, boot: mine && me ? ME.boot : undefined });
 }
-function ballD(g, x, y, r = 6) {
-  g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#111'; g.lineWidth = Math.max(1, r / 5); g.stroke();
-  if (r > 5) { g.beginPath(); g.arc(x, y, r * .36, 0, 7); g.fillStyle = '#1b1b1b'; g.fill(); }
-}
+function ballD(g, x, y, r = 6) { ball(g, x, y, r, (x * .9 + y * .7) / Math.max(r, 4), EV.wx === 'kar'); }   // dönüş konumdan: yuvarlanan top döner
 function trailD(g, tr) { for (let i = 0; i < tr.length; i++) { const p = tr[i]; g.beginPath(); g.arc(p.x, p.y, (p.r || 5) * (i / tr.length), 0, 7); g.fillStyle = `rgba(255,255,255,${(i / tr.length) * .28})`; g.fill(); } }
 function pushTrail(tr, x, y, r, max = 9) { tr.push({ x, y, r }); if (tr.length > max) tr.shift(); }
 
@@ -87,7 +91,7 @@ function stadium(g, t, crowd, net, bare) {
   const { gx, gy, gw, gh } = GOAL, gb = gy + gh;
   backdrop(g, 0, 0, W, gb * 1.36, EV, t);
   if (EV.tier >= 2) {   // reklam panosu
-    g.fillStyle = '#14110e'; g.fillRect(0, gb - 15, W, 15);
+    g.fillStyle = '#14110e'; g.fillRect(0, gb - 15, W, 15); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(0, gb - 15, W, 1); g.fillStyle = 'rgba(255,255,255,.04)'; for (let x = 0; x < W; x += 3) g.fillRect(x, gb - 14, 1, 13);
     g.font = '900 10px "Big Shoulders Display", "Arial Narrow", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = EV.tier >= 4 ? '#f5efe4' : '#ff6a2b';
     // LED pano gerçekteki gibi döner: önce logo, sonra yazı; her biri birkaç saniye kalır, yukarı kayarak değişir
     const ads = (EV.ads && EV.ads.length ? EV.ads : boardAds()).filter(a => a[0] !== '@' || boardLogo(a.slice(1))), col = g.fillStyle, per = 3.4, ph = Math.floor(t / per), k = (t % per) / per;
@@ -100,44 +104,75 @@ function stadium(g, t, crowd, net, bare) {
     g.fillStyle = '#efe7d6'; g.fillRect(W / 2 - 96, gb - 36, 192, 15); g.font = '900 9px "Big Shoulders Display", "Arial Narrow", sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; logoI(g, W / 2 - 90, gb - 28.5, 10, '#1b1712'); g.font = '900 9px "Big Shoulders Display", "Arial Narrow", sans-serif'; g.textAlign = 'left'; g.fillStyle = '#1b1712'; g.fillText(tt('BURAYA REKLAM VEREBİLİRSİNİZ'), W / 2 - 42, gb - 28, 132);
   }
   const [ta, tb] = turf(EV); let gr = g.createLinearGradient(0, gb, 0, H); gr.addColorStop(0, tb); gr.addColorStop(1, ta);
-  g.fillStyle = gr; g.fillRect(0, gb, W, H - gb); patches(g, 0, gb, W, H - gb, EV);
-  g.fillStyle = 'rgba(255,255,255,.035)';
-  for (let i = 0; i < 6; i += 2) { const y0 = gb + (H - gb) * Math.pow(i / 6, 1.6), y1 = gb + (H - gb) * Math.pow((i + 1) / 6, 1.6); g.fillRect(0, y0, W, y1 - y0); }
-  g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.beginPath();
+  g.fillStyle = gr; g.fillRect(0, gb, W, H - gb);
+  g.fillStyle = EV.tier >= 3 ? 'rgba(255,255,255,.055)' : 'rgba(255,255,255,.03)';
+  for (let i = 0; i < 10; i += 2) { const y0 = gb + (H - gb) * Math.pow(i / 10, 1.5), y1 = gb + (H - gb) * Math.pow((i + 1) / 10, 1.5); g.fillRect(0, y0, W, y1 - y0); }
+  grass(g, 0, gb, W, H - gb); patches(g, 0, gb, W, H - gb, EV, t); GY = gb;
+  if (EV.tod === 'gun' && EV.tier >= 3 && EV.wx !== 'yagmur' && EV.wx !== 'kar') { g.fillStyle = 'rgba(10,20,30,.15)'; g.beginPath(); g.moveTo(0, gb); g.lineTo(W, gb); g.lineTo(W, gb + (H - gb) * .3); g.lineTo(0, gb + (H - gb) * .16); g.fill(); }   // tribünün gölgesi
+  if (EV.tier <= 3) { g.fillStyle = EV.tier === 1 ? 'rgba(90,62,34,.35)' : 'rgba(120,96,56,.3)'; g.beginPath(); g.ellipse(W / 2, gb + 16, gw * .34, 18, 0, 0, 7); g.fill(); }
+  gr = g.createLinearGradient(0, gb, 0, gb + 9); gr.addColorStop(0, 'rgba(0,0,0,.38)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, gb, W, 9);
+  lineSet(g, EV); g.lineWidth = 2; g.beginPath();
   g.moveTo(0, gb); g.lineTo(W, gb); g.moveTo(gx - 26, gb); g.lineTo(gx - 70, gb + 46); g.lineTo(gx + gw + 70, gb + 46); g.lineTo(gx + gw + 26, gb);
-  g.moveTo(18, gb); g.lineTo(-40, gb + 150); g.moveTo(W - 18, gb); g.lineTo(W + 40, gb + 150); g.stroke();
+  g.moveTo(18, gb); g.lineTo(-40, gb + 150); g.moveTo(W - 18, gb); g.lineTo(W + 40, gb + 150); g.stroke(); g.setLineDash([]);
+  if (EV.tier >= 3) for (const [px, i] of [[20, 0], [48, 1], [W - 48, 2], [W - 20, 3]]) photog(g, px, gb + 3, i, EV.flash);
   if (bare) return;   // kaleci gözü: ağ ve direkler arkada kalır
   // ağ: gol olunca vuruş noktasından dalgalanır
-  g.fillStyle = 'rgba(255,255,255,.04)'; g.fillRect(gx, gy, gw, gh);
+  const dp = 11, bx0 = gx + dp, bx1 = gx + gw - dp, by0 = gy + dp, by1 = gb - 13;   // arka ağın köşeleri: uzakta, dar ve yüksek
+  g.fillStyle = 'rgba(0,0,0,.26)'; g.fillRect(gx, gy, gw, gh);
+  g.fillStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx + gw, gy); g.lineTo(bx1, by0); g.lineTo(bx0, by0); g.fill();
   const off = (x, y) => { if (!net) return [x, y]; const d = Math.hypot(x - net.x, y - net.y), a = Math.exp(-d / 46) * Math.exp(-net.t * 2.4) * 12 * Math.cos(net.t * 15 - d / 9); return [x + (x - net.x) / (d + 1) * a * .3, y - a]; };
-  g.strokeStyle = 'rgba(255,255,255,.17)'; g.lineWidth = 1; g.beginPath();
-  for (let x = gx; x <= gx + gw + .1; x += 11) for (let y = gy, i = 0; y <= gb + .1; y += 11.5, i++) { const [px, py] = off(x, y); if (i) g.lineTo(px, py); else g.moveTo(px, py); }
-  for (let y = gy; y <= gb + .1; y += 11.5) for (let x = gx, i = 0; x <= gx + gw + .1; x += 11, i++) { const [px, py] = off(x, y); if (i) g.lineTo(px, py); else g.moveTo(px, py); }
+  g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1; g.beginPath();
+  for (let x = bx0; x <= bx1 + .1; x += 10) for (let y = by0, i = 0; y <= by1 + .1; y += 10.5, i++) { const [px, py] = off(x, y); if (i) g.lineTo(px, py); else g.moveTo(px, py); }
+  for (let y = by0; y <= by1 + .1; y += 10.5) for (let x = bx0, i = 0; x <= bx1 + .1; x += 10, i++) { const [px, py] = off(x, y); if (i) g.lineTo(px, py); else g.moveTo(px, py); }
   g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.14)'; g.beginPath();   // yan ve üst ağlar
+  for (let u = 0; u <= 1.001; u += .125) { g.moveTo(gx, gy + gh * u); g.lineTo(bx0, by0 + (by1 - by0) * u); g.moveTo(gx + gw, gy + gh * u); g.lineTo(bx1, by0 + (by1 - by0) * u); }
+  for (let u = 0; u <= 1.001; u += 1 / 3) { g.moveTo(gx + dp * u, gy + dp * u); g.lineTo(gx + dp * u, gb - 13 * u); g.moveTo(gx + gw - dp * u, gy + dp * u); g.lineTo(gx + gw - dp * u, gb - 13 * u); }
+  for (let x = gx; x <= gx + gw + .1; x += 20) { g.moveTo(x, gy); g.lineTo(bx0 + (x - gx) / gw * (bx1 - bx0), by0); }
+  g.stroke();
+  g.strokeStyle = 'rgba(210,210,210,.55)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(bx0, by1); g.lineTo(bx0, by0); g.lineTo(bx1, by0); g.lineTo(bx1, by1); g.lineTo(bx0, by1); g.stroke();
+  for (const px of [gx, gx + gw]) { g.beginPath(); g.ellipse(px + 2, gb + 2, 7, 2.2, 0, 0, 7); g.fillStyle = 'rgba(0,0,0,.3)'; g.fill(); }
   g.strokeStyle = '#f6f6f6'; g.lineWidth = 5; g.lineJoin = 'round'; g.lineCap = 'round';
   g.beginPath(); g.moveTo(gx, gb); g.lineTo(gx, gy); g.lineTo(gx + gw, gy); g.lineTo(gx + gw, gb); g.stroke();
+  g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(gx + 1.6, gb); g.lineTo(gx + 1.6, gy + 1.6); g.lineTo(gx + gw - 1.6, gy + 1.6); g.moveTo(gx + gw + 1.6, gy); g.lineTo(gx + gw + 1.6, gb); g.stroke();
+}
+// Kale arkası fotoğrafçı: diz çökmüş, renkli yelek, bize bakan uzun objektif; golde flaş patlar
+function photog(g, x, y, i, fl) {
+  const d = i % 2 ? 1 : -1, sk = ['#f3cfa6', '#c08a5c', '#e0ac7e', '#8d5a3b'][i];
+  g.save(); g.translate(x, y); g.scale(2, 2);
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, 0, 7, 1.6, 0, 0, 7); g.fill();
+  g.fillStyle = '#23262b'; rr(g, -5, -4.4, 10, 4.4, 1.6); g.fill();   // dizler
+  g.fillStyle = i < 2 ? '#ff7a2b' : '#c9ff3a'; g.beginPath(); g.moveTo(-4.6, -4); g.lineTo(4.6, -4); g.lineTo(4, -12); g.lineTo(-4, -12); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = .5; g.stroke();
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(-3, -8.6, 6, 1.8);   // yelekteki bant
+  g.fillStyle = sk; g.beginPath(); g.arc(0, -14.6, 2.6, 0, 7); g.fill();
+  g.fillStyle = '#1b1712'; g.beginPath(); g.arc(0, -15.2, 2.7, Math.PI, 0); g.fill(); g.fillRect(-3.2, -15.4, 6.4, .8);   // şapka
+  g.fillStyle = '#121316'; g.fillRect(d * 1.2 - 2.4, -15.8, 4.8, 3.6);   // makine gövdesi
+  const lx = d * 1.2, ly = -12; g.fillStyle = '#e9e6df'; g.beginPath(); g.arc(lx, ly, 2.5, 0, 7); g.fill(); g.fillStyle = '#0b0d10'; g.beginPath(); g.arc(lx, ly, 1.6, 0, 7); g.fill(); g.fillStyle = 'rgba(140,180,255,.7)'; g.fillRect(lx - .9, ly - 1, .8, .8);   // objektif camı
+  g.fillStyle = '#8a857c'; g.fillRect(lx - .35, ly + 2.4, .7, 7.6);   // monopod
+  if (fl > .3 && Math.sin(performance.now() / 70 + i * 2.3) > .7) { g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(lx, ly, 3.4, 0, 7); g.fill(); g.fillRect(lx - 7, ly - .4, 14, .8); g.fillRect(lx - .4, ly - 7, .8, 14); }
+  g.restore();
 }
 // Pano logosu: sponsorun logosu resim olarak çizilir (oran korunur); resim yoksa hiçbir şey çizilmez
 function logoI(g, x, y, h, col, k) { const im = k ? boardLogo(k) : null; if (!im) return 0; const w = h * im.naturalWidth / im.naturalHeight; g.drawImage(im, x, y - h / 2, w, h); return w; }
 function keeperD(g, x, base, col, lean, up = 0) {
   const mine = col === ME.c1, d = clamp(lean / 70, -1, 1);
-  fig(g, x, base, 1, { c1: mine ? '#ffd23f' : col, c2: '#15120f', gk: 1, pat: 'duz', skin: mine ? ME.skin : undefined, hair: mine ? ME.hair : undefined, mud: EV.wx === 'camur',
+  fig(g, x, base, 1, { ...wxLook(), c1: mine ? '#ffd23f' : col, c2: '#15120f', gk: 1, pat: 'duz', skin: mine ? ME.skin : undefined, hair: mine ? ME.hair : undefined, hs: mine ? ME.hs : 1, mud: EV.wx === 'camur',
     pose: Math.abs(lean) > 5 || up > 2 ? POSE.dive(d, 1, up) : POSE.ready(clk()) });
 }
 // Önden ya da arkadan oyuncu: ekranın altındakiler kameraya sırtı dönük durur
 function figure(g, x, y, col, s = 1, pose) {
   const k = kitOf(col), mine = k === ME;
-  fig(g, x, y, s, { c1: k.c1, c2: k.c2, back: y > 250, num: mine ? ME.num : '', skin: mine ? ME.skin : undefined, hair: mine ? ME.hair : undefined, long: mine && ME.long, boot: mine ? ME.boot : undefined, mud: EV.wx === 'camur' || EV.wx === 'yagmur', pose: pose || POSE.idle(clk() + x * .03, mine && ME.tired ? 1 : 0) });
+  fig(g, x, y, s, { ...wxLook(), c1: k.c1, c2: k.c2, back: y > 250, num: mine ? ME.num : '', skin: mine ? ME.skin : undefined, hair: mine ? ME.hair : undefined, hs: mine ? ME.hs : undefined, long: mine && ME.long, boot: mine ? ME.boot : undefined, mud: EV.wx === 'camur', pose: pose || POSE.idle(clk() + x * .03, mine && ME.tired ? 1 : 0) });
 }
 // Kale arkası tekrar: gol olunca aynı vuruş filenin içinden görünür
 function netCam(g, k, c, t) {
   backdrop(g, 0, 0, W, H * .62, { ...EV, flash: Math.max(EV.flash, .6) }, t);
-  const [ta, tb] = turf(EV); let gr = g.createLinearGradient(0, H * .45, 0, H); gr.addColorStop(0, tb); gr.addColorStop(1, ta); g.fillStyle = gr; g.fillRect(0, H * .45, W, H * .55);
-  g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(40, H); g.lineTo(110, H * .52); g.lineTo(250, H * .52); g.lineTo(320, H); g.moveTo(0, H * .52); g.lineTo(W, H * .52); g.stroke();
+  const [ta, tb] = turf(EV); let gr = g.createLinearGradient(0, H * .45, 0, H); gr.addColorStop(0, tb); gr.addColorStop(1, ta); g.fillStyle = gr; g.fillRect(0, H * .45, W, H * .55); grass(g, 0, H * .45, W, H * .55); patches(g, 0, H * .45, W, H * .55, EV, t); GY = H * .45;
+  lineSet(g, EV); g.lineWidth = 2; g.beginPath(); g.moveTo(40, H); g.lineTo(110, H * .52); g.lineTo(250, H * .52); g.lineTo(320, H); g.moveTo(0, H * .52); g.lineTo(W, H * .52); g.stroke(); g.setLineDash([]);
   const X = W / 2 - (c.tx - 180) * 1.45, Y = 70 + (c.ty - 92) / 92 * 290, u = clamp(k / .5, 0, 1), sx = W / 2 - (c.fx - 180) * .4;
-  fig(g, sx, H * .57, .5, { c1: ME.c1, c2: ME.c2, skin: ME.skin, hair: ME.hair, pose: k < .5 ? POSE.kick(.4 + u * .6) : POSE.cheer(t) });
+  fig(g, sx, H * .57, .5, { ...wxLook(), c1: ME.c1, c2: ME.c2, skin: ME.skin, hair: ME.hair, hs: ME.hs, boot: ME.boot, joy: k >= .5, pose: k < .5 ? POSE.kick(.4 + u * .6) : POSE.cheer(t) });
   const kxs = W / 2 - (c.kx - 180) * 1.3, dir = Math.sign(X - kxs) || 1;
-  fig(g, kxs + dir * u * 34, H * .93, 1.9, { c1: '#ffd23f', c2: '#15120f', gk: 1, back: true, pose: POSE.dive(dir, u * .9, u * 8) });
+  fig(g, kxs + dir * u * 34, H * .93, 1.9, { ...wxLook(), c1: '#ffd23f', c2: '#15120f', gk: 1, hs: 1, back: true, pose: POSE.dive(dir, u * .9, u * 8) });
   const bx = lerp(sx, X, u), by = lerp(H * .55, Y, u) - Math.sin(u * Math.PI) * 30, br = lerp(2.5, 21, u * u), hit = k > .5 ? k - .5 : -1;
   ballD(g, bx, by + (hit > 0 ? Math.min(60, hit * 120) : 0), br);
   // file: önde, vuruş noktasından dalgalanır
@@ -1041,7 +1076,7 @@ export class Mini {
     return new Promise(resolve => {
       this.res = null; this.started = false; this.hasP = false; this.endT = 0; this.kind = kind; this.p = []; this.sh = 0; this.slow = 1; this.slowT = 0; this.fl = 0; this.it = 0;
       EV = { ...ENV0, c1: o.co || ENV0.c1, ...(o.env || {}), flash: 0 }; this.cam = null;
-      ME = { c1: o.cu || '#ff6a2b', c2: o.cu2 || '#f2f2f2', skin: o.skin, hair: o.hair, num: o.num, long: o.long, boot: o.boot, tired: o.tired > 1 }; OP = { c1: o.co || '#5a6470', c2: o.co2 || '#1b1b1b' };
+      ME = { c1: o.cu || '#ff6a2b', c2: o.cu2 || '#f2f2f2', skin: o.skin, hair: o.hair, hs: o.hs, num: o.num, long: o.long, boot: o.boot, tired: o.tired > 1 }; OP = { c1: o.co || '#5a6470', c2: o.co2 || '#1b1b1b' };
       this.game = GAMES[kind](this, o); this.sx = this.sy = 0;
       if (this.pad) { const P = PADS[kind]; this.pad.hidden = !P; this.cv.parentElement.classList.toggle('haspad', !!P); if (P) this.pad.querySelector('.pbtn').textContent = P; }
       let last = performance.now();
@@ -1056,7 +1091,7 @@ export class Mini {
         this.p = this.p.filter(q => q.l > 0);
         g.save();
         if (this.sh > .3) { g.translate(rnd(-this.sh, this.sh), rnd(-this.sh, this.sh)); this.sh *= Math.exp(-9 * rdt); }
-        this.game.draw(g); weather(g, W, H, EV.wx, clk()); if (EV.flash > 0) EV.flash = Math.max(0, EV.flash - rdt * .45);
+        this.game.draw(g); weather(g, W, H, EV.wx, clk(), { tod: EV.tod, gy: GY, lens: true }); if (EV.flash > 0) EV.flash = Math.max(0, EV.flash - rdt * .45);
         for (const q of this.p) { g.globalAlpha = clamp(q.l * 2, 0, 1); g.fillStyle = q.c; g.fillRect(q.x - q.r, q.y - q.r, q.r * 2, q.r * 2); }
         g.globalAlpha = 1; g.restore();
         if (this.fl > .01) { g.fillStyle = `rgba(255,255,255,${this.fl})`; g.fillRect(0, 0, W, H); this.fl *= Math.exp(-7 * rdt); }
@@ -1114,7 +1149,7 @@ const FORM = [[.05, .5], [.2, .14], [.2, .38], [.2, .62], [.2, .86], [.42, .12],
 export const PSLOT = { KL: 0, DF: 2, OS: 6, KN: 8, FV: 9 };
 export class Pitch {
   constructor(cv, { cu = '#ff6a2b', co = '#5a6470', me = -1, flip = false, wx = '', env = null } = {}) {
-    this.tf = turf(env || { tier: 3, wx });
+    this.env = env || { tier: 3, wx }; this.tf = turf(this.env);
     this.cv = cv; this.g = cv.getContext('2d'); this.w = 360; this.h = 150;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = this.w * dpr; cv.height = this.h * dpr; this.g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1167,24 +1202,30 @@ export class Pitch {
   }
   draw() {
     const g = this.g, W = this.w, H = this.h, fl = this.flip, X = x => 8 + (fl ? 1 - x : x) * (W - 16), Y = y => 6 + y * (H - 12);   // deplasmanda saha aynalanır: skor tabelasıyla aynı yön
-    for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? this.tf[0] : this.tf[1]; g.fillRect(i * W / 8, 0, W / 8 + 1, H); }
-    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2;
+    for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? this.tf[0] : this.tf[1]; g.fillRect(i * W / 12, 0, W / 12 + 1, H); }
+    grass(g, 0, 0, W, H, .8); patches(g, 0, 0, W, H, this.env, this.t, true);
+    lineSet(g, this.env); g.lineWidth = 1.2;
     g.strokeRect(8, Y(0), W - 16, Y(1) - Y(0)); g.beginPath(); g.moveTo(X(.5), Y(0)); g.lineTo(X(.5), Y(1)); g.stroke();
     g.beginPath(); g.arc(X(.5), Y(.5), 17, 0, 6.3); g.stroke();
     g.strokeRect(8, Y(.24), 42, Y(.76) - Y(.24)); g.strokeRect(W - 50, Y(.24), 42, Y(.76) - Y(.24));
-    g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(4, Y(.42), 4, Y(.58) - Y(.42)); g.fillRect(W - 8, Y(.42), 4, Y(.58) - Y(.42));
+    g.strokeRect(8, Y(.38), 15, Y(.62) - Y(.38)); g.strokeRect(W - 23, Y(.38), 15, Y(.62) - Y(.38));
+    g.beginPath(); g.arc(37, Y(.5), 12, -1.03, 1.03); g.moveTo(W - 37 + 12 * Math.cos(Math.PI - 1.03), Y(.5) + 12 * Math.sin(Math.PI - 1.03)); g.arc(W - 37, Y(.5), 12, Math.PI - 1.03, Math.PI + 1.03);
+    for (const [cx, cy, a] of [[8, Y(0), 0], [W - 8, Y(0), Math.PI / 2], [W - 8, Y(1), Math.PI], [8, Y(1), Math.PI * 1.5]]) { g.moveTo(cx + 4 * Math.cos(a), cy + 4 * Math.sin(a)); g.arc(cx, cy, 4, a, a + Math.PI / 2); }
+    g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(255,255,255,.75)'; for (const [cx, cy] of [[X(.5), Y(.5)], [37, Y(.5)], [W - 37, Y(.5)]]) { g.beginPath(); g.arc(cx, cy, 1.4, 0, 6.3); g.fill(); }
+    for (const gx of [2, W - 8]) { g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(gx, Y(.43), 6, Y(.57) - Y(.43)); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.4; g.strokeRect(gx, Y(.43), 6, Y(.57) - Y(.43)); }
+    const vg = g.createRadialGradient(W / 2, H / 2, H * .4, W / 2, H / 2, W * .62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
     if (this.flash > 0) { g.fillStyle = this.fu ? `rgba(47,191,113,${Math.min(.5, this.flash * .5)})` : `rgba(255,77,77,${Math.min(.5, this.flash * .5)})`; g.fillRect(this.fu !== fl ? W / 2 : 0, 0, W / 2, H); }
     const dot = (p, c, hi) => {
       g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(X(p.x), Y(p.y) + 4, 4.5, 2, 0, 0, 6.3); g.fill();
       g.fillStyle = c; g.beginPath(); g.arc(X(p.x), Y(p.y), hi ? 5.2 : 4.3, 0, 6.3); g.fill();
       g.strokeStyle = hi ? '#ffd23f' : 'rgba(0,0,0,.55)'; g.lineWidth = hi ? 2 : 1; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(X(p.x) - 1.3, Y(p.y) - 1.4, 1.7, 0, 6.3); g.fill();
     };
     this.op.forEach(p => dot(p, this.co)); this.us.forEach((p, i) => dot(p, this.cu, i === this.me));
     if (this.ring > 0 && this.me >= 0) { const p = this.us[this.me], r = 8 + (2.2 - this.ring) % .7 * 16; g.strokeStyle = `rgba(255,210,63,${.9 - ((2.2 - this.ring) % .7) / .7 * .8})`; g.lineWidth = 2; g.beginPath(); g.arc(X(p.x), Y(p.y), r, 0, 6.3); g.stroke(); }
     this.trail.forEach(([x, y], i) => { g.fillStyle = `rgba(255,255,255,${i / 28})`; g.beginPath(); g.arc(X(x), Y(y), 2, 0, 6.3); g.fill(); });
-    g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 1; g.beginPath(); g.arc(X(this.b.x), Y(this.b.y), 3, 0, 6.3); g.fill(); g.stroke();
-    if (this.wx === 'yagmur' || this.wx === 'camur') { g.strokeStyle = 'rgba(200,225,255,.35)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 46; i++) { const x = (i * 53 + this.t * 190) % (W + 20) - 10, y = (i * 37 + this.t * 420) % H; g.moveTo(x, y); g.lineTo(x - 3, y + 9); } g.stroke(); if (this.wx === 'camur') { g.fillStyle = 'rgba(90,60,30,.22)'; g.fillRect(0, 0, W, H); } }
-    else if (this.wx === 'kar') { g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 40; i++) { const x = (i * 47 + Math.sin(this.t + i) * 8 + this.t * 14) % W, y = (i * 29 + this.t * 46) % H; g.fillRect(x, y, 1.6, 1.6); } }
-    else if (this.wx === 'sicak') { g.fillStyle = 'rgba(255,170,60,.08)'; g.fillRect(0, 0, W, H); }
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(X(this.b.x) + 1, Y(this.b.y) + 2.4, 3, 1.3, 0, 0, 6.3); g.fill(); ball(g, X(this.b.x), Y(this.b.y), 3.2, 0, (this.wx || this.env.wx) === 'kar');
+    weather(g, W, H, this.wx || this.env.wx, this.t, { tod: this.env.tod, gy: 0 });
   }
 }

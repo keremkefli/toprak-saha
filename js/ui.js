@@ -31,11 +31,15 @@ const euCls = f => (f && f.eu ? ' eu-' + f.eu : '');
 const cl = (id, inner, cls = '') => tt`<button class="cl ${cls}" data-a="club" data-v="${id}">${inner}</button>`;   // tıklanınca kulüp profili
 function toast(s, icon = 'check') { $toast.innerHTML = ic(icon, 18) + tt`<span>${esc(s)}</span>`; $toast.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $toast.classList.remove('on'), 2800); }
 
-function dialog({ art = '', k = '', t = '', body = '', opts, auto, cls = '', grid = false, timer = 0, tdef = 0 }) {
+function dialog({ art = '', k = '', t = '', body = '', opts, auto, cls = '', grid = false, timer = 0, tdef = 0, page = '' }) {
   if (AUTO) { const en = opts.map((o, i) => o.dis ? -1 : i).filter(i => i >= 0); return Promise.resolve(auto != null ? auto : en[Math.floor(Math.random() * en.length)]); }
   return new Promise(res => {
     dres = res; sfx.pop();
-    $modal.innerHTML = tt`<div class="sheet ${cls}">${art}<div class="sh-in">${k ? tag(k) : ''}${t ? tt`<h3>${esc(t)}</h3>` : ''}<div class="mbody">${body}</div>${timer ? `<div class="tmr" style="--t:${timer}s"><i></i></div>` : ''}
+    const ya = page || /\blocker\b/.test(cls) ? null : yArt(art);
+    $modal.className = page ? 'y-page' : ya ? 'y-evm' : '';
+    if (page) { $modal.innerHTML = yPage(page, opts); yCount($modal); }
+    else if (ya) $modal.innerHTML = yEvCard(ya, k, t, body, opts, grid, timer);
+    else $modal.innerHTML = tt`<div class="sheet ${cls}">${art}<div class="sh-in">${k ? tag(k) : ''}${t ? tt`<h3>${esc(t)}</h3>` : ''}<div class="mbody">${body}</div>${timer ? `<div class="tmr" style="--t:${timer}s"><i></i></div>` : ''}
       <div class="opts ${grid ? 'grid' : ''}">${opts.map((o, i) => tt`<button class="opt ${o.c || ''}" data-a="dlg" data-v="${i}" ${o.dis ? 'disabled' : ''}>${o.i ? ic(o.i, 20) : ''}<span><b>${esc(o.t)}</b>${o.s ? tt`<small>${esc(o.s)}</small>` : ''}</span></button>`).join('')}</div></div></div>`;
     $modal.hidden = false; $modal.scrollTop = 0;
     if (timer) setTimeout(() => { if (dres === res) { $modal.hidden = true; dres = null; res(tdef); } }, timer * 1000);   // süre dolunca varsayılan seçenek
@@ -257,18 +261,24 @@ const langBtns = (short) => LANGS.map(([k, n, s]) => tt`<button class="${lang ==
 function theme() { try { return localStorage.getItem(TKEY) || 'kulup'; } catch (e) { return 'kulup'; } }
 function applyTheme() {
   let c = (THEMES.find(x => x[0] === theme()) || THEMES[0])[2];
-  if (!c) { c = '#ff6a2b'; if (G.S) { const cl = G.club(G.S.clubId); c = lum(cl.c1) > .06 ? cl.c1 : lum(cl.c2) > .06 ? cl.c2 : c; } }   // çok koyu kulüp rengi koyu zeminde kaybolur
-  const r = document.documentElement.style; r.setProperty('--or', c); r.setProperty('--on', lum(c) > .4 ? '#14110e' : '#fff');
+  // kulübün parlak rengi (--hc): tepe ışığı ve oyuncu kartı; siyah ya da beyaz/gri formada turuncuya düşer
+  let hc = '#ff6a2b'; if (G.S) { const cl = G.club(G.S.clubId); hc = lum(cl.c1) > .06 && !grey(cl.c1) ? cl.c1 : lum(cl.c2) > .06 && !grey(cl.c2) ? cl.c2 : hc; }
+  if (!c) c = hc;   // çok koyu ya da renksiz kulüp rengi koyu zeminde kaybolur, beyaz düğme sönük durur
+  const r = document.documentElement.style; r.setProperty('--or', c); r.setProperty('--hc', hc); r.setProperty('--on', lum(c) > .4 ? '#14110e' : '#fff');
 }
+const grey = h => { const n = parseInt((h || '#000000').slice(1), 16), v = [n >> 16, (n >> 8) & 255, n & 255]; return Math.max(...v) - Math.min(...v) < 40; };   // beyaz, gri, siyah
 
 // ---------- başlık ve oyuncu yaratma ----------
 const SQUAD = [[{ skin: 2, hair: 6, hc: 1, beard: 2 }, '#12265e', '#ffd21a', 4], [{ skin: 3, hair: 5, hc: 0, beard: 1 }, '#d81e2c', '#ffd21a', 10], [{ skin: 1, hair: 2, hc: 0, band: 1 }, '#0f8a4b', '#161616', 9], [{ skin: 0, hair: 1, hc: 2 }, '#f47b20', '#12265e', 7], [{ skin: 1, hair: 3, hc: 1, beard: 1 }, '#f2f2f2', '#161616', 1]];
 function vTitle() {
   const m = G.meta();
-  return tt`<div class="title">
-    <div class="t-lines"></div>
-    <div class="t-squad">${SQUAD.map(([l, a, b, n], i) => tt`<div class="tsq s${i}">${avatar(l, a, b, { num: n })}</div>`).join('')}</div>
-    <h1>TOPRAK<br><span>SAHA</span></h1>
+  const crew = [3, 1, 2, 0, 4].map(i => { const [l, a, b, n] = SQUAD[i]; return `<div>${avatar(l, a, b, { num: n, mood: i === 2 ? 'joy' : '' })}</div>`; }).join('');
+  const sk = `<svg class="y-sk" viewBox="0 0 390 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="ycone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0" stop-opacity=".55"/><stop offset="1" stop-color="#fffbe0" stop-opacity="0"/></linearGradient><radialGradient id="yglw"><stop offset="0" stop-color="#fff8d0"/><stop offset="1" stop-color="#fff8d0" stop-opacity="0"/></radialGradient></defs>
+    <polygon class="y-fl" points="40,40 70,40 210,330 -60,330" fill="url(#ycone)"/><polygon class="y-fl" points="320,40 350,40 450,330 180,330" fill="url(#ycone)"/><rect x="52" y="40" width="4" height="150" fill="#1d2633"/><rect x="334" y="40" width="4" height="150" fill="#1d2633"/><rect x="36" y="30" width="36" height="16" rx="2" fill="#2b3545"/><rect x="318" y="30" width="36" height="16" rx="2" fill="#2b3545"/><circle cx="54" cy="38" r="26" fill="url(#yglw)" class="y-fl"/><circle cx="336" cy="38" r="26" fill="url(#yglw)" class="y-fl"/>
+    <path d="M0 190 Q195 120 390 190 V260 H0z" fill="#121a26"/><path d="M0 205 Q195 145 390 205" stroke="#1f2a3a" stroke-width="10" fill="none"/>${Array.from({ length: 70 }, (_, i) => `<circle cx="${(i * 37) % 390}" cy="${(190 - Math.sin(((i * 37) % 390) / 390 * Math.PI) * 50 + (i % 3) * 7).toFixed(1)}" r="2.2" fill="${['#c8102e', '#ff6a2b', '#ffd23f', '#3a4556'][i % 4]}" opacity=".7"/>`).join('')}
+    <path d="M0 250 H390 V330 H0z" fill="#16582f"/><path d="M0 250 H390" stroke="#e9f2e9" stroke-opacity=".5" stroke-width="2"/></svg>`;
+  return tt`<div class="title y-title">
+    <div class="y-ttl">${sk}<div class="y-crew">${crew}</div><h1>TOPRAK<br><span>SAHA</span></h1></div>
     <p class="tag">2. Amatör'den dünya sahnesine.</p>
     ${slotRow()}
     <div class="tbtns">
@@ -331,14 +341,8 @@ function sideNext(cf) {
 const sideArgs = (cf, r) => [cf && cf.key === 'cup' ? r : null, cf && cf.eu ? r : null, cf && cf.key === 'xc' ? r : null];
 
 // ---------- merkez ----------
-function head() {
-  const s = G.S, c = G.club(s.clubId), L = LMAP[G.leagueOf(s.clubId)];
-  const bz = G.isBiz() ? bizLbl(s.mgr.role) : null;
-  return tt`<header class="top">${bz ? `<span class="bizc">${ic(bz[2], 24)}</span>` : crest(s.clubId, 40)}
-    <div class="tc"><b>${esc(bz ? bz[1] : c.n)}</b><small>${bz ? esc(s.prov) : L.name} · Hafta ${s.week}/${G.WEEKS}${s.loan ? tt(' · kiralık') : ''}</small></div>
-    <span class="pill">${ic('coin', 16)}${G.fmtS(s.mgr && !bz ? s.mgr.bud : s.money)}</span>
-    ${GL.APP ? `<button class="icb shopb" data-a="store" aria-label="${tt('Kulüp mağazası')}">${ic('cart', 20)}</button>` : ''}<button class="icb" data-a="snd" aria-label="Ses">${ic(sfx.on ? 'vol' : 'mute', 20)}</button><i class="wkp" style="width:${Math.round(s.week / G.WEEKS * 100)}%"></i></header>`;
-}
+function head() { return yHead(); }   // yeni görünüm: yHead (aşağıda, y- bloğu)
+
 function roleText() {
   const s = G.S, r = G.role();
   if (r === 'sakat') return tt`Sakat · ${s.inj} hafta`;
@@ -349,18 +353,8 @@ const formChips = () => { const r = G.S.lastR; return r.length ? r.map(x => tt`<
 
 // Oyuncu kartının altındaki dört gösterge (ana sayfa)
 const sbar = (v, l, cls) => `<div class="hb ${cls}${v < 35 ? ' low' : ''}"><span>${l}<b>${Math.round(v)}</b></span><u><i style="width:${Math.round(v)}%"></i></u></div>`;
-function hero(big, extra = '') {
-  const s = G.S, c = G.club(s.clubId), nm = s.name.split(' ');
-  return tt`<section class="hero ${big ? 'big' : ''}" style="--c1:${c.c1};--c2:${c.c2}">
-    <div class="hero-l">
-      <div class="ovr"><b>${G.OVR()}</b><span>${s.pos}</span><span class="no">${s.num}</span></div>
-      <h2>${esc(nm.slice(0, -1).join(' ') || nm[0])}<br><span>${esc(nm.length > 1 ? nm[nm.length - 1] : '')}</span></h2>
-      <small>${s.age} yaş · ${G.fmtS(G.value())}${s.fl.kaptan ? tt(' · kaptan') : ''}${s.lakap && !s.lakap.neg ? ` · "${esc(G.lakapN())}"` : ''}${G.youngRule() ? tt(' · yaşı küçük statüsü') : ''}${s.adapt > 0 ? tt` · uyum ${s.adapt} hf` : ''}</small>
-      <div class="form">${formChips()}</div>
-    </div>
-    <div class="hero-r">${avatar(s.look, c.c1, c.c2, lookX({ num: s.num }))}<span class="hero-cr">${crest(s.clubId, 34)}</span></div>${extra}
-  </section>`;
-}
+function hero(big, extra = '') { return yHero(!!big) + extra; }   // yeni görünüm: yHero
+
 const gauge = (v, icon, l, cls = '') => tt`<div class="gg ${cls}">${ring(v, icon)}<b>${Math.round(v)}</b><small>${l}</small></div>`;
 
 // Takımın ligdeki sırası: lig maçında sıra ve puan, kupada lig adı ve sıra
@@ -470,7 +464,7 @@ const adTile = () => (adOffers().some(x => x[0] === 'idman') ? `<button class="a
 // Sponsor alanları: satılmamışsa (mağaza sürümünde) "reklam verin" yeri tutulur
 function sponPost(i) {
   const L = GL.socialSponsors(), p = L.length ? L[i % L.length] : { n: 'Toprak Saha', h: 'toprak', t: tt('Markan bu akışta, binlerce futbolseverin önünde. Sponsorluk için bize yaz.'), c: '#d8b23a' };
-  return `<article class="fd k-spon"><span class="spav" style="--c:${esc(p.c || '#d8b23a')}">${ic('star', 20)}</span><div><div class="fd-h"><b>${esc(p.n)}</b><small>@${esc(p.h || '')}</small><em class="spt">${tt('Sponsorlu')}</em></div><p>${esc(p.t)}</p></div></article>`;
+  return Y`<article class="post ad"><div class="pth"><span class="pa" style="background:${esc(p.c || '#d8b23a')};color:#111">${ik('star', 18)}</span><div><b>${esc(p.n)} <span class="sptag">${tt('Sponsorlu')}</span></b><small>@${esc(p.h || '')}</small></div>${ik('dots', 18)}</div><p>${esc(p.t)}</p><div class="pf"><span>${ik('heart', 15)} ${num(900 + i * 137)}</span><span>${ik('msg', 15)} ${num(40 + i * 11)}</span></div></article>`;
 }
 // Kulüp mağazası ekranı: tek seferlik ürünler, her kartta çizim, ne verdiği, fiyat
 function vStore() {
@@ -481,10 +475,10 @@ function vStore() {
   const mini = (t, p, bg) => `<div class="pmini" style="background:${bg}"><span>${p}</span><b>${t}</b></div>`;
   const [vp, sp, ep, kp] = ['vip', 'senaryo', 'efsane', 'kutlama'].map(prod);
   return `<div class="store">
-    <div class="shoph"><button class="icb back" data-a="storex" aria-label="${tt('Geri')}">${ic('right', 22)}</button><h1>${tt('Kulüp')}<br><span>${tt('Mağazası')}</span></h1><p>${tt('Bir kez al, hep senin. Abonelik yok.')}</p><span class="awn">${ic('cart', 120)}</span></div>
+    <div class="shoph"><button class="icb back" data-a="storex" aria-label="${tt('Geri')}">${ic('right', 22)}</button><h1>${tt('Kulüp')}<br><span>${tt('Mağazası')}</span></h1><p>${tt('Bir kez al, hep senin. Abonelik yok.')}</p><svg class="awn y-awn" viewBox="0 0 170 120" aria-hidden="true"><g transform="rotate(-8 85 60)">${[0, 1, 2, 3, 4].map(i => `<path d="M${10 + i * 30} 20h30v26a15 15 0 0 1-30 0z" fill="${i % 2 ? '#fff' : '#c8102e'}"/>`).join('')}<rect x="10" y="10" width="150" height="12" rx="3" fill="#7a0a1c"/><rect x="18" y="60" width="134" height="60" rx="6" fill="#1a1d22"/><rect x="30" y="70" width="44" height="40" rx="4" fill="#ffd23f" opacity=".85"/><rect x="84" y="70" width="56" height="18" rx="3" fill="#2fbf71" opacity=".85"/><rect x="84" y="92" width="56" height="18" rx="3" fill="#58a6ff" opacity=".85"/></g></svg></div>
     <div class="stack">
       <div class="prd vipc"><span class="best tagk ye">${ic('star', 12)} ${tt('En çok alınan')}</span>
-        <div class="pv"><span class="crownb">${ic('crown', 96)}</span><div class="pvt"><span class="tagk vp">${ic('noad', 12)} ${tt('Reklamsız')}</span><b>${vp.n()}</b></div></div>
+        <div class="pv"><svg class="y-crown" viewBox="0 0 360 150" aria-hidden="true"><defs><linearGradient id="ygold1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".4" stop-color="#ffd23f"/><stop offset="1" stop-color="#d48a10"/></linearGradient></defs><g transform="translate(232 30) scale(.82)"><path d="M0 90 L12 24 L42 52 L60 8 L78 52 L108 24 L120 90z" fill="url(#ygold1)" stroke="#7a4a00" stroke-width="3"/><rect x="0" y="92" width="120" height="16" rx="4" fill="url(#ygold1)" stroke="#7a4a00" stroke-width="3"/><circle cx="60" cy="8" r="7" fill="#a77bff"/><circle cx="12" cy="24" r="6" fill="#ff4d4d"/><circle cx="108" cy="24" r="6" fill="#2fbf71"/></g></svg><div class="pvt"><span class="tagk vp">${ic('noad', 12)} ${tt('Reklamsız')}</span><b>${vp.n()}</b></div></div>
         <div class="prb"><ul>${li('noad', tt('Oyunda hiç reklam görmezsin'))}${li('play', tt('Ödüllü reklamların ödülünü izlemeden alırsın'))}${li('gift', tt('Günlük ödül her gün 2 katı'))}${li('crown', tt('Destekçi olarak oyunun gelişmesine katkı'))}</ul>${buy('vip')}</div></div>
       <div class="prd"><div class="pv row">${mini(tt('Kurtarıcı'), me({ age: 24, mood: 'ang' }), 'linear-gradient(140deg,#4a0a12,#b3122e)')}${mini(tt('Dönüş'), me({ age: 27, mood: 'tir' }), 'linear-gradient(140deg,#0b2a44,#1b6fae)')}${mini(tt('Son dans'), me({ age: 35, mood: 'joy' }), 'linear-gradient(140deg,#2a2208,#a07a10)')}</div>
         <div class="prb"><div class="pt1"><b>${sp.n()}</b><span class="chip">${tt('3 senaryo')}</span></div><ul>${li('shield', tt('Kurtarıcı: en zayıf takımı küme düşmekten kurtar'))}${li('med', tt('Dönüş: ağır sakatlıktan sonra eski hâline dön'))}${li('star', tt('Son dans: 35 yaşında, son sezonunda zirveye oyna'))}</ul>${buy('senaryo')}</div></div>
@@ -505,24 +499,22 @@ function storeCard() {
 }
 const paperSpon = () => { if (!GL.APP) return ''; const t = GL.paperSponsor(); return `<div class="pp-sp"><small>${tt('Sponsor')}</small><b>${esc(t || tt('Bu şeride reklam verin'))}</b></div>`; };
 
-function vHome() {
+function vHome() {   // yeni görünüm: örnekteki ana ekran sırası (kart, göstergeler, afiş, günlük ödül, hafta, gündem)
   const s = G.S, fxt = G.fixture(), cf = G.sideFixture(), left = G.slots() - s.used, co = G.coach(), fit = G.tacFit(), rv = G.rivalInfo(), gp = G.goalProg();
   const nx = sideNext(cf);
-  const dots = Array.from({ length: G.slots() }, (_, i) => `<i class="${i < s.used ? 'u' : ''}"></i>`).join('');
-  const acts = actions().map(a => tt`<button class="act" data-a="act" data-v="${a.id}" ${a.dis || left <= 0 ? 'disabled' : ''}><span class="aic">${ic(a.i, 24)}</span><b>${a.n}</b><span class="efx">${a.e.map(([i, t, g]) => tt`<i class="${g ? 'pos' : 'neg'}">${ic(i, 12)}${t}</i>`).join('')}</span></button>`).join('') + adTile();
-  const news = s.news.slice(0, 4).map(n => tt`<li><span class="nic">${ic(n.ic || 'news', 18)}</span><div>${esc(n.s)}<small>${n.w}</small></div></li>`).join('');
   const play = ((fxt || cf) && G.canPlay() && !s.fl.skip) || (!!s.aka && !!fxt && s.inj <= 0 && !s.fl.skip);
-  return tt`${hero(false)}<section class="gauges hg">${gauge(s.en, 'bolt', tt('Enerji'), s.en < 35 ? 'low' : 'en')}${gauge(s.mo, 'smile', tt('Moral'), s.mo < 35 ? 'low' : 'mo')}${gauge(s.rel.hoca, 'whistle', tt('Hoca'), s.rel.hoca < 35 ? 'low' : 'ho')}${gauge(s.rel.taraf, 'heart', tt('Taraftar'), s.rel.taraf < 35 ? 'low' : 'ta')}</section>
-    ${dailyCard()}${adRow()}${inboxCard()}<section class="wkact"><div class="sh"><h4>Bu hafta</h4><div class="dots">${dots}</div></div><div class="acts">${acts}</div></section>
+  const o = adOffers().filter(x => x[0] !== 'idman');
+  return `<div class="y-stack y-in">${yHero(false)}${yGauges()}
+    ${cf && !(s.fl.cupR && s.fl.cupR.wk === G.absWeek()) ? yPoster(cf, true) : ''}
+    ${s.aka && G.role() === 'aka' ? akaCard() : fxt ? yPoster(fxt) : cf ? '' : Y`<section class="pn"><div class="ph"><span class="pi" style="--k:var(--mu)">${ik('cal', 17)}</span><b>Maçsız hafta</b><span class="lk">${s.inj > 0 || s.ban > 0 ? roleText() : tt('Bir eylem hakkın fazla.')}</span></div></section>`}
+    ${yDaily()}${o.map(([k, , t, d]) => yAdB(k, t, d)).join('')}${inboxCard()}${yWeek()}
     ${s.quest ? tt`<div class="quest ${s.quest.p >= s.quest.n ? 'ok' : ''}">${ic(s.quest.p >= s.quest.n ? 'check' : 'target', 18)}<span>Haftanın görevi: ${s.quest.t}</span><b>${Math.min(s.quest.p, s.quest.n)}/${s.quest.n}</b></div>` : ''}
-    ${cf && !(s.fl.cupR && s.fl.cupR.wk === G.absWeek()) ? fixCard(cf, true) : ''}
-    ${s.aka && G.role() === 'aka' ? akaCard() : fxt ? fixCard(fxt) : cf ? '' : tt`<section class="vsc off">${ic('cal', 26)}<div><b>Maçsız hafta</b><small>${s.inj > 0 || s.ban > 0 ? roleText() : tt('Bir eylem hakkın fazla.')}</small></div></section>`}${parentCard()}
-    ${nx.map(([c, n, k]) => tt`<div class="cupn${k === 'cup' || k === 'xc' ? '' : ' eu-' + k}">${k === 'cup' || k === 'xc' ? ic('trophy', 16) : euLogo(k, 18)}<span>${esc(c.name)} · ${n.round} · ${n.week}. hafta · ${esc(G.club(n.opp).n)}</span></div>`).join('')}
+    ${parentCard()}${nx.map(([c, n, k]) => tt`<div class="cupn${k === 'cup' || k === 'xc' ? '' : ' eu-' + k}">${k === 'cup' || k === 'xc' ? ic('trophy', 16) : euLogo(k, 18)}<span>${esc(c.name)} · ${n.round} · ${n.week}. hafta · ${esc(G.club(n.opp).n)}</span></div>`).join('')}
     ${cl(s.clubId, tt`${ic('whistle', 18)}<span><b>${esc(co.n)}</b> · ${TACT[co.st].n}</span><em class="${fit >= 60 ? 'hi' : fit < 40 ? 'lo' : ''}">uyum %${fit}</em>`, 'coachs')}
     ${rv ? tt`<div class="coachs rvs">${ic('users', 18)}<span>Mevki rakibin <b>${esc(rv.n)}</b>${rv.inj ? tt` · sakat, ${rv.inj} hf` : ''}</span><em class="${rv.ahead ? 'hi' : 'lo'}">sen ${rv.me} · o ${rv.ovr}</em></div>` : ''}${healthWarn() + prefBar()}${scenCard()}
     ${gp ? tt`<section class="card sgc">${tag(tt('Sezon hedefleri'))}<div class="kv">${ic('target', 16)}<span>${gp.t}</span><b>${gp.cur}/${gp.n}</b></div>${bar(gp.cur / gp.n * 100, gp.cur >= gp.n ? 'mo' : 'hot')}<div class="kv">${ic('chart', 16)}<span>Takım: en az ${gp.team}. sıra</span><b class="${gp.pos > gp.team ? 'neg' : ''}">${gp.pos}.</b></div></section>` : ''}
-    <section><div class="sh"><h4>Gündem</h4>${paperBtn()}</div><ul class="news">${news}</ul></section>
-    <div class="dock"><button class="cta" data-a="go">${play ? tt('Maç günü') : tt('Haftayı bitir')}${left > 0 ? `<em class="hak">${tt`${left} hak kaldı`}</em>` : ''} ${ic('right', 22)}</button></div>`;
+    ${yTick()}</div>
+    ${Y`<div class="dock"><button class="cta" data-a="go">${play ? tt('Maç günü') : tt('Haftayı bitir')}${left > 0 ? `<small>${tt`${left} hak kaldı`}</small>` : ''}${ik('right', 22)}</button></div>`}`;
 }
 
 function transferCenter() {
@@ -664,6 +656,7 @@ function vCareer() {
     <section class="card">${tag(tt('Kulüp efsaneleri'), 'ye')}<div class="kv">${crest(s.clubId, 22)}<span>${esc(G.club(s.clubId).n)} · tüm zamanların golcüleri</span></div>${legHTML(s.clubId)}</section>
     ${hist ? tt`<section class="card">${tag(tt('Geçmiş'))}<table class="tb hist"><tr><th>Sezon</th><th>Kulüp</th><th>M</th><th>G</th><th>A</th><th>Ort.</th></tr>${hist}</table></section>` : tt('<p class="mut sm pad">İlk sezonun bitince burada görünür.</p>')}
     ${rivCard()}`;
+  if (!s.mgr) return `${hero(true)}${seg}<div class="y-stack y-in">${yKit()}${yBoots()}${yAttrs(keys, ord, W)}${ySeason(t, cur, car)}${yShelf()}${repCard()}${ytCard()}${natCard()}${perkCard()}</div>`;
   return tt`${hero(true)}${seg}
     <section class="card">${tag(tt('Özellikler'))}<div class="rad">${radar(keys.map(k => ({ l: ATTR[k].slice(0, 3).toLocaleUpperCase(LC), v: s.at[k] / Math.max(50, Math.max(...keys.map(x => s.at[x])) + 8) * 99 })))}<div class="ats">${attrs}</div></div>
       <p class="mut sm">${ic('star', 14)} Potansiyel: ${G.potText()} · ${ORIGINS[s.origin].n} · ${TRAITS[s.trait].n}</p></section>
@@ -673,6 +666,52 @@ function vCareer() {
     ${perkCard()}`;
 }
 
+// ---- örnek kariyer ekranı: forma, krampon, özellik radarı, sezon, kupa rafı ----
+const yhx = x => { let h = 0; for (const ch of String(x)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+function yShirt(c1, c2, num) {
+  const pat = ['duz', 'cubuk', 'yatay', 'yarim', 'capraz'][yhx([c1, c2].sort().join('')) % 5];
+  const P = { cubuk: `<rect x="62" y="0" width="16" height="200"/><rect x="92" y="0" width="16" height="200"/><rect x="122" y="0" width="16" height="200"/>`, yatay: `<rect x="0" y="120" width="200" height="16"/><rect x="0" y="150" width="200" height="16"/>`, yarim: `<rect x="100" y="0" width="100" height="200"/>`, capraz: `<path d="M40 40 200 160v30L20 60z"/>`, duz: '' }[pat];
+  const sh = 'M70 22 40 34 12 72l24 18 14-14v104h100V76l14 14 24-18-28-38-30-12q-30 18-60 0z';
+  return `<svg viewBox="0 0 200 200" aria-hidden="true"><defs><clipPath id="ysh"><path d="${sh}"/></clipPath><linearGradient id="yshg" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".25"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs>
+    <path d="${sh}" fill="${c1}"/><g clip-path="url(#ysh)" fill="${c2}" opacity=".9">${P}</g><path d="${sh}" fill="url(#yshg)"/><path d="M70 22q30 22 60 0" fill="none" stroke="${c2}" stroke-width="7"/>
+    <text x="100" y="150" text-anchor="middle" font-family="'Big Shoulders Display','Arial Narrow',sans-serif" font-weight="900" font-size="58" fill="${c2}" stroke="${c1}" stroke-width="2" paint-order="stroke">${num}</text>
+    <g transform="translate(116 52) scale(.5)">${crest(G.S.clubId, 40).replace(/<svg[^>]*>/, '').replace('</svg>', '')}</g></svg>`;
+}
+const YBOOT = [['Toprak', '#15120f', '#ff6a2b'], ['Poyraz', '#3d7bff', '#9fe8ff'], ['Zirve', '#ffd23f', '#151515'], ['Akın', '#ff4d4d', '#fff'], ['Kıvılcım', '#ff6a2b', '#fff']];
+const yBootSvg = (c, c2 = '#fff') => `<svg width="64" height="40" viewBox="0 0 64 40" aria-hidden="true"><path d="M4 30V20c0-6 5-12 13-12h9l4 7 20 4c6 1 10 5 10 11z" fill="${c}"/><path d="M26 8l4 7 20 4" fill="none" stroke="${c2}" stroke-width="3"/><path d="M14 14l8 2M13 19l9 2" stroke="${c2}" stroke-width="2" stroke-linecap="round"/><path d="M4 30h56v3H4z" fill="#111"/><g fill="#111"><rect x="10" y="33" width="4" height="4"/><rect x="22" y="33" width="4" height="4"/><rect x="40" y="33" width="4" height="4"/><rect x="52" y="33" width="4" height="4"/></g></svg>`;
+const ySl = (n, c, i) => `<span class="y-sl" style="background:linear-gradient(135deg,#0b0e14,${c});color:#fff">${ik(i, 19)}</span>`;
+function yKit() {
+  const s = G.S, c = G.club(s.clubId), b = G.bootInfo(), st = GL.stadiumSponsor();
+  const rows = [...s.spon.map(x => `<div class="y-spb">${ySl(x.n, '#0b84ff', 'tag')}<div><b>${esc(x.n)}</b><small>${tt`Kişisel sponsor · haftada ${G.fmt(x.wk)}`}</small></div></div>`),
+    b ? `<div class="y-spb">${ySl(b.n, G.bootColor(), 'shirt')}<div><b>${esc(b.n)}</b><small>${tt`Krampon sponsoru · haftada ${G.fmt(b.wk)}`}</small></div></div>` : '',
+    st ? `<div class="y-spb">${ySl(st, '#ff8a00', 'stad')}<div><b>${esc(st)}</b><small>${tt('Stadyum sponsoru')}</small></div></div>` : ''].join('');
+  return Y`<section class="pn"><div class="ph"><span class="pi">${ik('shirt', 17)}</span><b>Forman</b><span class="lk">${esc(c.n)}</span></div>
+    <div class="kit" style="--c1:${c.c1}"><div class="kv">${yShirt(c.c1, c.c2, s.num)}</div><div class="kd"><b>${tt`${s.num} numara`}</b>${rows || Y`<div class="spb">${ySl('', '#3a3f47', 'tag')}<div><b>${tt('Sponsor yok')}</b><small>${tt('Takipçin arttıkça teklif gelir')}</small></div></div>`}</div></div></section>`;
+}
+function yBoots() {
+  const s = G.S, cur = s.boot ? s.boot.n : 'Toprak', A = [YBOOT.find(x => x[0] === cur) || [cur, G.bootColor(), '#fff'], ...YBOOT.filter(x => x[0] !== cur)].slice(0, 3);
+  return Y`<section class="pn"><div class="ph"><span class="pi" style="--k:var(--bl)">${ik('boot', 17)}</span><b>Krampon</b><span class="lk">${s.boot ? tt('sponsorlu') : tt('kendi kramponun')}</span></div>
+    <div class="boots">${A.map(([n, c, c2], i) => `<div class="${yc('boot', i === 0 && 'on')}">${i ? `<span class="y-lkm">${ik('lock', 13)}</span>` : ''}${yBootSvg(i === 0 ? (s.boot ? G.bootColor() : c) : c, c2)}${esc(n)}</div>`).join('')}</div>
+    ${s.boot ? '' : Y`<div class="chip" style="justify-self:center">${ik('lock', 12)} ${tt('Markalı kramponlar sponsor teklifiyle açılır')}</div>`}</section>`;
+}
+function yAttrs(keys, ord, W) {
+  const s = G.S, mx = Math.max(50, Math.max(...keys.map(x => s.at[x])) + 8);
+  const R = keys.map(k => ({ l: ATTR[k].slice(0, 3).toLocaleUpperCase(LC), v: s.at[k] / mx * 99 }));
+  const L = ord.slice(0, 6).map(k => { const v = Math.round(s.at[k]); return `<div style="--k:${v > 75 ? 'var(--gr)' : v > 60 ? 'var(--ye)' : 'var(--or)'}"><span>${esc(ATTR[k])}</span><b>${v}</b><i><u style="width:${Math.min(100, v)}%"></u></i></div>`; }).join('');
+  return Y`<section class="pn"><div class="ph"><span class="pi">${ik('target', 17)}</span><b>Özellikler</b><span class="lk">${tt('Potansiyel')} ${esc(G.potText())}</span></div>
+    <div class="radw">${radar(R, 170)}<div class="atl">${L}</div></div>
+    <div class="mrow">${yChip(ORIGINS[s.origin].n, '', 'home')}${yChip(TRAITS[s.trait].n, 'y', 'star')}</div></section>`;
+}
+function ySeason(t, cur, car) {
+  const s = G.S;
+  return Y`<section class="pn"><div class="ph"><span class="pi" style="--k:var(--gr)">${ik('chart', 17)}</span><b>Bu sezon</b><span class="lk">${tt`Kariyer: ${t.apps} maç · ${t.g} gol · ${car}`}</span></div>
+    <div class="sts"><div><b>${s.st.apps}</b>${tt('Maç')}</div><div><b>${s.st.g}</b>${tt('Gol')}</div><div><b>${s.st.a}</b>${tt('Asist')}</div><div><b>${cur}</b>${tt('Ort.')}</div></div></section>`;
+}
+function yShelf() {
+  const s = G.S, T = s.tro.slice(-5).reverse().map(x => { const i = x.indexOf(' · '), y = x.slice(0, i), n = x.slice(i + 3).replace(/ \(\d+ gol\)$/, ''); const k = /Gol Kral/.test(n) ? 'gol' : /Yılın|Ayın/.test(n) ? 'odul' : /Kıta|Avrupa|Dünya|Süper Kupa/.test(n) ? 'avrupa' : /Kupa/.test(n) ? 'kupa' : 'lig'; return `<div class="y-tro">${trophySvg(k, 40)}<small>${esc(tt`${n}`)} ${esc(y)}</small></div>`; });
+  const E = [['lig', tt('Lig şampiyonluğu')], ['kupa', tt('Kupa')], ['gol', tt('Gol krallığı')], ['odul', tt('Yılın oyuncusu')], ['avrupa', tt('Kıta kupası')]].slice(0, Math.max(0, 5 - T.length)).map(([k, n]) => `<div class="y-tro y-e">${trophySvg(k, 40)}<small>${n}</small></div>`);
+  return Y`<section class="pn"><div class="ph"><span class="pi" style="--k:var(--ye)">${ik('trophy', 17)}</span><b>Kupa dolabı</b><span class="lk">${tt`${s.tro.length} kupa`}</span></div><div class="shelf">${T.join('') + E.join('')}</div></section>`;
+}
 // İtibar kartı: davranış puanı, tribün lakabı, tribünün öfkesi ve basınla ilişki
 function repCard() {
   const s = G.S; if (!s.clubId) return '';
@@ -757,6 +796,7 @@ function vLeague() {
   const hasEu = !!G.euroSpots(lid);
   const rows = tb.map((r, i) => tt`<tr class="${r.id === s.clubId ? 'me' : ''} ${i < z.up ? 'up' : i < z.up + z.po ? 'po' : i >= n - z.down ? 'down' : i >= n - z.down - z.out ? 'out' : ''}" data-a="club" data-v="${r.id}"><td><span class="zn z-${G.euroZone(lid, i)}">${i + 1}</span></td><td class="tn">${crest(r.id, 20)}${esc(G.club(r.id).n)}${r.pen ? tt`<em class="pen">−${r.pen}</em>` : ''}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td><b>${r.pts}</b></td></tr>`).join('');
   const last = (s.lg[lid].last || []).map(([h, a, hg, ag]) => tt`<div class="res ${h === s.clubId || a === s.clubId ? 'me' : ''}"><span>${esc(G.club(h).n)}</span><b>${hg} - ${ag}</b><span>${esc(G.club(a).n)}</span></div>`).join('');
+  if (!s.mgr) return `${seg}${sel}<div class="y-stack y-in">${yTable(lid, tb, z, n)}${yScorers(lid)}${lid === my ? yFixtures(lid) : ''}</div>`;
   return tt`${seg}${sel}
     <section class="card np"><table class="tb lg"><tr><th>#</th><th>Takım</th>${lgHead()}</tr>${rows}</table>
     <p class="mut sm leg"><i class="up"></i>${lid === 'tr1' || LMAP[lid].c !== 'TR' ? 'Şampiyon' : tt('Yükselme')}${z.po ? '<i class="po"></i>Play-off' : ''}${z.out ? '<i class="out"></i>Play-out' : ''}${z.down ? tt('<i class="down"></i>Düşme') : ''} · ${s.lg[lid].rd}/${G.rounds(lid)} hafta · eşitlikte ikili averaj</p>
@@ -764,6 +804,34 @@ function vLeague() {
     ${last ? tt`<section class="card">${tag(tt('Son hafta'))}${last}</section>` : ''}`;
 }
 
+// ---- örnek lig ekranı: armalı satırlar ve form noktaları, gol krallığı podyumu, fikstür ----
+function yTable(lid, tb, z, n) {
+  const s = G.S, res = s.lg[lid].res || [], F = {};
+  for (const [h, a, x, y] of res) { (F[h] || (F[h] = [])).push(x > y ? 'w' : x < y ? 'l' : 'd'); (F[a] || (F[a] = [])).push(y > x ? 'w' : y < x ? 'l' : 'd'); }
+  const zc = i => (i < z.up ? 'cl' : i < z.up + z.po ? 'eu' : i >= n - z.down - z.out ? 'dn' : '');
+  const rows = tb.map((r, i) => `<button class="${yc('tr', zc(i), r.id === s.clubId && 'me0')}" data-a="club" data-v="${r.id}"><b>${i + 1}</b>${crest(r.id, 26)}<span class="y-nm">${esc(G.club(r.id).n)}${r.pen ? ` <em class="pen">−${r.pen}</em>` : ''}<div class="y-fx5">${(F[r.id] || []).slice(-5).map(x => `<i class="y-${x}"></i>`).join('')}</div></span><span>${r.p}</span><span>${r.gd > 0 ? '+' : r.gd < 0 ? '−' : ''}${Math.abs(r.gd)}</span><span class="y-pt">${r.pts}</span></button>`).join('');
+  const up = lid === 'tr1' || LMAP[lid].c !== 'TR' ? tt('Şampiyon') : tt('Yükselme');
+  return Y`<section class="pn" style="--c1:${G.club(s.clubId).c1}"><div class="ph"><span class="pi" style="--k:var(--ye)">${ik('trophy', 17)}</span><b>${esc(LMAP[lid].name)}</b><span class="lk">${tt`Hafta ${s.lg[lid].rd}/${G.rounds(lid)}`}</span></div>
+    <div class="tbl"><div class="tr hd"><span>#</span><span></span><span>${tt('Takım')}</span><span>O</span><span>Av</span><span style="text-align:right">P</span></div>${rows}</div>
+    <div class="leg"><span style="color:var(--gr)">■ ${up}</span>${z.po ? `<span style="color:var(--bl)">■ Play-off</span>` : ''}${z.down || z.out ? `<span style="color:var(--rd)">■ ${tt('Düşme')}</span>` : ''}<span>${tt('Takıma dokun: profil')}</span></div></section>`;
+}
+function yScorers(lid) {
+  const s = G.S, L = G.scorers(lid).filter(x => x.g > 0).slice(0, 3); if (!L.length) return '';
+  const c0 = G.club(s.clubId), one = x => {
+    const c = G.club(x.team), h = yhx(x.n), av = x.me ? avatar(s.look, c0.c1, c0.c2, lookX()) : avatar({ skin: h % 4, hair: (h >> 3) % HAIRS, hc: (h >> 6) % 4, beard: G.KW ? 0 : (h >> 9) % 3 }, c.c1, c.c2);
+    return { c, av, x };
+  };
+  const P = L.map(one), ord = P.length === 3 ? [1, 0, 2] : P.map((_, i) => i);
+  return Y`<section class="pn"><div class="ph"><span class="pi">${ik('ball', 17)}</span><b>${G.KW ? tt('Gol kraliçeliği') : tt('Gol krallığı')}</b><span class="lk">${tt('ilk üç')}</span></div>
+    <div class="scorers">${ord.map(i => { const { c, av, x } = P[i]; return `<button class="${yc('scorer', i === 0 && 'one')}" data-a="club" data-v="${x.team}" ${x.me ? `style="border-color:color-mix(in srgb,${c.c1} 70%,transparent)"` : ''}><em>${i + 1}</em><span class="y-sa" style="background:${c.c1}">${av}</span><b>${x.g}</b><small>${x.me ? tt('Sen') : esc(x.n)}<br>${esc(c.n)}</small></button>`; }).join('')}</div></section>`;
+}
+function yFixtures(lid) {
+  const s = G.S, lg = s.lg[lid], R = G.rounds(lid), out = [];
+  for (let r = lg.rd; r < R && out.length < 3; r++) { const p = G.roundPairs(lg.t, r).find(x => x.includes(s.clubId)); if (p) out.push({ r, home: p[0] === s.clubId, opp: p[0] === s.clubId ? p[1] : p[0] }); }
+  if (!out.length) return '';
+  return Y`<section class="pn"><div class="ph"><span class="pi" style="--k:var(--bl)">${ik('cal', 17)}</span><b>Fikstür</b></div>
+    ${out.map((f, i) => `<button class="y-spb" data-a="club" data-v="${f.opp}" ${i === 0 ? 'style="border-color:var(--or)"' : ''}>${crest(f.opp, 32)}<div style="flex:1;text-align:left"><b>${esc(G.club(f.opp).n)}</b><small>${tt`${f.r + 1}. hafta`} · ${f.home ? tt('İç saha') : tt('Deplasman')} · ${tt`güç ${Math.round(s.rt[f.opp])}`}</small></div>${i === 0 ? `<span class="y-tag">${tt('Sıradaki')}</span>` : `<span class="y-chip">H${f.r + 1}</span>`}</button>`).join('')}</section>`;
+}
 function matesCard() {
   const s = G.S, c = G.club(s.clubId), left = G.slots() - s.used;
   return tt`<section class="card hv-cev">${tag(tt('Takım arkadaşların'))}<div class="kv">${ic('users', 16)}<span>Takım kimyası</span><b>%${Math.round(G.chem() * 100)}</b></div>${lockerBar()}
@@ -825,7 +893,7 @@ function vLife() {
     <button class="link hv-ayar" data-a="menu">${tt('Ana menü')}</button></div>`;
   }
   return tt`<div class="hvw" data-hv="${V.hv}"><div class="seg">${[['cev', tt('Çevre')], ['para', tt('Para')], ['gor', tt('Görünüm')], ['ayar', tt('Ayarlar')]].map(([k, l]) => tt`<button class="${V.hv === k ? 'on' : ''}" data-a="hv" data-v="${k}">${l}</button>`).join('')}</div>
-    ${storeCard()}<section class="card hv-cev">${tag(tt('Çevren'))}<div class="rels">${rel}</div></section>
+    ${storeCard()}${s.inj > 0 ? yInj() : ''}${yRel()}${yOwn()}
     ${s.kid ? tt`<section class="card hv-cev">${tag(tt('Çocuğun'), 'ye')}<div class="ppl"><div class="avw sm">${avatar({ skin: s.look.skin, hair: 1, hc: s.look.hc }, c.c1, c.c2)}</div><div><b>${esc(s.kid.n)}</b><small>${G.kidAge()} yaşında · futbol yeteneği</small>${bar(s.kid.tal / 20 * 100, 'hot')}</div></div><p class="note">Ailenle geçirdiğin vakit ve ona ayırdığın zaman yeteneğini büyütür. Emekli olduğunda kariyere onunla, aynı dünyada devam edebilirsin.</p></section>` : ''}
     ${matesCard()}${netCard()}
     <div class="bsum hv-para"><div><small>${tt('Haftalık gelir')}</small><b class="pos">${G.fmtS(inc.wage - inc.cut + inc.job + inc.spon + inc.biz)}</b></div><div><small>${tt('Gider')}</small><b class="neg">${G.fmtS(inc.cost)}</b></div><div><small>Net</small><b class="${inc.net < 0 ? 'neg' : 'net'}">${G.fmtS(inc.net)}</b></div></div>
@@ -857,32 +925,61 @@ function vLife() {
     <button class="link hv-ayar" data-a="menu">Ana menü</button></div>`;
 }
 
+// ---- örnek hayat ekranı: sakatlık kartı, çevre halkaları, varlıklar ----
+function yInj() {
+  const s = G.S, c = G.club(s.clubId), w = G.absWeek(), n = Math.min(s.inj, 6), fz = adOffers().some(x => x[0] === 'fizyo');
+  const wk = Array.from({ length: n + 1 }, (_, i) => i === n ? `<i class="y-s">${tt('Dönüş')}</i>` : `<i>H${s.week + i}</i>`).join('');
+  return Y`<section class="inj hv-cev" style="--c1:${c.c1}"><div class="ih"><div class="ip">${avatar(s.look, c.c1, c.c2, lookX({ hurt: true, mood: 'tir' }))}</div><div style="display:grid;gap:5px;justify-items:start"><span class="tag r">${ik('alert', 12)} ${tt('Sakatlık')}</span><b>${tt`${s.inj} hafta yoksun`}</b><small style="color:#ffc2c2;font-size:12px">${tt`Sağlık %${Math.round(G.health())} · rehabilitasyon ve fizyo süreyi kısaltır`}</small></div></div>
+    <div class="weeks">${wk}</div>${fz ? yAdB('fizyo', tt('Fizyoterapist seansı'), tt('Sakatlık 1 hafta kısalır')) : ''}</section>`;
+}
+function yRel() {
+  const s = G.S, R = s.rel, c = G.club(s.clubId);
+  const L = [['anne', tt('Ailen'), R.aile, 'var(--gr)'], ['ark', tt('Arkadaşlar'), R.ark, 'var(--vp)'], ...(R.par != null ? [['par', s.fl.evli ? tt('Eşin') : tt('Sevgilin'), R.par, 'var(--rd)']] : []), ['hoca', tt('Hocan'), R.hoca, 'var(--or)'], ['takim', tt('Takım'), R.takim, 'var(--bl)'], ['taraftar', tt('Taraftar'), R.taraf, 'var(--ye)'], ['basin', tt('Basın'), R.basin ?? 50, 'var(--mu)']];
+  return Y`<section class="pn hv-cev"><div class="ph"><span class="pi" style="--k:var(--rd)">${ik('heart', 17)}</span><b>Çevren</b></div>
+    <div class="rel">${L.map(([p, n, v, k]) => `<div style="--k:${v < 25 ? 'var(--rd)' : k}"><span class="y-rw">${yRing(v, 66, 4)}<span class="y-ra">${persona(p, c, G.KW)}</span></span><b>${Math.round(v)}</b>${esc(n)}</div>`).join('')}</div></section>`;
+}
+function yOwn() {
+  const s = G.S, L = SHOP.filter(i => G.has(i.id)), val = L.reduce((a, i) => a + (i.p || 0), 0);
+  const t = L.slice(0, 5).map(i => `<div>${ik(SIC[i.id] || 'cart', 26)}<b>${esc(i.loc ? (YEREL[s.prov] || [tt('Lokanta')])[0] : i.n)}</b>${i.p ? G.fmtS(i.p) : tt('sezonluk')}</div>`).join('');
+  return Y`<section class="pn hv-cev"><div class="ph"><span class="pi" style="--k:var(--bl)">${ik('home', 17)}</span><b>Varlıkların</b><span class="lk">${val ? G.fmtS(val) : tt`Kasa ${G.fmtS(s.money)}`}</span></div>
+    <div class="own">${t}<button data-a="hv" data-v="para" style="border-style:dashed">${ik('plus', 26)}<b>${tt('Al')}</b>${tt('Yaşam ve yatırım')}</button></div></section>`;
+}
 function feedAv(p) {
   const s = G.S, c = G.club(s.clubId);
   if (p.a === 'me') return tt`<div class="avw sm">${avatar(s.look, c.c1, c.c2)}</div>`;
   if (p.a.startsWith('c:')) return crest(G.club(p.a.slice(2)) ? p.a.slice(2) : s.clubId, 40);
   return tt`<div class="avw sm">${persona(p.a, c, G.KW)}</div>`;
 }
-// Akıştaki tek gönderi: eleştirmen yorumlarına cevap düğmesi var
+// Akıştaki tek gönderi (örnek .post): eleştirmen yorumlarına cevap düğmesi var; kendi gönderinde görsel
 function fdHTML(p, hd) {
-  if (p.k === 'manset') return tt`<article class="fd manset"><small>${ic('news', 14)}${esc(p.n)} · ${p.w}. hafta</small><b>${esc(p.t)}</b></article>`;
+  const s = G.S, c = G.club(s.clubId);
+  if (p.k === 'manset') return Y`<article class="post man" data-id="${p.id || ''}"><div class="pth"><span class="pa">${ik('news', 18)}</span><div><b>${esc(p.n)}</b><small>${tt`${p.w}. hafta · manşet`}</small></div></div><h4>${esc(p.t)}</h4></article>`;
   const tag2 = p.k === 'ben' ? hd : p.k === 'fan' || p.k === 'hater' ? '@' + esc(p.n) : p.k === 'haber' ? tt('haber') : p.k === 'trend' ? tt('gündem') : '';
-  const rep = p.k === 'hater' ? (p.r ? `<em class="hrd">${ic('check', 12)}${tt('yanıtlandı')}</em>` : `<button class="mini-b hr" data-a="hrep" data-v="${p.id}">${tt('Yanıtla')}</button>`) : '';
-  return tt`<article class="fd k-${p.k}" data-id="${p.id || ''}">${feedAv(p)}<div><div class="fd-h"><b>${esc(p.n)}</b><small>${tag2} · ${p.w}. hf</small>${p.k === 'hater' ? `<em class="htg">${tt('eleştirmen')}</em>` : ''}</div><p>${esc(p.t)}</p><div class="fd-f">${ic('heart', 14)}<span>${num(p.l)}</span>${ic('swap', 14)}<span>${num(p.l / 9)}</span>${rep}</div></div></article>`;
+  const rep = p.k === 'hater' ? (p.r ? `<em class="hrd">${ic('check', 12)}${tt('yanıtlandı')}</em>` : `<button class="y-cta2 y-hr" data-a="hrep" data-v="${p.id}">${tt('Yanıtla')}</button>`) : '';
+  const av = p.a === 'me' ? avatar(s.look, c.c1, c.c2) : p.a.startsWith('c:') ? crest(G.club(p.a.slice(2)) ? p.a.slice(2) : s.clubId, 30) : persona(p.a, c, G.KW);
+  const ver = p.a === 'me' || p.a.startsWith('c:') || p.k === 'haber';
+  const pim = p.k === 'ben' ? `<div class="y-pim" style="background:radial-gradient(circle at 50% 120%,${c.c1},transparent 70%),linear-gradient(160deg,${c.c1}55,#0b0e14)"><div class="y-pimc">${avatar(s.look, c.c1, c.c2, lookX({ mood: 'joy' }))}</div></div>` : '';
+  return Y`<article class="post k-${p.k}" data-id="${p.id || ''}"><div class="pth"><span class="pa" style="background:${p.a === 'me' ? c.c1 : 'var(--p3)'}">${av}</span><div><b>${esc(p.n)}${ver ? ik('verified', 13) : ''}${p.k === 'hater' ? Y` <span class="sptag" style="background:rgba(255,77,77,.15);color:#ff9c9c">${tt('eleştirmen')}</span>` : ''}</b><small>${tag2} · ${tt`${p.w}. hf`}</small></div>${ik('dots', 18)}</div>${pim}
+    <p>${esc(p.t)}</p><div class="pf"><span class="${p.k === 'ben' ? 'lv' : ''}">${ik('heart', 15)} ${num(p.l)}</span><span>${ik('msg', 15)} ${num(p.l / 9)}</span><span>${ik('share', 15)}</span>${rep}</div></article>`;
 }
 const sosHd = () => '@' + G.S.name.toLocaleLowerCase(LC).replace(/[^a-zçğıöşü0-9]+/g, '');
 function vSocial() {
   const s = G.S, left = G.slots() - s.used, hd = sosHd();
   s.feedNew = 0;
-  const dots = Array.from({ length: G.slots() }, (_, i) => `<i class="${i < s.used ? 'u' : ''}"></i>`).join('');
   const feed = s.feed.map((p, i) => (GL.APP && i % 6 === 2 ? sponPost(i / 6 | 0) : '') + fdHTML(p, hd)).join('');
   const hate = Math.round(s.hate || 0), c = G.club(s.clubId), f = G.fixture(), tag0 = x => '#' + x.replace(/\s+/g, '');
   const trends = [tag0(c.n), tag0(s.name.split(' ')[0]) + s.num, ...(f && !f.nat && G.club(f.opp) ? [tag0(G.club(f.opp).n) + tt('Maçı')] : [])];
-  return tt`<section class="card soc">${me()}<div><b>${esc(s.name)}</b><small>${hd}</small></div><div class="soc-f"><b>${s.fol >= 1e6 ? dec(s.fol / 1e6, 1) + tt(' Mn', 'para') : num(s.fol)}</b><small>takipçi</small></div>
-      <div class="hate"><span>${ic('alert', 14)}${tt('Eleştiri')}</span><u><i style="width:${hate}%"></i></u><b>${hate < 25 ? tt('sakin') : hate < 55 ? tt('hareketli') : tt('alevli')}</b></div></section>
-    <div class="trends">${trends.map(t => `<span>${esc(t)}</span>`).join('')}</div>
-    ${s.mgr ? '' : `<button class="sbtn" data-a="share" ${left <= 0 ? 'disabled' : ''}>${ic('phone', 20)}<span>${tt('Paylaşım yap')}</span><span class="dots">${dots}</span></button>`}
-    <section><div class="sh"><h4>Akış</h4><em class="live">${tt('CANLI')}</em></div><div class="feedl" id="feedl">${feed || tt('<p class="mut sm pad">Akış boş. İlk maçından sonra dolmaya başlar.</p>')}</div></section>`;
+  const wk = s.lastFg && G.absWeek() - s.lastFg.wk <= 1 ? s.lastFg.n * (s.lastFg.x ? 2 : 1) : 0;
+  const story = (cls, inner, n, a = '') => `<${a ? 'button' : 'div'} class="${yc('story', ...cls)}" ${a}><span class="y-sr"><div>${inner}</div></span>${esc(n)}</${a ? 'button' : 'div'}>`;
+  const m0 = s.mates[0], sp = GL.socialSponsors()[0];
+  const stories = [s.mgr ? '' : story(['mine'], ik('plus', 22), tt`Paylaş ${left > 0 ? left : ''}`.trim(), `data-a="share" ${left <= 0 ? 'disabled' : ''}`),
+    story([], persona('hoca', c, G.KW), tt('Hocan')), sp ? `<div class="y-story y-spo"><span class="y-sr"><div style="background:${esc(sp.c || '#fff')}">${ik('star', 24)}</div></span><span class="y-stg">${tt('Sponsorlu')}</span>${esc(sp.n)}</div>` : '',
+    m0 ? story([], avatar(m0.lk, c.c1, c.c2), m0.n.split(' ')[0]) : '', story([], persona('taraftar', c, G.KW), tt('Tribün')), story(['seen'], persona('basin', c, G.KW), tt('Muhabir'))].join('');
+  return Y`<div class="stack in"><div class="prof"><span class="pa" style="background:${c.c1}">${avatar(s.look, c.c1, c.c2, lookX())}</span><div><b>${esc(s.name)}</b><small style="color:var(--mu);font-size:12px;display:flex;gap:4px;align-items:center">${hd} ${ik('verified', 13)}</small></div><div class="fol"><b>${s.fol >= 1e6 ? dec(s.fol / 1e6, 1) + tt(' Mn', 'para') : s.fol >= 1e4 ? dec(s.fol / 1e3, 1) + ' B' : num(s.fol)}</b><small>${wk ? tt`takipçi · bu hafta +${num(wk)}` : tt('takipçi')}</small></div></div>
+    <div class="stories">${stories}</div>
+    <div class="mrow">${trends.map(t => yChip(t, 'b')).join('')}${yChip(tt('Eleştiri') + ': ' + (hate < 25 ? tt('sakin') : hate < 55 ? tt('hareketli') : tt('alevli')), hate < 25 ? 'g' : hate < 55 ? 'y' : 'r', 'alert')}</div>
+    <div class="ph"><span class="pi" style="--k:var(--rd)">${ik('phone', 16)}</span><b>Akış</b><span class="tag r">${tt('CANLI')}</span></div>
+    <div class="feedl" id="feedl">${feed || tt('<p class="mut sm pad">Akış boş. İlk maçından sonra dolmaya başlar.</p>')}</div></div>`;
 }
 // Sosyal açıkken akış canlı akar: birkaç saniyede bir yeni gönderi üstten kayarak gelir
 let LIVE = null;
@@ -911,7 +1008,174 @@ function vHub() {
   const tabs = bz ? [['ev', pu ? tt('Stüdyo') : ag ? tt('Ofis') : tt('Okul'), pu ? 'mic' : ag ? 'pen' : 'book'], ['kar', pu ? tt('Program') : ag ? tt('Oyuncular') : tt('Öğrenciler'), pu ? 'chart' : 'users'], ['lig', tt('Lig'), 'trophy'], ['sos', tt('Sosyal'), 'phone'], ['hay', tt('Hayat'), 'heart']] : mg ? [['ev', tt('Kenar'), 'whistle'], ['kar', tt('Kulüp'), 'shield'], ['lig', tt('Lig'), 'trophy'], ['sos', tt('Sosyal'), 'phone'], ['hay', tt('Hayat'), 'heart']] : [['ev', tt('Saha'), 'ball'], ['kar', tt('Kariyer'), 'user'], ['lig', tt('Lig'), 'trophy'], ['sos', tt('Sosyal'), 'phone'], ['hay', tt('Hayat'), 'heart']];
   const nw = V.tab === 'sos' ? 0 : G.S.feedNew || 0;
   const body = { ev: bz ? vBizHome : mg ? vMgrHome : vHome, kar: bz ? vBizList : mg ? (G.S.mgr.role === 'coach' ? vCoachClub : vMgrClub) : vCareer, lig: vLeague, sos: () => rumCard() + vSocial(), hay: vLife }[V.tab]();
-  return head() + tt`<main>${body}</main><nav class="tabs">${navCard()}${tabs.map(([k, n, i]) => tt`<button class="${V.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${ic(i, 22)}<span>${n}</span>${k === 'sos' && nw ? tt`<em>${nw > 9 ? '9+' : nw}</em>` : ''}</button>`).join('')}</nav>`;
+  return head() + tt`<main>${body}</main>` + Y`<nav class="bn">${tabs.map(([k, n, i]) => Y`<button class="${V.tab === k ? 'y-on' : ''}" data-a="tab" data-v="${k}"><span class="bi">${ik(i, 20)}</span>${n}${k === 'sos' && nw ? `<em>${nw > 9 ? '9+' : nw}</em>` : ''}</button>`).join('')}</nav>`;
+}
+
+// =====================================================================
+// Yeni görünüm (tasarim/arayuz.* örneklerinin birebir yapısı). Sınıflar "y-" önekli: css/tema.css.
+// Y`...` şablonu: yazılı class="..." adlarına y- ekler (ic, av, crest hariç), sonra tt ile çevirir.
+// Değişkenle gelen sınıf adları önekli yazılmalı (yc()).
+// =====================================================================
+const YKEEP = new Set(['ic', 'av', 'crest']), YC = new WeakMap();
+const ypre = s => s.replace(/class="([^"]*)/g, (m, c) => 'class="' + c.replace(/(^|\s)([A-Za-z_][\w-]*)/g, (x, sp, n) => sp + (YKEEP.has(n) || n.startsWith('y-') || n.startsWith('hv-') ? n : 'y-' + n)));
+function Y(s, ...v) { let p = YC.get(s); if (!p) { p = s.map(ypre); p.raw = p; YC.set(s, p); } return tt(p, ...v); }
+const yc = (...a) => a.filter(Boolean).map(n => 'y-' + n).join(' ');
+const XP = {
+  undo: 'M3 7v6h6M3.5 13A9 9 0 1 0 6 6.3L3 9', share: 'M4 12v8h16v-8M12 3v13M7 8l5-5 5 5', ticket: 'M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v10',
+  boot: 'M3 17v-4c0-3 2-6 6-6h3l2 4 6 1.5c1.5.4 2 1.5 2 3V17zM3 20h19', spark: 'M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z',
+  dots: 'M5 12h.01M12 12h.01M19 12h.01', pin: 'M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  verified: 'M12 2l2.4 2.1 3.1-.4.9 3 2.7 1.6-1.2 2.9 1.2 2.9-2.7 1.6-.9 3-3.1-.4L12 22l-2.4-2.1-3.1.4-.9-3-2.7-1.6 1.2-2.9-1.2-2.9 2.7-1.6.9-3 3.1.4zM8.5 12l2.5 2.5 4.5-5',
+  stad: 'M2 20h20M4 20V10l8-4 8 4v10M8 20v-5h8v5M2 10h20', msg: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+};
+const ik = (n, s = 20, cls = '') => (XP[n] ? `<svg class="ic ${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${XP[n]}"/></svg>` : ic(n, s, cls));
+function yRing(v, sz = 54, sw = 5) {
+  const r = sz / 2 - sw, C = 2 * Math.PI * r, f = G.clamp(v, 0, 100);
+  return `<svg class="y-ring" width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" class="y-rb0" style="stroke-width:${sw}"/><circle cx="${sz / 2}" cy="${sz / 2}" r="${r}" class="y-rf" style="stroke-width:${sw};--c:${C.toFixed(1)};--o:${(C * (1 - f / 100)).toFixed(1)}" transform="rotate(-90 ${sz / 2} ${sz / 2})"/></svg>`;
+}
+const yGauge = (v, i, k, l) => `<div class="y-gg" style="--k:${v < 35 ? 'var(--rd)' : k}"><div class="y-ggr">${yRing(v)}<span>${ik(i, 20)}</span></div><b>${Math.round(v)}</b><small>${l}</small></div>`;
+const yChip = (t, cls = '', i = '') => `<span class="${yc('chip', cls)}">${i ? ik(i, 11) : ''}${t}</span>`;
+// üst çubuk: arma, kulüp + hafta çizgisi, para, mağaza (mağaza sürümü) ya da ses
+function yHead() {
+  const s = G.S, c = G.club(s.clubId), L = LMAP[G.leagueOf(s.clubId)], bz = G.isBiz() ? bizLbl(s.mgr.role) : null;
+  return Y`<header class="tb">${bz ? `<span class="y-rb">${ik(bz[2], 22)}</span>` : crest(s.clubId, 40)}<div class="tc"><b>${esc(bz ? bz[1] : c.n)}</b><small>${bz ? esc(s.prov) : L.name} · ${tt`Hafta ${s.week}/${G.WEEKS}`}${s.loan ? tt(' · kiralık') : ''}</small><div class="wk"><i style="width:${Math.round(s.week / G.WEEKS * 100)}%"></i></div></div>
+    <span class="coin">${ik('coin', 16)}<span class="y-cv">${G.fmtS(s.mgr && !bz ? s.mgr.bud : s.money)}</span></span>${GL.APP ? Y`<button class="rb shop" data-a="store" aria-label="${tt('Kulüp mağazası')}">${ik('cart', 19)}</button>` : ''}<button class="rb" data-a="snd" aria-label="Ses">${ik(sfx.on ? 'vol' : 'mute', 18)}</button></header>`;
+}
+// oyuncu kartı: kulüp rengi şeritler, büyük güç, iki satır ad, form notları, taşan portre
+function yHero(small) {
+  const s = G.S, c = G.club(s.clubId), nm = s.name.split(' '), dk = lum(c.c1) < .06 || grey(c.c1);
+  const first = nm.length > 1 ? nm.slice(0, -1).join(' ') : '', last = nm[nm.length - 1];
+  return Y`<section class="hero ${dk ? 'y-dk' : ''} ${small ? 'y-sm' : ''}" style="--c1:${c.c1};--c2:${c.c2}"><div class="hl"><div class="ovr"><b>${G.OVR()}</b><span><i>${s.pos}</i><i>${s.num}</i></span></div><h2>${first ? `<span>${esc(first)}</span>` : ''}${esc(last)}</h2>
+    ${small ? '' : Y`<small class="hi0">${s.age} yaş · ${G.fmtS(G.value())} değer${s.fl.kaptan ? tt(' · kaptan') : ''}${s.lakap && !s.lakap.neg ? ` · "${esc(G.lakapN())}"` : ''}</small><div class="form">${G.S.lastR.map(x => `<i class="${x >= 7.5 ? 'y-hi' : x < 6 ? 'y-lo' : ''}">${dec(x, 1)}</i>`).join('')}</div>`}</div>
+    <span class="hcr">${crest(s.clubId, small ? 30 : 34)}</span><div class="hp">${avatar(s.look, c.c1, c.c2, lookX({ num: s.num }))}</div></section>`;
+}
+function yGauges() {
+  const s = G.S;
+  return `<div class="y-gg4">${yGauge(s.en, 'bolt', 'var(--gr)', tt('Enerji'))}${yGauge(s.mo, 'smile', 'var(--bl)', tt('Moral'))}${yGauge(s.rel.hoca, 'whistle', 'var(--or)', tt('Hoca'))}${yGauge(s.rel.taraf, 'heart', 'var(--ye)', tt('Taraftar'))}</div>`;
+}
+// maç afişi: çim şeritleri, projektör, büyük armalar, VS, stadyum sponsoru
+function yPoster(f, cupF) {
+  const s = G.S, r = s.mgr ? '11' : G.role(), o = G.club(f.opp), u = G.club(s.clubId);
+  const lbl = f.eu ? `${f.name} · ${f.round}` : cupF ? `${f.name} · ${f.round}` : LMAP[f.lid].name;
+  const side = (id, cc) => cl(id, `${crest(id, 62)}<b class="y-tn">${esc(cc.n)}</b>${rk(id, f)}`, 'y-tm');
+  const st = f.home && GL.stadiumSponsor();
+  return Y`<section class="mp ${cupF ? 'y-cup' : ''}${f.eu ? ' y-eu' : ''}"><div class="meta"><span class="tag y">${f.eu ? euLogo(f.eu, 14) : ik(cupF ? 'trophy' : 'cal', 12)}${esc(lbl)}</span><span class="chip y-dk">${ik(f.final ? 'trophy' : f.home ? 'home' : 'right', 12)} ${f.final ? tt('Tarafsız saha') : f.home ? tt('İç saha') : tt('Deplasman')}</span></div>
+    <div class="vs">${side(s.clubId, u)}<span class="x">VS</span>${side(f.opp, o)}</div>
+    <div class="mrow"><span class="${yc('chip', 'role', r)}">${ik('user', 11)} ${s.mgr ? TACT[G.coach().st].n : roleText()}</span>${G.isDerby(s.clubId, f.opp) ? yChip(tt('Derbi'), 'r', 'bolt') : ''}${f.agg ? yChip(tt`İlk maç ${f.agg[0]}-${f.agg[1]}`, '', 'swap') : f.leg === 1 ? yChip(tt('Çift maçlı tur'), '', 'swap') : ''}</div>
+    ${st ? Y`<div class="stad"><span class="sl">${ik('stad', 16)}</span><div style="flex:1"><b>${esc(st)}</b><small>${tt('Stadyum adı sponsoru')}</small></div></div>` : ''}</section>`;
+}
+// günlük ödül: yedi kutu, al düğmesi, iki katı (reklam)
+function yDaily() {
+  const D = G.daily(); if (!D || !D.ok) return '';
+  const icn = r => r.para ? 'coin' : r.mo ? 'heart' : r.en ? 'bolt' : r.fol ? 'phone' : 'star';
+  const lbl = r => r.para ? G.fmt(r.para) : r.mo ? tt`Moral +${r.mo}` : r.en ? tt`Enerji +${r.en}` : r.fol ? tt`+${r.fol} takipçi` : tt('+1 yetenek puanı');
+  return Y`<section class="pn"><div class="ph"><span class="pi" style="--k:var(--ye)">${ik('gift', 17)}</span><b>Günlük ödül</b><span class="lk">${D.n > 1 ? tt`${D.n}. gün serisi` : tt('Her gün gel')}</span></div>
+    <div class="days">${D.all.map((r, j) => `<div class="${yc('day', j < D.i && 'ok', j === D.i && 'now', j === 6 && j !== D.i && 'big')}">${ik(j < D.i ? 'check' : j === 6 ? 'crown' : 'gift', 18)}${j + 1}</div>`).join('')}</div>
+    <button class="btn y" data-a="daily">${ik(icn(D.rew), 18)} ${tt('Al')} · ${lbl(D.rew)}${GL.vip() ? ' ×2' : ''}</button>${GL.vip() ? Y`<div class="chip v" style="justify-self:center">${ik('crown', 12)} ${tt('VIP: günlük ödül her gün 2 katı')}</div>` : adOk() ? yAdB('gunluk', tt('2 katını al'), tt`${lbl(D.rew)} yerine iki katı`, 'sm') : ''}</section>`;
+}
+// ödüllü düğme: normal (sarı), VIP (mor-altın), bitti (kesik çizgi)
+function yAdB(v, t, d, cls = '') {
+  if (GL.vip()) return `<button class="${yc('adb', 'vip', cls)}" data-a="ad" data-v="${v}"><i class="y-pl">${ik('crown', 16)}</i><span><b>${t}</b><small>${tt('VIP · izlemeden al')}</small></span><em>VIP</em></button>`;
+  if (GL.adsLeft() <= 0) return `<button class="${yc('adb', 'off', cls)}" disabled><i class="y-pl">${ik('clock', 16)}</i><span><b>${t}</b><small>${tt`Bugünkü ${GL.AD_MAX} hak bitti · yarın yenilenir`}</small></span><em>0/${GL.AD_MAX}</em></button>`;
+  return `<button class="${yc('adb', cls)}" data-a="ad" data-v="${v}"><i class="y-pl">${ik('play', 13)}</i><span><b>${t}</b><small>${d} · ${tt('kısa reklam')}</small></span><em>${ik('play', 10)}${GL.adsLeft()}/${GL.AD_MAX}</em></button>`;
+}
+// örnek arayüz pencereleri: olay kartı (.ev) ve tam ekran sayfa (maç sonu)
+const YTONE = { life: '#2a9d8f', club: 'var(--hc)', fame: '#5b4bd6', risk: '#d6453a', med: '#1e6fff' };
+const YOC = ['var(--ye)', 'var(--gr)', 'var(--bl)', 'var(--vp)', 'var(--rd)', 'var(--or)'];
+function yArt(a) {   // eski .art işaretlemesinden kişi, ikon, ton ve adı okur
+  if (!a || !/class="art[ "]/.test(a) || /class="art (res|club)\b/.test(a)) return null;
+  const d = document.createElement('div'); d.innerHTML = a; const r = d.firstElementChild; if (!r || !r.classList.contains('art')) return null;
+  const tn = ([...r.classList].find(c => c.startsWith('t-')) || 't-life').slice(2), q = x => r.querySelector(x);
+  return { tn, av: q('.art-av') ? q('.art-av').innerHTML : '', icn: q('.art-ic') ? q('.art-ic').innerHTML : '', n: q('.art-n') ? q('.art-n').textContent : '' };
+}
+const YOI = [[/antrenman|idman|çalış(ma|ır)|koş/i, 'train'], [/sınav|okul|ders|kitap|oku/i, 'book'], [/para|maaş|₺|prim|ücret|borç|kira|yatırım/i, 'coin'], [/reddet|hayır|istemem|vazgeç|geri çevir/i, 'x'], [/kabul|evet|tamam|olur/i, 'check'],
+  [/konuş|söyle|açıkla|röportaj|basın|mikrofon/i, 'mic'], [/aile|anne|baba|\bev(e|de|in)?\b/i, 'home'], [/dinlen|uyu|\byat\b|gece/i, 'moon'], [/arkadaş|takım|birlikte/i, 'users'], [/sevgili|\beş(in|ine)?\b|aşk|kalp|gönül/i, 'heart'], [/\bara\b|telefon|mesaj|paylaş|sosyal/i, 'phone'],
+  [/imza|sözleşme|kontrat/i, 'pen'], [/sakla|gizle|sır/i, 'lock'], [/hoca|teknik/i, 'whistle'], [/doktor|tedavi|fizyo|sağlık/i, 'plus'], [/sadık|\bkal(\b|ır|ayım)|koru|bekle|savun/i, 'shield'], [/git|gel|transfer|ayrıl/i, 'right'], [/ikisi|hepsi|ikisini/i, 'star']];
+const yOi = (o, i) => o.i || (YOI.find(([r]) => r.test(o.t)) || [0, ['bolt', 'shield', 'star', 'target'][i % 4]])[1];
+const yFx = s => s ? `<span class="y-fx">${s.split(' · ').map(x => yChip(x, /\+/.test(x) ? 'g' : /−|-\s?\d/.test(x) ? 'r' : '')).join('')}</span>` : '';
+function yAdOpt(o, i) {
+  const v = GL.vip();
+  if (o.done) return `<div class="y-adb y-done"><i class="y-pl">${ik('check', 16)}</i><span><b>${esc(o.t)}</b><small>${tt('Ödül alındı')}</small></span></div>`;
+  return `<button class="${yc('adb', v && 'vip')}" data-a="dlg" data-v="${i}" ${o.dis ? 'disabled' : ''}><i class="y-pl">${ik(v ? 'crown' : 'play', v ? 16 : 13)}</i><span><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span><em>${v ? 'VIP' : ik('play', 10) + GL.adsLeft() + '/' + GL.AD_MAX}</em></button>`;
+}
+function yEvCard(a, k, t, body, opts, grid, timer) {
+  const one = opts.length === 1 && !opts[0].s && !opts[0].c;
+  const ob = opts.map((o, i) => o.c === 'ad' ? yAdOpt(o, i) : o.c === 'ghost' ? `<button class="y-btn y-gh" data-a="dlg" data-v="${i}" ${o.dis ? 'disabled' : ''}>${o.i ? ik(o.i, 16) : ''}${esc(o.t)}</button>`
+    : one ? `<button class="y-btn y-o" data-a="dlg" data-v="${i}">${esc(o.t)} ${ik('right', 18)}</button>`
+    : `<button data-a="dlg" data-v="${i}" style="--k:${YOC[i % YOC.length]}" ${o.dis ? 'disabled' : ''}><span class="y-oi">${ik(yOi(o, i), 20)}</span><b>${esc(o.t)}</b>${yFx(o.s)}</button>`).join('');
+  const main = opts.filter(o => o.c !== 'ad' && o.c !== 'ghost').length;
+  return `<div class="y-dim"><div class="y-ev" style="--k:${YTONE[a.tn] || YTONE.life}"><div class="y-eh"><div class="y-en">${k ? `<span class="y-tag y-d">${esc(k)}</span>` : ''}<b class="${t.length > 16 ? 'y-lt' : ''}">${esc(t)}</b>${a.n ? `<span class="y-chip y-pc">${esc(a.n)}</span>` : ''}</div><div class="${a.av ? 'y-ep' : 'y-ep y-epi'}">${a.av || a.icn}</div></div>
+    <div class="y-eb">${body ? `<div class="y-mb">${body.replace(/<div class="chg">/g, '<div class="y-fx y-chg">').replace(/<span class="pos">/g, '<span class="y-chip y-g">').replace(/<span class="neg">/g, '<span class="y-chip y-r">')}</div>` : ''}${timer ? `<div class="tmr" style="--t:${timer}s"><i></i></div>` : ''}<div class="${yc('eo', grid && main > 2 && 'g2')}">${ob}</div></div></div></div>`;
+}
+function yFin(M, rep, o) {
+  const s = G.S, rt = rep.rt, rc = rt >= 7 ? 'var(--gr)' : rt < 6 ? 'var(--rd)' : 'var(--ye)', c = o.nat ? { c1: '#d81e2c' } : G.club(s.clubId);
+  const L = o.home ? [o.usC, o.usN, M.usG] : [o.opC, o.opN, M.oppG], R = o.home ? [o.opC, o.opN, M.oppG] : [o.usC, o.usN, M.usG];
+  const res = o.win ? tt('Galibiyet') : M.usG < M.oppG || o.pens === false ? tt('Yenilgi') : tt('Beraberlik');
+  const sub = o.fxt.leg === 2 ? tt`Toplam ${o.tu()}-${o.to()} · ${o.win ? tt('tur sizin') : tt('elendiniz')}` : o.fxt.leg === 1 ? tt('İlk maç bitti · rövanş bekliyor') : o.pens != null ? tt('Penaltılarla') : '';
+  const av = avatar(s.look, c.c1, o.nat ? '#f2f2f2' : G.club(s.clubId).c2, { mood: rt >= 7 ? 'joy' : rt < 6 ? 'ang' : '', age: s.age, cap: !!s.fl.kaptan });
+  const an = M.mom ? Math.round(M.ok / M.mom * 100) : 0;
+  const d = (v, l, i) => { const r = Math.round(v); return r ? yChip(`${l} ${r > 0 ? '+' : '−'}${Math.abs(r)}`, r > 0 ? 'g' : 'r', i) : ''; };
+  const ln = rep.lines.filter(l => !/prim|bonus|takipçi|follower/i.test(l)).map(l => yChip(l, /−|cezalı|sakat|yoksun|olmadı|yapılmadı/i.test(l) ? 'r' : /\+|tamam|galibiyet/i.test(l) ? 'g' : 'y', /sakat|yoksun/i.test(l) ? 'plus' : /ceza|kart/i.test(l) ? 'alert' : 'star')).join('');
+  const tk = M.tasks.length ? G.taskState(M).map(t => yChip(t.t, t.ok ? 'g' : 'r', t.ok ? 'check' : 'x')).join('') : '';
+  const chg = d(s.mo - o.pre.mo, tt('Moral'), 'smile') + d(s.rel.hoca - o.pre.h, tt('Hoca'), 'whistle') + d(s.rel.taraf - o.pre.tf, tt('Taraftar'), 'heart') + d(s.en - o.pre.en, tt('Enerji'), 'bolt') + ln;
+  const x2 = o.x2 ? '<span class="y-x2">×2</span>' : '';
+  return Y`<div class="fin"><span class="tag y" style="justify-self:center">${tt('Maç sonu')} · ${esc(o.lbl)}</span>
+      <div class="res"><div class="tm">${L[0]}${esc(yAbbr(L[1]))}</div><b>${L[2]}–${R[2]}</b><div class="tm">${R[0]}${esc(yAbbr(R[1]))}</div></div>
+      <div class="frs"><span class="${yc('chip', o.win ? 'g' : M.usG < M.oppG || o.pens === false ? 'r' : '')}">${ik(o.win ? 'trophy' : 'whistle', 12)} ${res}</span>${sub ? yChip(sub, '', 'swap') : ''}</div>
+      <div class="rat"><div class="rp" style="--c1:${c.c1}">${av}</div><div style="flex:1;display:grid;gap:6px;justify-items:start"><div class="rv" style="color:${rc}">${dec(rt, 1)}<small>${tt('maç notun')}</small></div>${rt >= 8 ? Y`<span class="motm">${ik('star', 13)} ${tt('Maçın oyuncusu')}</span>` : rt >= 7 ? yChip(tt('İyi maç'), 'g', 'up') : rt < 6 ? yChip(tt('Zor gece'), 'r', 'down') : ''}</div></div>
+      <div class="sts"><div><b>${M.pg}</b>${tt('Gol')}</div><div><b>${M.pa}</b>${tt('Asist')}</div><div><b>${M.ok}/${M.mom}</b>${tt('An')}</div><div><b>%${an}</b>${tt('Başarı')}</div></div></div>
+    <div class="rew"><div style="--k:var(--ye)">${ik('coin', 22)}<b data-cnt="${Math.max(0, o.dm)}" data-m="1">${o.dm > 0 ? '+' : ''}${G.fmt(Math.max(0, o.dm))}</b><small>${o.dm > 0 ? (o.win ? tt('Galibiyet primi') : tt('Maç primi')) : tt('Prim yok')}</small></div>
+      <div style="--k:var(--bl)">${x2}${ik('users', 22)}<b data-cnt="${Math.max(0, o.fg)}">+${num(Math.max(0, o.fg))}</b><small>${tt('Yeni takipçi')}</small></div></div>
+    <!--ad-->
+    ${chg || tk ? Y`<div class="pn"><div class="ph"><span class="pi" style="--k:var(--gr)">${ik('up', 16)}</span><b>${tt('Değişenler')}</b></div><div class="chg">${chg}${tk}</div></div>` : ''}`;
+}
+function yCount(root) {   // ödül rakamları sayarak artar
+  if (GFX.calm) return;
+  root.querySelectorAll('[data-cnt]').forEach(el => {
+    const to = +el.dataset.cnt, m = el.dataset.m, t0 = performance.now(), f = v => (m ? '+' + G.fmt(v) : '+' + num(v));
+    if (!to) return;
+    const step = () => { const k = Math.min(1, (performance.now() - t0) / 900), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = f(v); if (k < 1) requestAnimationFrame(step); };
+    step();
+  });
+}
+function yPage(page, opts) {   // tam ekran: reklam düğmesi sayfadaki <!--ad--> yerine, ikincil düğmeler ve büyük Devam en alta
+  const ad = opts.map((o, i) => o.c === 'ad' ? yAdOpt(o, i) : '').join(''), gh = opts.map((o, i) => o.c === 'ghost' ? `<button class="y-btn" data-a="dlg" data-v="${i}">${o.i ? ik(o.i, 16) : ''}${esc(o.t)}</button>` : '').join('');
+  const pi = opts.findIndex(o => !o.c);
+  return `<div class="y-stack y-in">${page.includes('<!--ad-->') ? page.replace('<!--ad-->', ad) : page + ad}${gh ? `<div class="y-row2">${gh}</div>` : ''}${pi >= 0 ? `<button class="y-cta" data-a="dlg" data-v="${pi}">${esc(opts[pi].t)} ${ik('right', 22)}</button>` : ''}</div>`;
+}
+const AKC = { train: 'var(--or)', rest: 'var(--bl)', aile: 'var(--rd)', ark: 'var(--vp)', par: '#ff6fae', job: 'var(--ye)', okul: 'var(--bl)', sosyal: 'var(--gr)', dil: 'var(--bl)', rehab: 'var(--gr)', fizyo: 'var(--gr)' };
+// bu hafta: hak çizgileri, eylem karoları (ilki geniş), reklamla +1 hak
+function yWeek() {
+  const s = G.S, left = G.slots() - s.used;
+  const pips = Array.from({ length: G.slots() }, (_, i) => `<i class="${i < s.used ? 'y-u' : ''}"></i>`).join('') + (s.fl.adTr === G.absWeek() ? '<i class="y-ad"></i>' : '');
+  const acts = actions().map((a, n) => `<button class="${yc('act', n === 0 && 'big')}" style="--k:${AKC[a.id] || 'var(--or)'}" data-a="act" data-v="${a.id}" ${a.dis || left <= 0 ? 'disabled' : ''}><span class="y-ai">${ik(a.i, n === 0 ? 28 : 24)}</span><b>${a.n}</b><span class="y-fx">${a.e.map(([i, t, g]) => yChip(t, g ? 'g' : 'r', i)).join('')}</span></button>`).join('');
+  const adt = adOffers().some(x => x[0] === 'idman') ? `<button class="${yc('act', 'adt', GL.vip() && 'vip')}" data-a="ad" data-v="idman"><span class="y-ai">${ik('train', 24)}<i>${ik(GL.vip() ? 'crown' : 'play', GL.vip() ? 11 : 9)}</i></span><b>${tt('+1 hak')}</b><small>${GL.vip() ? tt('VIP · izlemeden') : tt`reklam · ${GL.adsLeft()}/${GL.AD_MAX}`}</small></button>` : '';
+  return Y`<section class="pn"><div class="ph"><span class="pi">${ik('cal', 17)}</span><b>Bu hafta</b><div class="pips">${pips}</div></div><div class="acts">${acts}${adt}</div></section>`;
+}
+// maç ekranı: kısa takım adı, LED saha kenarı panoları (sponsor alanı), oyuncu satırı (canlı not)
+const yAbbr = n => { const w = String(n).replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean); return w.length > 1 ? w.map(x => x[0]).join('').slice(0, 3).toLocaleUpperCase(LC) : String(n).slice(0, 3).toLocaleUpperCase(LC); };
+function yLed(cls) {
+  const b = GL.boardAds().filter(x => !String(x).startsWith('@')), L = (b.length > 1 ? b : ['TOPRAK SAHA', ...b]).map(x => `<i>${esc(String(x).toLocaleUpperCase(LC))}</i>`).join('');
+  return `<div class="${'y-led ' + cls}"><span>${L}${L}${L}${L}</span></div>`;
+}
+function yMeRow(M) {
+  const s = G.S, c = G.club(s.clubId);
+  return Y`<div class="me" id="myr"><div class="ma" style="--c1:${c.c1}">${avatar(s.look, c.c1, c.c2, lookX({ num: s.num }))}</div><div><b>${esc(s.name)}</b><span class="y-chs" id="myrs">${M.on ? yChip(tt('Sahadasın'), 'g', 'user') : yChip(tt('Kulübedesin'), '', 'user')}</span></div><span class="rt" id="myrt">–</span></div>`;
+}
+// maç anı (mini oyun) çerçevesi: üstte skor tabelası + an etiketi, altta oyuncu satırı ve canlı not
+function yAnFrame(label) {
+  const s = G.S, mh = $mini.querySelector('.mh'), M = V.scr === 'match' ? curM : null, sc = $('#sc'), mn = $('#mn');
+  const parts = String(label).split(' · '), kind = M && /^\d+'$/.test(parts[0]) ? parts.slice(1).join(' · ') : label;
+  mh.className = 'mh y-anh';
+  const sb = M && sc ? (() => { const t = [...document.querySelectorAll('.y-sb .y-t')]; return `<div class="y-sb">${t[0] ? t[0].outerHTML : ''}<div class="y-sc0"><b>${esc(sc.textContent)}</b><span class="y-min">${esc(M && /^\d+'$/.test(parts[0]) ? parts[0] : mn ? mn.textContent : '')}</span></div>${t[1] ? t[1].outerHTML : ''}</div>`; })() : '';
+  mh.innerHTML = sb + Y`<div class="anm"><span class="tag">${esc(kind)}</span>${M ? yChip(tt('Kader anı'), 'y', 'bolt') : yChip(tt('Antrenman'), '', 'train')}</div>`;
+  let f = $mini.querySelector('.y-anf'); if (!f) { f = document.createElement('div'); f.className = 'y-anf'; $mini.appendChild(f); }
+  const c = s.clubId ? G.club(s.clubId) : { c1: '#ff6a2b', c2: '#14110e' }, r = M && M.mom > 0 ? dec(G.clamp(M.rt, 3, 10), 1) : '–';
+  f.innerHTML = Y`<div class="me" style="flex:1"><div class="ma" style="--c1:${c.c1}">${avatar(s.look, c.c1, c.c2, lookX({ num: s.num }))}</div><div><b>${esc(s.name)}</b><span class="y-chs">${yChip(String(Math.round(M ? M.stam : s.en)), '', 'bolt')}${M ? yChip(tt`${M.ok}/${M.mom} an`, '', 'flag') : ''}</span></div><span class="${yc('rt', M && M.mom > 0 && M.rt < 6 && 'lo')}">${r}</span></div>`;
+}
+// gündem: kayan haber şeridi (dokununca gazete)
+function yTick() {
+  const n = G.S.news.slice(0, 6).map(x => `<i>●</i> ${esc(x.s)} `).join('');
+  return n ? Y`<button class="tick" data-a="paper"><b>${tt('GÜNDEM')}</b><div><span>${n}${n}</span></div></button>` : '';
 }
 
 function render() {
@@ -929,7 +1193,7 @@ function render() {
 // ---------- mini oyun katmanı ----------
 async function playMini(kind, oppR, label, x = {}) {
   const s = G.S;
-  $mini.hidden = false; $mini.querySelector('.mh').textContent = label;
+  $mini.hidden = false; yAnFrame(label);
   if (!mini) mini = new Mini($mini.querySelector('canvas'));
   const ovr = G.OVR(), oppQ = G.clamp(0.5 + (oppR - ovr) / 28, .08, 1);
   const sk = a => G.clamp((a - (oppR - 12)) / 30, 0, 1);
@@ -937,7 +1201,7 @@ async function playMini(kind, oppR, label, x = {}) {
   const cu = x.nat ? '#d81e2c' : s.clubId ? G.club(s.clubId).c1 : '#ff6a2b';
   let co = x.opp ? G.club(x.opp).c1 : '#5a6470'; if (co === cu) co = x.opp ? G.club(x.opp).c2 : '#f2f2f2';
   const L = s.look || {}, cu2 = x.nat ? '#f2f2f2' : s.clubId ? G.club(s.clubId).c2 : '#f2f2f2', co2 = x.opp ? (co === G.club(x.opp).c2 ? G.club(x.opp).c1 : G.club(x.opp).c2) : '#1b1b1b';
-  const res = await mini.play(kind, { env: x.env || G.trainEnv(), gkw: x.gkw || null, cu2, co2, skin: SKIN[L.skin ?? 1], hair: HAIRC[L.hc ?? 0], long: (L.hair ?? 0) >= 8, num: s.num, boot: G.bootColor(), tired: x.tired || 1, skill: sk(G.skillFor(kind)), speed: sk(s.at.hiz), oppQ, hard: hard * (x.focus ? .88 : 1) * (x.tired || 1) * (x.crowd ? .85 : 1) * (x.big ? .9 : 1) * (x.adapt ? 1.07 : 1) * (x.wxh || 1) * (x.prep ? .93 : 1), wall: x.wall || null, vr: x.vr || null, bonus: !!x.bonus, cu, co, pk: Object.fromEntries(s.perks.map(p => [p, 1])) });
+  const res = await mini.play(kind, { env: x.env || G.trainEnv(), gkw: x.gkw || null, cu2, co2, skin: SKIN[L.skin ?? 1], hair: HAIRC[L.hc ?? 0], hs: L.hair ?? 0, long: (L.hair ?? 0) >= 8, num: s.num, boot: G.bootColor(), tired: x.tired || 1, skill: sk(G.skillFor(kind)), speed: sk(s.at.hiz), oppQ, hard: hard * (x.focus ? .88 : 1) * (x.tired || 1) * (x.crowd ? .85 : 1) * (x.big ? .9 : 1) * (x.adapt ? 1.07 : 1) * (x.wxh || 1) * (x.prep ? .93 : 1), wall: x.wall || null, vr: x.vr || null, bonus: !!x.bonus, cu, co, pk: Object.fromEntries(s.perks.map(p => [p, 1])) });
   $mini.hidden = true;
   return res;
 }
@@ -1228,16 +1492,16 @@ async function runMatch(fxt, rl, mode) {
     app.innerHTML = tt`<div class="match${euCls(fxt)}">
       <div class="m-h">${fxt.eu ? tt`<span class="eut">${euLogo(fxt.eu, 26)}${esc(fxt.name)} · ${fxt.round}</span>` : tag(lbl, fxt.cup || nat ? 'ye' : '')}${sim ? tt('<span class="where">simülasyon</span>') : tt('<button class="chip sm" data-a="msim">Kalanı simüle et</button>')}</div>
       <canvas id="stad" class="stad"></canvas>
-      <div class="sb sb-t${ENVM.tier}${ENVM.tod === 'gun' ? ' sb-day' : ''}"><div class="tm">${home ? usC : opC}<span>${esc(home ? usN : opN)}</span></div><div class="scr"><b id="sc">0 - 0</b><small id="mn">0'</small></div><div class="tm">${home ? opC : usC}<span>${esc(home ? opN : usN)}</span></div></div>
-      ${sim ? '' : `<div class="myr" id="myr"><span>${M.on ? tt('Senin notun') : tt('Kulübedesin')}</span></div>`}${fxt.agg ? tt`<div class="aggb">${ic('swap', 14)}İlk maç ${fxt.agg[0]}-${fxt.agg[1]} · tur için toplam skor geçerli</div>` : ''}
-      <canvas id="pitch" class="opch"></canvas>
+      <div class="y-sb" data-tier="${ENVM.tier}"><div class="y-t">${home ? usC : opC}${esc(yAbbr(home ? usN : opN))}</div><div class="y-sc0"><b id="sc">0 - 0</b><span class="y-min" id="mn">0'</span></div><div class="y-t y-r">${esc(yAbbr(home ? opN : usN))}${home ? opC : usC}</div></div>${fxt.agg ? tt`<div class="aggb">${ic('swap', 14)}İlk maç ${fxt.agg[0]}-${fxt.agg[1]} · tur için toplam skor geçerli</div>` : ''}
+      <div class="y-ptc"><canvas id="pitch" class="opch"></canvas>${yLed('y-top')}${yLed('y-bot y-rev')}</div>
+      ${sim ? '' : yMeRow(M)}
       <div class="tlb"><i id="tlp"></i><div id="tlm"></div></div>
       <div class="momc" aria-label="${tt('Maçın baskı grafiği')}"><svg viewBox="0 0 90 20" preserveAspectRatio="none"><defs><clipPath id="mcu"><rect x="0" y="0" width="90" height="10"/></clipPath><clipPath id="mco"><rect x="0" y="10" width="90" height="10"/></clipPath></defs><line x1="0" y1="10" x2="90" y2="10"/><path id="mau" clip-path="url(#mcu)"/><path id="mao" clip-path="url(#mco)"/><path id="mal"/><line id="mnow" x1="0" y1="0" x2="0" y2="20"/></svg><div class="mcl"><span>${tt('Senin baskın ↑')}</span><span>${tt('Rakibin baskısı ↓')}</span></div></div>
       ${M.tac ? tt`<div class="tacs">${ic('whistle', 16)}<b id="tcn">${TACT[M.tac].n}</b><div id="tks">${taskChips()}</div></div>` : ''}
       ${sim ? '' : tt`<div class="mctl"><div class="stam">${ic('bolt', 18)}<div class="bar"><i id="stb" style="width:${M.stam}%"></i></div><b id="stv">${Math.round(M.stam)}</b></div>
         <div class="seg">${[['d', tt('Defansif'), 'shield'], ['n', tt('Dengeli'), 'target'], ['o', tt('Ofansif'), 'bolt']].map(([k, l, i]) => tt`<button class="${k === 'n' ? 'on' : ''}" data-a="mmode" data-v="${k}">${ic(i, 14)}${l}</button>`).join('')}</div>
         <div class="mbt"><button class="chip sm" data-a="mcall">${ic('ball', 14)} Topu iste (2)</button>${M.crowd ? tt`<button class="chip sm" data-a="mcrowd">${ic('users', 14)} Tribünü coştur</button>` : ''}</div></div>`}
-      <div id="feed" class="feed"></div></div>`;
+      ${Y`<section class="pn"><div class="ph"><span class="pi" style="--k:var(--mu)">${ik('mic', 16)}</span><b>Anlatım</b></div><div id="feed" class="feed y-cm"></div></section>`}</div>`;
     feed = $('#feed'); sc = $('#sc'); mn = $('#mn'); tlb = $('#tlm'); sfx.ambOn(ENVM.tier, ENVM.fill); if (fxt.eu) sfx.anthem(); else sfx.whistle(1);
     const pc = nat ? '#d81e2c' : G.club(s.clubId).c1; let po = nat ? '#3b4754' : G.club(fxt.opp).c1; if (po === pc) po = nat ? '#f2f2f2' : G.club(fxt.opp).c2;
     pitch = new Pitch($('#pitch'), { cu: pc, co: po, me: rl === 'yedek' ? -1 : PSLOT[s.pos], flip: !home, wx: M.wx, env: ENVM });
@@ -1283,7 +1547,7 @@ async function runMatch(fxt, rl, mode) {
   const mark = (min, cls) => { if (tlb) tlb.insertAdjacentHTML('beforeend', `<i class="${cls}" style="left:${Math.min(100, min / 90 * 100)}%"></i>`); };
   const upd = min => {
     if (!sc) return; momDraw(min); mn.textContent = min + "'"; sc.textContent = home ? `${M.usG} - ${M.oppG}` : `${M.oppG} - ${M.usG}`; $('#tlp').style.width = Math.min(100, min / 90 * 100) + '%';
-    const my = $('#myr'); if (my && M.on) { const r = G.clamp(M.rt, 3, 10), k = M.mom > 0; my.innerHTML = `<span>${tt('Senin notun')}</span><b class="${k && r >= 7.5 ? 'hi' : k && r < 6 ? 'lo' : ''}">${k ? dec(r, 1) : '–'}</b><span>${tt`${M.pg} gol · ${M.ok}/${M.mom} an`}</span>`; }   // canlı maç notu
+    const my = $('#myr'); if (my && M.on) { const r = G.clamp(M.rt, 3, 10), k = M.mom > 0, rt = $('#myrt'); rt.textContent = k ? dec(r, 1) : '–'; rt.className = 'y-rt' + (k && r < 6 ? ' y-lo' : ''); $('#myrs').innerHTML = yChip(tt`${M.pg} gol`, M.pg ? 'g' : '', 'ball') + yChip(tt`${M.ok}/${M.mom} an`, '', 'flag') + yChip(String(Math.round(M.stam)), '', 'bolt'); }   // canlı maç notu
   };
   const bump = () => { if (sc) { sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); } };
   const wait = ms => sleep(sim ? Math.min(ms, 90) : ms);
@@ -1426,6 +1690,7 @@ async function runMatch(fxt, rl, mode) {
   put(90, tt('Son düdük.'), '', 'whistle'); if (!AUTO) { sfx.whistle(3); sfx.ambOff(); } await wait(800);
   if (M.stam < 15) M.risk = Math.max(M.risk || 1, 1.5);
   curM = null; if (pitch) pitch.stop(); if (stad) stad.stop(); spiker.stop();
+  const pre = { m: s.money, f: s.fol, mo: s.mo, h: s.rel.hoca, tf: s.rel.taraf, en: s.en };
   const rep = G.postMatch(M), win = M.ko ? tu() > to() || pens === true : M.usG > M.oppG;
   if (!AUTO && fxt.final && win) sfx.trophy();
   if (rep.unused) {   // kulübede kaldın: maç notu, röportaj, kutlama yok
@@ -1437,15 +1702,15 @@ async function runMatch(fxt, rl, mode) {
     if (nat) return { us: M.usG, opp: M.oppG, win: M.ko ? win : M.usG > M.oppG };
     return fxt.cup ? { us: M.usG, opp: M.oppG, win } : { hg: home ? M.usG : M.oppG, ag: home ? M.oppG : M.usG, pg: 0 };
   }
-  const hasRp = !!(M.goals && M.goals.length && !AUTO), macAd = adOffers().some(x => x[0] === 'mac');
-  const rj = await dialog({
-    art: tt`<div class="art res ${win ? 't-club' : M.usG < M.oppG || pens === false ? 't-risk' : 't-life'}"><div class="art-av">${avatar(s.look, nat ? '#d81e2c' : G.club(s.clubId).c1, nat ? '#f2f2f2' : G.club(s.clubId).c2, { mood: rep.rt >= 7 ? 'joy' : rep.rt < 6 ? 'ang' : '', age: s.age, cap: !!s.fl.kaptan })}</div><div class="rate ${rep.rt >= 7 ? 'hi' : rep.rt < 6 ? 'lo' : ''}"><b>${dec(rep.rt, 1)}</b><small>MAÇ NOTU</small></div></div>`,
-    t: `${home ? usN : opN} ${home ? M.usG : M.oppG} - ${home ? M.oppG : M.usG} ${home ? opN : usN}${pens != null ? tt(' (pen.)') : ''}`, k: fxt.leg === 2 ? tt`Toplam ${tu()}-${to()} · ${win ? tt('tur sizin') : tt('elendiniz')}` : fxt.leg === 1 ? tt('İlk maç bitti · rövanş bekliyor') : '',
-    body: tt`<div class="stts"><div class="stt">${ic('ball', 18)}<b>${M.pg}</b><small>Gol</small></div><div class="stt">${ic('swap', 18)}<b>${M.pa}</b><small>Asist</small></div><div class="stt">${ic('target', 18)}<b>${M.ok}/${M.mom}</b><small>An</small></div></div>${M.tasks.length ? tt`<div class="tkr">${G.taskState(M).map(t => tt`<span class="tk ${t.ok ? 'ok' : 'no'}">${ic(t.ok ? 'check' : 'x', 13)}${t.t}</span>`).join('')}</div>` : ''}${chips(rep.lines)}`,
-    opts: [{ t: tt('Devam') }, { t: tt('Maç kartını paylaş'), s: tt('Sonucu görsel olarak kaydet ya da gönder'), i: 'phone', c: 'ghost' }, ...(hasRp ? [{ t: tt('Golünü tekrar izle'), s: tt('Sahada yeniden oynar; gol kartını paylaşabilirsin'), i: 'ball', c: 'ghost' }] : []), ...(macAd ? [{ t: tt('Takipçiyi 2 katına çıkar'), s: tt`+${num(s.lastFg.n)} takipçi daha` + ' · ' + adSub(), i: GL.vip() ? 'crown' : 'play', c: 'ad' }] : [])], auto: 0,
-  });
+  const hasRp = !!(M.goals && M.goals.length && !AUTO); let macAd = adOffers().some(x => x[0] === 'mac'), x2 = false, rj;
+  const dm = s.money - pre.m, fg = s.fol - pre.f;
+  for (;;) {   // örnek maç sonu: skor afişi, portre + dev not, istatistik, prim/takipçi kartları, ×2 reklam, değişenler
+    rj = await dialog({ page: yFin(M, rep, { nat, home, usN, opN, usC, opC, lbl, fxt, pens, win, tu, to, dm, fg: x2 ? fg * 2 : fg, x2, pre }), auto: 0,
+      opts: [{ t: tt('Devam') }, { t: tt('Paylaş'), i: 'phone', c: 'ghost' }, ...(hasRp ? [{ t: tt('Golü izle'), i: 'ball', c: 'ghost' }] : []), ...(macAd ? [{ t: tt('Takipçiyi 2 katına çıkar'), s: tt`+${num(s.lastFg.n)} takipçi daha`, c: 'ad' }] : x2 ? [{ t: tt('Takipçi 2 katına çıktı'), c: 'ad', done: 1 }] : [])] });
+    if (macAd && rj === (hasRp ? 3 : 2)) { await adGive('mac'); macAd = false; x2 = !!(s.lastFg && s.lastFg.x); continue; }
+    break;
+  }
   if (rj === 2 && hasRp) await replayFlow(M, fxt);
-  if (macAd && rj === (hasRp ? 3 : 2)) await adGive('mac');
   const lmood = AUTO ? '' : G.lockerMood(M, win, M.usG < M.oppG);   // büyük gecelerin ardından soyunma odası
   if (lmood) {
     const cap = !!s.fl.kaptan, ci = await sceneDialog((g, t, W2, H2) => lockerDraw(g, t, W2, H2, lockO(lmood)), { k: tt('Soyunma odası'), t: lmood === 'win' ? tt('Şarkılar, su şişeleri, kahkaha') : tt('Kimse konuşmuyor'), body: cap ? `<p>${tt('Kaptan sensin. Gözler sende.')}</p>` : '', opts: cap ? G.CAPL[lmood].map(o => ({ t: o[0], i: o[1] })) : [{ t: tt('Devam') }], grid: cap, auto: 0, cls: 'ev locker' });
@@ -1511,6 +1776,19 @@ async function seasonFlow() {
 }
 
 const efsSub = () => (GL.owns('efsane') ? '' : tt`Efsane yolu · ${GL.price('efsane')}`), efsI = () => (GL.owns('efsane') ? 'right' : 'lock');
+// örnek jübile ekranı: konfeti, dev başlık, sayılar, portre; "Sırada ne var?" portreli yol kartları
+function yRet(r, t, paths, reason) {
+  const s = G.S, c = G.club(s.clubId), lk = !GL.owns('efsane');
+  const PP = { whistle: ['hoca', '#ff6a2b'], mic: ['basin', '#1b6fae'], pen: ['menajer', '#5b4bd6'], crown: ['baskan', '#c9a227'], book: ['hoca', '#0f7a3a'], ball: ['takim', '#7b3f5c'] };
+  const conf = Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 17) % 100}%;background:${['#ffd23f', '#ff6a2b', '#fff', '#2fbf71'][i % 4]};animation-duration:${2.4 + (i % 5) * .5}s;animation-delay:${(i % 7) * .3}s"></i>`).join('');
+  const sub = p => p[0] === 'Antrenör' || p[0] === 'Kulüp başkanı' ? tt('Aynı dünyada kenardan devam') : p[3] ? tt('Aynı dünyada iş hayatı') : tt('Futbolla bağın sürer');
+  const more = p => p[0] === 'Antrenör' || p[0] === 'Kulüp başkanı' || p[3];
+  return Y`<div class="ret" style="--c1:${c.c1}"><div class="conf">${conf}</div><h1><span>${reason ? tt('Kariyerin sona erdi') : tt('Jübile')}</span>${reason ? tt('Son düdük') : tt('Bir efsane')}<br>${reason ? tt('çaldı') : tt('veda ediyor')}</h1>
+    <div class="rs"><div><b>${s.hist.length || 1}</b>${tt('sezon')}</div><div><b>${t.g}</b>${tt('gol')}</div><div><b>${s.tro.length}</b>${tt('kupa')}</div></div><div class="rp">${avatar(s.look, c.c1, c.c2, { age: s.age, mood: reason ? 'tir' : 'joy', cap: !!s.fl.kaptan, num: s.num })}</div></div>
+    ${reason ? Y`<div class="quote">${esc(reason)}</div>` : ''}
+    <div class="ph"><span class="pi" style="--k:var(--ye)">${ik('spark', 17)}</span><b>Sırada ne var?</b><span class="lk">${tt`Efsane puanı ${num(r.score)}`}</span></div>
+    <div class="paths">${paths.map((p, i) => { const [pp, k] = PP[p[1]] || ['hoca', '#ff6a2b'], L = lk && more(p); return `<button class="${yc('path', L && 'lk', i === paths.length - 1 && paths.length % 2 && 'wide')}" style="--k:${k}" data-a="dlg" data-v="${i}"><span class="y-pic">${ik(L ? 'lock' : p[1], 16)}</span><span class="y-pp">${persona(pp, c, G.KW)}</span><span class="y-pt0"><b>${esc(p[0])}</b><small>${sub(p)}</small></span></button>`; }).join('')}</div>`;
+}
 async function retireFlow(reason) {
   const s = G.S, r = G.retire(), t = r.t, c = G.club(s.clubId);
   const paths = [];
@@ -1520,7 +1798,7 @@ async function retireFlow(reason) {
   if (s.money >= 30000000) paths.push(['Kulüp başkanı', 'crown', tt`${s.prov} futboluna yatırım yaptın. Tesisler yenilendi; tribünler adını haykırıyor.`]);
   paths.push([tt('Futbol okulu sahibi'), 'book', tt('Memlekette bir futbol okulu açtın. Sabah çocuklara top sürdürüyor, akşam scoutlarla çay içiyorsun.'), 'school']);
   paths.push([tt('Halı saha işletmecisi'), 'ball', tt('Memlekette bir halı saha açtın. Duvarda formaların asılı; akşamları çocuklara şut çektiriyorsun.')]);
-  const i = await dialog({ t: reason ? tt('Kariyerin sona erdi') : tt('Jübile'), body: tt`<p>${esc(reason || tt('Son maçında tribünler ayakta. Futboldan sonra ne yapacaksın?'))}</p>`, opts: paths.map(p => ({ t: p[0], i: p[1], s: p[0] === 'Antrenör' || p[0] === 'Kulüp başkanı' ? tt('Aynı dünyada kenardan devam edebilirsin') : p[3] ? tt('Aynı dünyada iş hayatına devam edebilirsin') : '' })), auto: paths.length - 1 });
+  const i = await dialog({ page: yRet(r, t, paths, reason), opts: paths.map(p => ({ t: p[0], c: 'path' })), auto: paths.length - 1 });
   sfx.trophy();
   if (paths[i][0] === 'Antrenör' || paths[i][0] === 'Kulüp başkanı') {
     const role = paths[i][0] === 'Antrenör' ? 'coach' : 'pres';
@@ -2448,9 +2726,10 @@ const shirtSvg = (c1, c2, n, s = 50) => `<svg class="shirt" width="${s}" height=
 
 // Başlık ekranı: üç kayıt yuvası
 function slotRow() {
-  return `<div class="slots">${G.slotList().map(x => `<button class="slot ${x.cur ? 'on' : ''} ${x.name ? '' : 'empty'}" data-a="slot" data-v="${x.n}">${x.name
-    ? `<span class="avw">${avatar(x.look || { skin: 1, hair: 0, hc: 0 }, x.c1, x.c2, { num: x.num })}</span><b>${esc(x.name)}</b><small>${esc(x.club)} · ${x.mgr ? tt('kenarda') : tt`${x.age} yaş`}</small>`
-    : `<span class="avw plus">${ic('plus', 24)}</span><b>${tt`Yuva ${x.n}`}</b><small>${tt('Boş')}</small>`}</button>`).join('')}</div>`;
+  const L = G.slotList();
+  return `<div class="y-slots" style="grid-template-columns:repeat(${L.length},1fr)">${L.map(x => `<button class="${yc('slot', x.name && 'full', x.cur && 'on')}" data-a="slot" data-v="${x.n}">${x.name
+    ? `<span class="y-sa" style="background:${x.c1}">${avatar(x.look || { skin: 1, hair: 0, hc: 0 }, x.c1, x.c2, { num: x.num })}</span><b>${tt`Yuva ${x.n}`}</b><small>${esc(x.name.split(' ')[0])} · ${x.mgr ? tt('kenarda') : x.age}<br>${esc(x.club)}</small>`
+    : `<span class="y-se">${ik('plus', 20)}</span><b>${tt`Yuva ${x.n}`}</b><small>${tt('Boş')}</small>`}</button>`).join('')}</div>`;
 }
 // ---------- gizlilik bildirimi ve künye: başlık ekranından ve Ayarlar'dan açılır ----------
 const REPO = 'https://github.com/keremkefli/toprak-saha';
@@ -2669,13 +2948,13 @@ function tunnelDraw(g, t, W, H, E, A, B, num) {
   rows.forEach(([y, s], i) => {
     const dx = 26 + i * 16, me = i === 2;
     if (i === 0) fig(g, W / 2, y - 2, s * .95, { c1: '#15120f', c2: '#ffd23f', pat: 'duz', back: true, pose: POSE.run(t + 1, .3) });   // hakem
-    fig(g, W / 2 - dx, y, s, { c1: A.c1, c2: A.c2, back: true, num: me ? num : '', skin: me ? A.skin : undefined, hair: me ? A.hair : undefined, boot: me ? A.boot : undefined, pose: POSE.run(t + i * .4, .3) });
+    fig(g, W / 2 - dx, y, s, { c1: A.c1, c2: A.c2, back: true, num: me ? num : '', skin: me ? A.skin : undefined, hair: me ? A.hair : undefined, hs: me ? A.hs : undefined, boot: me ? A.boot : undefined, pose: POSE.run(t + i * .4, .3) });
     fig(g, W / 2 + dx, y, s, { c1: B.c1, c2: B.c2, back: true, pose: POSE.run(t + i * .4 + .5, .3) });
   });
 }
 async function tunnelFlow(fxt, M, E, rl) {
   const s = G.S, nat = M.nat, c = nat ? { c1: '#d81e2c', c2: '#f2f2f2' } : G.club(s.clubId), o = nat ? { c1: '#3b4754', c2: '#f2f2f2' } : G.club(fxt.opp), L = s.look || {};
-  const A = { c1: c.c1, c2: c.c2, skin: SKIN[L.skin ?? 1], hair: HAIRC[L.hc ?? 0], boot: G.bootColor() }, B = o.c1 === c.c1 ? { c1: o.c2, c2: o.c1 } : { c1: o.c1, c2: o.c2 };
+  const A = { c1: c.c1, c2: c.c2, skin: SKIN[L.skin ?? 1], hair: HAIRC[L.hc ?? 0], hs: L.hair ?? 0, boot: G.bootColor() }, B = o.c1 === c.c1 ? { c1: o.c2, c2: o.c1 } : { c1: o.c1, c2: o.c2 };
   const slot = rl === 'yedek' ? -1 : PSLOT[s.pos], last = n => String(n).split(' ').slice(-1)[0], names = (nat ? XI.map((_, i) => String(i + 1)) : G.squad(s.clubId).map(last)).slice(0, 11);
   if (slot >= 0) names[slot] = last(s.name);
   const p = dialog({ art: '<canvas id="tun" class="tun"></canvas>', k: tt('Tünel'), t: nat ? tt('Milli marş için sıradasınız') : fxt.home ? tt('Tribünler sizi bekliyor') : tt('Deplasman tribünü ıslıklıyor'),
@@ -2708,14 +2987,14 @@ let lastMoney = null, lastOvr = null;
 function polish() {
   app.querySelectorAll('.at b').forEach(b => { const v = parseFloat(b.textContent); b.dataset.t = v >= 80 ? 5 : v >= 65 ? 4 : v >= 50 ? 3 : v >= 35 ? 2 : 1; });   // özellik sayısı rengi
   const s = G.S; if (!s || V.scr !== 'hub') { lastMoney = lastOvr = null; return; }
-  const p = $('.top .pill'), m = s.mgr && !G.isBiz() ? s.mgr.bud : s.money;
+  const p = $('.y-tb .y-coin'), m = s.mgr && !G.isBiz() ? s.mgr.bud : s.money;
   if (p && lastMoney != null && m !== lastMoney && !GFX.calm) {
     const a = lastMoney, t0 = performance.now(), node = p.lastChild;
     const step = () => { const k = Math.min(1, (performance.now() - t0) / 650); if (!node.isConnected) return; node.textContent = G.fmtS(a + (m - a) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
     step(); p.classList.add(m > a ? 'up' : 'dn');
   }
   lastMoney = m;
-  if (!s.mgr) { const o = G.OVR(), e = $('.hero .ovr b'); if (e && lastOvr != null && o > lastOvr && !GFX.calm) e.classList.add('glow'); lastOvr = o; }
+  if (!s.mgr) { const o = G.OVR(), e = $('.y-hero .y-ovr b'); if (e && lastOvr != null && o > lastOvr && !GFX.calm) e.classList.add('glow'); lastOvr = o; }
 }
 
 // ---------- yaşam sahnesi: aldıkların tek karede ----------
@@ -2822,7 +3101,7 @@ async function sceneDialog(draw, o) {
   }
   const r = await p; on = false; return r;
 }
-const kitMe = () => { const s = G.S, c = G.club(s.clubId), L = s.look || {}; return { c1: c.c1, c2: c.c2, skin: SKIN[L.skin ?? 1], hair: HAIRC[L.hc ?? 0], boot: G.bootColor() }; };
+const kitMe = () => { const s = G.S, c = G.club(s.clubId), L = s.look || {}; return { c1: c.c1, c2: c.c2, skin: SKIN[L.skin ?? 1], hair: HAIRC[L.hc ?? 0], hs: L.hair ?? 0, boot: G.bootColor() }; };
 const lockO = (mood, M) => { const k = kitMe(); return { c1: k.c1, c2: k.c2, mood, me: k, board: M ? [`${M.usG} - ${M.oppG}`, tt`Notun ${dec(M.rt, 1)}`, tt`Anlar ${M.ok}/${M.mom}`] : [] }; };
 // Röportaj sıklığı ayarı
 const IVM = () => ({ normal: [tt('Normal'), tt('On haftada bir civarı, tek soru')], sik: [tt('Sık'), tt('İki üç haftada bir')], final: [tt('Yalnız finaller'), tt('Kupa kazanınca mikrofon uzanır')] });
