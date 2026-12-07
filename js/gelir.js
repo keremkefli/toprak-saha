@@ -16,7 +16,8 @@
 //   TS_NATIVE.adChoiceState()   -> 'evet' | 'hayir' | null               kayıtlı tercih (null: henüz sorulmadı)
 //   TS_NATIVE.sponsorUrl        -> 'https://.../sponsor.json'   sponsor alanlarının içerik adresi (isteğe bağlı)
 //
-// Ürün kimlikleri mağazada aynen tanımlanmalı (hepsi tüketilmeyen / non-consumable): vip, senaryo, efsane, hamle, kutlama.
+// Ürün kimlikleri mağazada aynen tanımlanmalı (hepsi tüketilmeyen / non-consumable): vip, senaryo, efsane, hamle, kutlama, baslangic, stil.
+// Paketler başka ürünlerin hakkını da verir (GRANT): baslangic = vip + hamle, stil = kutlama + stil eşyaları.
 // Test: adrese ?app=1 eklenirse mağaza sürümü sahte mağaza ve sahte reklamla açılır; ?app=0 kapatır.
 import { tt } from './i18n.js';
 
@@ -33,6 +34,8 @@ export const PRODUCTS = [
   { id: 'senaryo', i: 'flag', n: () => tt('Senaryo paketi'), d: () => tt('Kurtarıcı, Dönüş ve Son dans; sonradan eklenecek senaryolar da dahil.'), mock: '₺59,99' },
   { id: 'efsane', i: 'star', n: () => tt('Efsane yolu'), d: () => tt('Emeklilikten sonra hoca, başkan, menajer, yorumcu ya da okul sahibi ol; çocuğunun kariyerini oyna.'), mock: '₺89,99' },
   { id: 'hamle', i: 'bolt', n: () => tt('Çift hamle'), d: () => tt('Her hafta eylem hakkın iki katına çıkar: 3 yerine 6, 4 yerine 8. Daha çok antrenman, daha çok hayat.'), mock: '₺74,99' },
+  { id: 'baslangic', i: 'gift', n: () => tt('Başlangıç paketi'), d: () => tt('Reklamsız + VIP ve Çift hamle bir arada. Yalnız ilk hafta, ayrı ayrı almaktan ucuz.'), mock: '₺169,99', was: '₺224,98' },
+  { id: 'stil', i: 'shirt', n: () => tt('Stil paketi'), d: () => tt('Altı krampon rengi, dört saç boyası, üç dövme ve Kutlama paketindeki dört gol sevinci.'), mock: '₺49,99' },
   { id: 'kutlama', i: 'smile', n: () => tt('Kutlama paketi'), d: () => tt('Dört yeni gol sevinci: uçak, beşik, korner dansı, gözlük.'), mock: '₺29,99' },
 ];
 const KEY = 'ts_ent', ADK = 'ts_ads';
@@ -40,7 +43,13 @@ let ent = (() => { try { return JSON.parse((LS && LS.getItem(KEY)) || '[]'); } c
 const keep = () => { try { LS && LS.setItem(KEY, JSON.stringify(ent)); } catch (e) { /* dolu */ } };
 
 // Web sürümünde her şey sahip olunmuş sayılır: kilit yalnızca mağaza sürümünde vardır
-export const owns = id => !APP || ent.includes(id);
+const GRANT = { baslangic: ['vip', 'hamle'], stil: ['kutlama'] };
+const has = id => ent.includes(id) || Object.keys(GRANT).some(b => ent.includes(b) && GRANT[b].includes(id));
+export const owns = id => !APP || has(id);
+// Başlangıç paketi yalnız ilk açılıştan sonraki 7 gün ve VIP ya da Çift hamle alınmamışsa görünür
+const ILK = 'ts_ilk', ilk = (() => { try { let t = +(LS && LS.getItem(ILK)); if (!t) { t = Date.now(); LS && LS.setItem(ILK, String(t)); } return t; } catch (e) { return Date.now(); } })();
+export const starterLeft = () => Math.max(0, Math.ceil((ilk + 7 * 864e5 - Date.now()) / 864e5));
+export const starterOn = () => APP && !has('vip') && !has('hamle') && starterLeft() > 0;
 export const price = id => prices[id] || (PRODUCTS.find(p => p.id === id) || {}).mock || '';
 
 export async function init() {
@@ -51,7 +60,7 @@ export async function init() {
 }
 // confirm: sahte mağazada onay penceresi (ui verir)
 export async function buy(id, confirm) {
-  if (!APP || ent.includes(id)) return true;
+  if (!APP || has(id)) return true;
   const N = NAT(); let ok = false;
   if (N) { try { ok = !!(await N.buy(id)); } catch (e) { ok = false; } }
   else ok = !!(confirm && await confirm(id));
@@ -71,9 +80,9 @@ export const AD_MAX = 5;
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const adState = () => { try { const a = JSON.parse((LS && LS.getItem(ADK)) || '{}'); return a.d === today() ? a : { d: today(), n: 0 }; } catch (e) { return { d: today(), n: 0 }; } };
 export const adsLeft = () => (APP ? Math.max(0, AD_MAX - adState().n) : 0);
-export const vip = () => APP && ent.includes('vip');
+export const vip = () => APP && has('vip');
 // Çift hamle: haftalık eylem hakkı iki kat. owns() gibi webde açık sayılmaz; web sürümünün dengesi değişmesin diye yalnız mağaza sürümünde.
-export const ciftHamle = () => APP && ent.includes('hamle');
+export const ciftHamle = () => APP && has('hamle');
 // ---------- reklam tercihi (KVKK açık rıza) ----------
 // Mağaza sürümünde izni kabuk sorar ve saklar (ts_reklam_onay): ilk ödüllü reklamdan hemen önce kendi sorusu, AB/AEA ve
 // İngiltere'de Google'ın UMP formu. "Evet" denmedikçe reklam kişiselleştirilmemiş (npa) istenir. Web tarafı ayrıca sormaz.

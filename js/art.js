@@ -64,7 +64,7 @@ export function ic(n, s = 20, cls = '') {
 
 // ---------- portre ----------
 export const SKIN = ['#f3cfa6', '#e0ac7e', '#c08a5c', '#8d5a3b'];
-export const HAIRC = ['#1b1612', '#4a2f1c', '#9a6a32', '#d8d2c8'];
+export const HAIRC = ['#1b1612', '#4a2f1c', '#9a6a32', '#d8d2c8', '#efe6c8', '#b8342a', '#2f63d6', '#7b3fd1'];   // 4-7: Stil paketi saç boyaları
 const IRIS = ['#56708a', '#5a3d24', '#3f2a1a', '#2a1b12'];   // ten rengine göre göz rengi
 const HAIR = [
   c => `<path d="M28.5 42C25 22 38 12 50 12s25 10 21.5 30c-2-9-7-15-21.5-15S30.5 33 28.5 42z" fill="${c}"/>`,
@@ -99,6 +99,10 @@ const KITS = {
   capraz: c => `<path d="M22 84.5 35 79l44 31H57z" fill="${c}" opacity=".92"/>`,
 };
 const mixc = (a, b, t) => { const f = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }, A = f(a), B = f(b); return '#' + A.map((v, k) => Math.round(v + (B[k] - v) * t).toString(16).padStart(2, '0')).join(''); };
+// Stil paketi dövmeleri (boyunda): 1 yıldız, 2 yazı, 3 kabile
+const TAT = ['', '<path d="M50 66.5l1.5 3.2 3.4.4-2.5 2.3.7 3.4-3.1-1.7-3.1 1.7.7-3.4-2.5-2.3 3.4-.4z" fill="#1d2a3a" opacity=".55"/>',
+  '<path d="M44.5 69.5q2-1.5 3 0t3 0 3 0 3 0M45.5 73q2-1.3 3 0t3 0 3 0" stroke="#1d2a3a" stroke-width="1.1" fill="none" opacity=".55" stroke-linecap="round"/>',
+  '<path d="M43 76q4-6 7-10 3 4 7 10M46 76q2-3.5 4-6 2 2.5 4 6" stroke="#1d2a3a" stroke-width="1.6" fill="none" opacity=".55" stroke-linejoin="round"/>'];
 // x: { num, beard, glasses, pat forma deseni, mood 'joy'|'ang'|'tir', age yaş, cap kaptan bandı, hurt sargı }
 export function avatar(look = {}, c1 = '#3a3f47', c2 = '#f2f2f2', x = {}) {
   const sk = SKIN[look.skin ?? 1], age = x.age || 0, hci = look.hc ?? 0, hc = age >= 35 && hci < 3 ? mixc(HAIRC[hci], '#d8d2c8', .38) : HAIRC[hci], hr = HAIR[look.hair ?? 0] || HAIR[0], hair = Array.isArray(hr) ? hr[0] : hr, back = Array.isArray(hr) ? hr[1](hc) : '', bd = x.beard ? 2 : look.beard || 0;
@@ -123,6 +127,7 @@ export function avatar(look = {}, c1 = '#3a3f47', c2 = '#f2f2f2', x = {}) {
     <path d="M30.5 91h9v4.6c0 3.3-2.2 5-4.5 6-2.3-1-4.5-2.7-4.5-6z" fill="${c2}" stroke="rgba(0,0,0,.35)" stroke-width="1"/><path d="M33 93.5h4M33 96h4" stroke="${c1}" stroke-width="1.1" opacity=".8"/>
     ${x.cap ? '<path d="M77.5 86.5l11.5 8-1.6 6.5-12.4-7.5z" fill="#ffd23f" stroke="rgba(0,0,0,.35)" stroke-width="1"/>' : ''}
     <rect x="42" y="58" width="16" height="22" rx="6" fill="${sk}"/><rect x="42" y="64" width="16" height="9" fill="#000" opacity=".13"/>
+    ${TAT[look.tat || 0] || ''}
     <circle cx="29" cy="45" r="4.5" fill="${sk}"/><circle cx="71" cy="45" r="4.5" fill="${sk}"/><path d="M29.6 42.6q-2.4 2.4 0 5M70.4 42.6q2.4 2.4 0 5" stroke="#000" opacity=".2" stroke-width="1.2" fill="none" stroke-linecap="round"/>
     <ellipse cx="50" cy="42" rx="21" ry="25" fill="${sk}"/>
     <path d="M50 17c12 0 21 11 21 25s-9 25-21 25z" fill="#000" opacity=".07"/><ellipse cx="42" cy="31" rx="9" ry="5.5" fill="#fff" opacity=".1"/>
