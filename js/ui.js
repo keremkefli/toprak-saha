@@ -500,7 +500,7 @@ async function bildAsk() {
   busy = true;
   try {
     const k = await dialog({ art: bildArt(), k: tt('Bildirimler'), t: tt('Maç günü haber vereyim mi?'),
-      body: `<p>${tt('Derbi haftası, transfer dönemi ya da günlük ödül serin bozulmak üzereyken kısa bir haber gelir. Günde en fazla bir tane, akşam saatinde; oyundayken hiç gelmez.')}</p>`,
+      body: `<p>${tt('Derbi haftası, transfer dönemi ya da günlük ödül serin bozulmak üzereyken kısa bir haber gelir. Ara verirsen günde üç tane (öğle, akşamüstü, akşam), üç gün boyunca; oyundayken hiç gelmez.')}</p>`,
       opts: [{ t: tt('Evet, haber ver'), s: tt('Ara verirsem hatırlat') }, { t: tt('Şimdilik hayır'), s: tt('Ayarlar > Bildirimler bölümünden açabilirsin') }], auto: 1 });
     if (k === 0) await bildOn(); else BL.decline();
   } finally { busy = false; render(); }

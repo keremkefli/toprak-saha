@@ -6,8 +6,8 @@
 //     sonra Ayarlar > Bildirimler'den açılıp kapanır.
 //   - Oyun açıkken bildirim gelmez: uygulama öne gelince bekleyenler silinir, arka plana geçince oyunun o anki
 //     durumuna göre yeniden kurulur. Düzenli oynayan oyuncu hiç bildirim görmez; yalnız ara verince gelir.
-//   - En fazla üç bildirim, hepsi 19:30'da (gece ve sabah yok, günde en fazla bir): en az 8 saat sonraki ilk 19:30,
-//     ondan 2 gün ve 6 gün sonra.
+//   - Günde üç bildirim (12:30, 17:30, 20:30; gece ve sabah yok), üç gün boyunca: en fazla dokuz. İlki oyundan çıktıktan
+//     en az 2 saat sonraki ilk saatte. Üç gün içinde oyuna dönen için bekleyenler silinir, sayım yeniden başlar.
 //   - İçerik kariyerin durumundan seçilir: günlük ödül serisi, derbi, transfer dönemi, sakatlık, altyapı, şampiyonluk
 //     ya da düşme yarışı, rakibin, ailen, basın.
 import { tt } from './i18n.js';
@@ -17,7 +17,7 @@ import { APP, MOCK } from './gelir.js';
 const NAT = () => globalThis.TS_NATIVE || null;
 const LS = typeof localStorage !== 'undefined' ? localStorage : null;
 const K = 'ts_bild';                       // { s: 'evet' | 'hayir', t: ISO }
-const SAAT = [19, 30];
+const SAATLER = [[12, 30], [17, 30], [20, 30]], GUN = 3;   // günde üç bildirim, üç gün
 
 const prefOku = () => { try { const o = JSON.parse(LS.getItem(K)); return o && (o.s === 'evet' || o.s === 'hayir') ? o.s : null; } catch (e) { return null; } };
 const prefYaz = s => { try { LS.setItem(K, JSON.stringify({ s, t: new Date().toISOString() })); } catch (e) { /* dolu */ } };
@@ -56,10 +56,15 @@ export function decline() { soruldu = true; prefYaz('hayir'); kur([]); }
 // ---------- içerik ----------
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const dene = f => { try { return f(); } catch (e) { return null; } };
-// İlk akşam: en az 8 saat sonraki ilk 19:30 (sabah ya da gece oynayana o akşam, öğleden sonra oynayana yarın akşam); n: ondan kaç gün sonra
-// Yalnız test derlemesi (ODEME=test): bildirimler arka plana geçtikten 1, 3 ve 7 dakika sonra gelir (telefonda denemek için)
+// Bildirim saatleri: şu andan en az 2 saat sonraki ilk saatten başlayıp sırayla GUN × 3 saat
+// Yalnız test derlemesi (ODEME=test): bildirimler arka plana geçtikten sonra dakikada bir gelir (telefonda denemek için)
 const HIZLI = !!(globalThis.TS_KABUK && globalThis.TS_KABUK.odeme === 'test');
-const gun = n => { if (HIZLI) return Date.now() + (n + 1) * 60e3; const d = new Date(); d.setHours(SAAT[0], SAAT[1], 0, 0); while (d.getTime() - Date.now() < 8 * 3600e3) d.setDate(d.getDate() + 1); d.setDate(d.getDate() + n); return d.getTime(); };
+function saatler() {
+  const n = GUN * SAATLER.length; if (HIZLI) return Array.from({ length: n }, (_, i) => Date.now() + (i + 1) * 60e3);
+  const out = [], d = new Date(); d.setHours(0, 0, 0, 0);
+  for (let g = 0; out.length < n && g < GUN + 2; g++, d.setDate(d.getDate() + 1)) for (const [h, m] of SAATLER) { const t = new Date(d); t.setHours(h, m, 0, 0); if (t.getTime() - Date.now() >= 2 * 3600e3 && out.length < n) out.push(t.getTime()); }
+  return out;
+}
 
 function durum() {
   const s = G.S, o = { s, ad: String(s.name || '').split(' ')[0] };
@@ -92,38 +97,53 @@ function birinci(o) {
   if (d && d.ok) return { title: tt('🎁 Günlük ödülün hazır'), body: tt('Bugünkü ödülünü al, yeni seriye başla.') };
   return { title: tt('⚽ Antrenman sahası açıldı'), body: tt`Takım arkadaşların ısınmaya başladı. ${o.ad}, sen neredesin?` };
 }
-// 2 gün sonra: kariyerdeki insanlar
-function ikinci(o) {
+// Kariyerdeki insanlar
+function insanlar(o) {
   const s = o.s, r = s.rival && s.rival.n;
   const a = [
-    { title: tt('📣 Hoca seni soruyor'), body: tt('"Üç gündür idmanda yok, haberi olan var mı?"') },
+    { title: tt('📣 Hoca seni soruyor'), body: tt('"Bugün idmanda yok, haberi olan var mı?"') },
     { title: tt('📱 Ailenden mesaj var'), body: tt('"Maçını izleyecektik, ne zaman oynuyorsun?"') },
+    { title: tt('👟 Takım arkadaşın yazdı'), body: tt('"Akşam halı saha var, kadro eksik. Geliyor musun?"') },
   ];
   if (r && !s.aka) a.push({ title: tt`😤 ${r} boş durmuyor`, body: tt('Sen yokken ekstra idman yapıyor. Forma sırası değişmesin.') });
-  return pick(a);
+  if (s.agent) a.push({ title: tt('💼 Menajerin aradı'), body: tt('"Bir kulüp seni soruyor. Konuşmamız lazım, telefonu aç."') });
+  return a;
 }
-// 6 gün sonra: basın ve taraftar
-function ucuncu(o) {
-  return pick([
-    { title: tt`📰 Manşet: "${o.ad} nerede?"`, body: tt('Taraftar seni soruyor. Bir haftalık sessizlik yeter mi?') },
+// Basın, taraftar, sosyal medya
+function cevre(o) {
+  return [
+    { title: tt`📰 Manşet: "${o.ad} nerede?"`, body: tt('Taraftar seni soruyor. Sessizlik ne kadar sürecek?') },
     { title: tt('🎺 Tribünlerde adın söyleniyor'), body: tt`"${o.ad}, ${o.ad}!" Taraftar dönüşünü bekliyor.` },
-  ]);
+    { title: tt('📲 Takipçilerin bekliyor'), body: tt('Son paylaşımın hâlâ konuşuluyor. Yenisi ne zaman?') },
+    { title: tt('⚽ Mahallede senin formanla oynuyorlar'), body: tt`Toprak sahadaki çocuklar "${o.ad} benim!" diye kavga ediyor.` },
+  ];
 }
+// Sıra: önce en güçlü sebep, sonra insanlar ve çevre dönüşümlü; aynı bildirim tekrar etmez (havuz biterse baştan)
+function karisik(o, n) {
+  const A = shuffle(insanlar(o)), C = shuffle(cevre(o)), out = [birinci(o)];
+  while (out.length < n && (A.length || C.length)) { const x = (out.length % 2 ? A : C).shift() || (A.shift() || C.shift()); if (x) out.push(x); }
+  for (let i = 0; out.length < n; i++) out.push(out[i % out.length]);
+  return out;
+}
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // Teknik direktör, menajer, okul sahibi, yorumcu kariyerleri
 function yonetici() {
   return [
     { title: tt('📋 Yönetim kurulu toplanıyor'), body: tt('Başkan bu haftaki planını görmek istiyor.') },
     { title: tt('📞 Cevapsız aramaların var'), body: tt('Menajerler ve gazeteciler sana ulaşmaya çalışıyor.') },
-    { title: tt('📰 Spor sayfaları seni yazıyor'), body: tt('Bir haftadır ortada yoksun. Kulislerde adın konuşuluyor.') },
+    { title: tt('📰 Spor sayfaları seni yazıyor'), body: tt('Birkaç gündür ortada yoksun. Kulislerde adın konuşuluyor.') },
+    { title: tt('📊 Haftanın raporu masanda'), body: tt('Rakamlar hazır. Bir göz atmadan karar verilmiyor.') },
+    { title: tt('🤝 Yeni bir görüşme talebi'), body: tt('Biri seninle masaya oturmak istiyor. Ajandan boş mu?') },
+    { title: tt('📺 Yayıncılar seni arıyor'), body: tt('Bu haftaki programa konuk olarak seni istiyorlar.') },
   ];
 }
 
 export function liste() {
   const s = G.S;
-  if (!s || s.over) return [{ id: 101, at: gun(1), title: tt('⚽ Yeni bir hikâye seni bekliyor'), body: tt('81 ilden biri, sıfırdan bir kariyer. Bu sefer nereye kadar çıkacaksın?') }];
-  if (s.mgr) { const y = yonetici(); return [{ id: 101, at: gun(0), ...y[0] }, { id: 102, at: gun(2), ...y[1] }, { id: 103, at: gun(6), ...y[2] }]; }
-  const o = durum();
-  return [{ id: 101, at: gun(0), ...birinci(o) }, { id: 102, at: gun(2), ...ikinci(o) }, { id: 103, at: gun(6), ...ucuncu(o) }];
+  if (!s || s.over) return [{ id: 101, at: saatler()[3], title: tt('⚽ Yeni bir hikâye seni bekliyor'), body: tt('81 ilden biri, sıfırdan bir kariyer. Bu sefer nereye kadar çıkacaksın?') }];
+  const T = saatler();
+  const ic = s.mgr ? (y => T.map((_, i) => y[i % y.length]))(shuffle(yonetici())) : karisik(durum(), T.length);
+  return T.map((at, i) => ({ id: 101 + i, at, ...ic[i] }));
 }
 
 // ---------- zamanlama: öne gelince sil, arka plana geçince kur ----------
