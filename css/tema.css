@@ -610,6 +610,11 @@ html, body { background: #07090d; -webkit-font-smoothing: antialiased; }
 .y-btn.y-y, .y-btn.y-o, .y-btn.y-g { color: #2a1800; }
 .y-adb { text-align: left; }
 .y-pips { margin-left: auto; }
+/* Çift hamle: hak çizgilerinin yanında sessiz ×2 düğmesi (mağaza sürümü) */
+.y-x2 { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; padding: 2px 7px 2px 5px; border-radius: 99px; border: 1px solid rgba(255, 210, 63, .35); background: transparent; color: rgba(255, 210, 63, .75); font: 700 11px/1.2 inherit; letter-spacing: .02em; cursor: pointer; }
+.y-x2 .ic { width: 11px; height: 11px; }
+.y-x2:hover, .y-x2:focus-visible { color: var(--ye); border-color: var(--ye); }
+.y-x2.on { cursor: default; color: #2a1800; background: var(--ye); border-color: var(--ye); padding: 2px 7px; }
 .y-rb { color: var(--tx); }
 
 /* ---------- 4. eski parçalar: yeni yapıya geçmemiş kartlar aynı dile ---------- */

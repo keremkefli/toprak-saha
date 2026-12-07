@@ -247,6 +247,9 @@ main { display: grid; gap: 12px; }
 .opt:not(:disabled):hover { border-color: var(--or); background: #2c251f; }
 .opt:not(:disabled):active { transform: scale(.98); }
 .opt b { font-weight: 600; font-size: 15.5px; }
+.opt.sel, .opt.sel:not(:disabled):hover { border-color: var(--or); background: rgba(255, 106, 43, .16); box-shadow: inset 3px 0 0 var(--or); }
+.opt.on, .opt.on:not(:disabled):hover { border-color: var(--or); background: var(--or); } .opt.on b, .opt.on small, .opt.on .ic { color: #1a0f05; }
+.opt .optn { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: var(--or); color: #1a0f05; font: 800 12px/1.3 inherit; font-style: normal; }
 .opt.ghost { background: transparent; border-color: var(--ln); } .opt.ghost b { color: var(--mu); }
 .opt.sm { margin-top: 4px; }
 .chg { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1197,6 +1200,10 @@ html, body { background: #050609; }
 .pmini b { position: relative; font: 900 15px/1 var(--fh); text-transform: uppercase; text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
 .prd .pv.per { display: flex; align-items: flex-end; justify-content: center; padding-top: 12px; background: linear-gradient(140deg, #2a1d4a, #0b0e14); }
 .prd .pv.per > span { width: 76px; height: 96px; margin: 0 -8px; } .prd .pv.per > .kid { width: 66px; height: 80px; }
+.pw.akpw { position: relative; } .pw.akpw em { position: absolute; top: -2px; bottom: -2px; width: 2px; background: rgba(255, 255, 255, .45); border-radius: 1px; }
+.prd .pv.hmv { display: flex; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(140deg, #2a2208, #0b0e14); color: var(--ye); }
+.prd .pv.hmv > div { display: grid; justify-items: center; gap: 8px; } .prd .pv.hmv small { font-size: 11px; color: #e9d9a6; }
+.hmr { display: flex; gap: 4px; } .hmr i { width: 16px; height: 8px; border-radius: 2px; background: rgba(255, 255, 255, .25); transform: skewX(-20deg); } .hmr i.on { background: var(--ye); box-shadow: 0 0 8px rgba(255, 210, 63, .6); }
 .prd .pv.cele { background: linear-gradient(140deg, #3a0b12, var(--or)); display: flex; align-items: flex-end; justify-content: flex-end; }
 .prd .pv.cele .pme { width: 130px; height: 140px; margin-right: 10px; }
 .prd .pv.cele .celt { position: absolute; left: 14px; top: 16px; display: grid; gap: 6px; justify-items: start; }
