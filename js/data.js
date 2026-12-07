@@ -571,9 +571,9 @@ export const PTAG = { formsuz: tt('Formsuz'), duzenli: tt('Düzenli oyuncu'), yu
 // lt: menajerin seninle çalışması için en az hangi lig seviyesinde oynaman gerekir (ltw: kadın dünyası). İyi menajer amatöre bakmaz.
 export const AGENTS = [
   { n: 'Kemal Aksoy', d: tt('Mahallenin abisi. Az komisyon, az bağlantı.'), cut: .05, pw: .2, hi: tt('"Söyle bakalım, dinliyorum."') },
-  { n: 'Selin Karaca', lt: 5, ltw: 3, d: tt('Ligleri iyi tanır. Dengeli seçim.'), cut: .10, pw: .55, hi: tt('"Rakamlar önümde. Ne konuşuyoruz?"') },
-  { n: 'Viktor Lang', lt: 3, ltw: 2, d: tt('Avrupa bağlantılı ağır top. Pahalı.'), cut: .15, pw: .95, hi: tt('"Kısa tut, üç telefon bekliyor."') },
-  { n: 'Deniz Arman', lt: 2, ltw: 1, d: tt('Yıldızların menajeri. Kapıları tekmeyle açar; payı da ona göre.'), cut: .2, pw: 1.25, rep: 60, hi: tt('"Yıldızım, bugün kimin kapısını çalıyoruz?"') },
+  { n: 'Selin Karaca', lt: 5, ltw: 3, yas: 18, d: tt('Ligleri iyi tanır. Dengeli seçim.'), cut: .10, pw: .55, hi: tt('"Rakamlar önümde. Ne konuşuyoruz?"') },
+  { n: 'Viktor Lang', lt: 3, ltw: 2, yas: 20, d: tt('Avrupa bağlantılı ağır top. Pahalı.'), cut: .15, pw: .95, hi: tt('"Kısa tut, üç telefon bekliyor."') },
+  { n: 'Deniz Arman', lt: 2, ltw: 1, yas: 22, d: tt('Yıldızların menajeri. Kapıları tekmeyle açar; payı da ona göre.'), cut: .2, pw: 1.25, rep: 60, hi: tt('"Yıldızım, bugün kimin kapısını çalıyoruz?"') },
   { n: 'Amcan', d: tt('Aileden biri. Seni kandırmaz ama kimseyi de tanımaz.'), cut: .03, pw: .08, hi: tt('"Çayı koydum, anlat."') },
 ];
 

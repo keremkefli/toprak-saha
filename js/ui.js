@@ -9,6 +9,7 @@ import { ic, avatar, persona, crestSvg, radar, ring, PERS, SKIN, HAIRC, HAIRS, e
 import { sfx, spiker } from './sfx.js';
 import * as CL from './cloud.js';
 import * as GL from './gelir.js';
+import * as BL from './bildirim.js';
 
 const app = document.getElementById('app'), $modal = document.getElementById('modal'), $mini = document.getElementById('mini'), $toast = document.getElementById('toast');
 const $ = s => document.querySelector(s);
@@ -40,7 +41,7 @@ function dialog({ art = '', k = '', t = '', body = '', opts, auto, cls = '', gri
     if (page) { $modal.innerHTML = yPage(page, opts); yCount($modal); }
     else if (ya) $modal.innerHTML = yEvCard(ya, k, t, body, opts, grid, timer);
     else $modal.innerHTML = tt`<div class="sheet ${cls}">${art}<div class="sh-in">${k ? tag(k) : ''}${t ? tt`<h3>${esc(t)}</h3>` : ''}<div class="mbody">${body}</div>${timer ? `<div class="tmr" style="--t:${timer}s"><i></i></div>` : ''}
-      <div class="opts ${grid ? 'grid' : ''}">${opts.map((o, i) => tt`<button class="opt ${o.c || ''}" data-a="dlg" data-v="${i}" ${o.dis ? 'disabled' : ''}>${o.i ? ic(o.i, 20) : ''}<span><b>${esc(o.t)}</b>${o.s ? tt`<small>${esc(o.s)}</small>` : ''}</span></button>`).join('')}</div></div></div>`;
+      <div class="opts ${grid ? 'grid' : ''}">${opts.map((o, i) => tt`<button class="opt ${o.c || ''}" data-a="dlg" data-v="${i}" ${o.dis ? 'disabled' : ''}>${o.i ? ic(o.i, 20) : ''}<span><b>${esc(o.t)}</b>${o.s ? tt`<small>${esc(o.s)}</small>` : ''}</span>${o.n ? `<em class="optn">${esc(o.n)}</em>` : ''}</button>`).join('')}</div></div></div>`;
     $modal.hidden = false; $modal.scrollTop = 0;
     if (timer) setTimeout(() => { if (dres === res) { $modal.hidden = true; dres = null; res(tdef); } }, timer * 1000);   // süre dolunca varsayılan seçenek
   });
@@ -399,13 +400,15 @@ const gauge = (v, icon, l, cls = '') => tt`<div class="gg ${cls}">${ring(v, icon
 function rk(id, f) { const st = G.standing(id); if (!st) return ''; return `<small class="rk">${f.cup ? esc(st.lname) + ' · ' + tt`${st.pos}. sıra` : tt`${st.pos}. sıra` + ' · ' + tt`${st.pts} puan`}</small>`; }
 // Altyapı kartı: bu haftanın gençler maçı, sezon karnesi ve A takıma yakınlık
 function akaCard() {
-  const s = G.S, a = s.aka, f = G.akaFixture(), c = G.club(s.clubId), pr = Math.round(a.pr);
+  const s = G.S, a = s.aka, f = G.akaFixture(), c = G.club(s.clubId), pr = Math.round(a.pr), idn = G.akaIdmanNext(), links = G.akaLinks();
   return tt`<section class="vsc aka"><div class="vs-h"><span>${tag(tt`${a.lvl} Ligi`, 'ye')}</span><span class="where">${ic('shield', 14)} ${tt('Altyapı')}</span></div>
     ${f ? tt`<div class="vs3">${cl(s.clubId, `${crest(s.clubId, 44)}<b>${esc(c.n)} ${a.lvl}</b>`, 'side')}<div class="mid"><b>VS</b></div>${cl(f.opp, `${crest(f.opp, 44)}<b>${esc(G.club(f.opp).n)} ${a.lvl}</b>`, 'side')}</div>` : tt`<p class="note">Bu hafta gençler maçı yok.</p>`}
     <div class="kv">${ic('chart', 16)}<span>Bu sezon</span><b>${a.apps} maç · ${a.g} gol · ${a.a} asist</b></div>
-    <div class="kv">${ic('up', 16)}<span>A takıma yakınlık${a.lvl === 'U19' || a.lvl === 'U21' ? tt` · gereken güç ${G.akaNeed()}, sen ${G.OVR()}` : ''}</span><b>%${pr}</b></div><div class="pw"><i style="width:${pr}%"></i></div>
+    <div class="kv">${ic('up', 16)}<span>A takıma yakınlık · gereken güç ${G.akaNeed()}, sen ${G.OVR()}</span><b>%${pr}</b></div><div class="pw akpw"><i style="width:${pr}%"></i>${[G.AKA_ESIK.U17, G.AKA_ESIK.U19, G.AKA_ESIK.U21].map(x => `<em style="left:${x}%"></em>`).join('')}</div>
+    <div class="kv">${ic('train', 16)}<span>${tt('A takımla idman')}</span><b>${idn == null ? tt`yakınlık %${G.AKA_IDMAN} olunca` : idn === 0 ? tt('bu hafta') : tt`${idn} hafta sonra`}</b></div>
+    ${links.length ? `<div class="kv">${ic('swap', 16)}<span>${tt('Bağlantılı kulüpler')}</span><b>${links.map(x => esc(G.club(x).n)).join(', ')}</b></div>` : ''}
     ${a.plan ? `<div class="kv">${ic('star', 16)}<span>${tt('Kulübün sözü')}</span><b>${a.rol === '11' ? tt('İlk 11') : tt('Rotasyon')}</b></div><p class="mut sm">${G.AKAPLAN[a.plan]}</p>` : ''}
-    <p class="mut sm">${a.lvl === 'U16' || a.lvl === 'U17' ? tt('Basamaklar: U16, U17, U19, U21. İyi maçlar seni erken yükseltir; yaşın büyüyünce zaten geçersin.') : tt('U19 ve U21\'de parlarsan A takım çağırır. 21 yaşına kadar profesyonel sözleşme gelmezse başka kulübe gidersin.')} ${tt('Transfer döneminde büyük kulüplerin gençler takımları teklif yapabilir.')}</p></section>`;
+    <p class="mut sm">${tt('Yaş beklemezsin: yakınlık %30 olunca U17, %55 olunca U19, %75 olunca U21. %100 olunca gücün de yetiyorsa A takımdasın.')} ${tt('İyi oynarsan transfer döneminde bağlantılı kulüpler kiralık ister; büyük kulüplerin gençler takımları da teklif yapabilir.')}</p></section>`;
 }
 // Babanın kartı: onun kariyeri ve seninki yan yana (ilk sezonlarda ana sayfada)
 function parentCard() {
@@ -476,14 +479,33 @@ function gecisShow() {
   if (AUTO) return Promise.resolve(true);
   return new Promise(res => {
     const d = document.createElement('div'); d.className = 'adov'; let n = 5;
-    d.innerHTML = `<div class="adbx"><small>${tt('Test reklamı')}</small><div class="adsp">${ic('eye', 56)}</div><b>${tt('Maç arası reklam')}</b><p>${tt('Gerçek sürümde burada her üç maçta bir tam ekran reklam çıkar. Reklamsız + VIP ile kalkar.')}</p><button class="btn" disabled>${n}</button></div>`;
+    d.innerHTML = `<div class="adbx"><small>${tt('Test reklamı')}</small><div class="adsp">${ic('eye', 56)}</div><b>${tt('Maç arası reklam')}</b><p>${tt('Gerçek sürümde burada oyunda her beş haftada bir tam ekran reklam çıkar. Reklamsız + VIP ile kalkar.')}</p><button class="btn" disabled>${n}</button></div>`;
     document.body.appendChild(d);
     const ok = d.querySelector('button'), t = setInterval(() => { n--; if (n > 0) ok.textContent = n; else { clearInterval(t); ok.disabled = false; ok.textContent = tt('Kapat'); } }, 1000);
     ok.onclick = () => { d.remove(); res(true); };
   });
 }
-// Maç arası: oynanan maç sayılır; ana sayfaya dönünce sırası geldiyse geçiş reklamı (mağaza sürümü, VIP değilse)
+// Hafta arası: oynanan hafta sayılır; ana sayfaya dönünce sırası geldiyse geçiş reklamı (mağaza sürümü, VIP değilse)
 async function adBreak() { if (!AUTO && G.S && GL.interstitialDue()) { busy = true; try { await GL.interstitial(gecisShow); } finally { busy = false; } } }
+// Bildirim izni: birkaç hafta oynadıktan sonra bir kez, hafta bitip ana ekrana dönünce (yalnız mağaza uygulaması).
+// "Evet" derse telefonun kendi izin sorusu çıkar. "Şimdilik hayır" bir daha kendiliğinden sorulmaz; Ayarlar'dan açılır.
+const bildArt = () => tt`<div class="art t-life"><div class="art-ic">${ic('phone', 150)}</div><span class="art-n">${tt('Bildirimler')}</span></div>`;
+async function bildOn() {
+  const ok = await BL.enable();
+  toast(ok ? tt('Bildirimler açık: ara verirsen haber veririz') : tt('Bildirim izni verilmedi. Telefonun ayarlarından açabilirsin.'), ok ? 'star' : 'alert');
+  return ok;
+}
+async function bildAsk() {
+  if (AUTO || !G.S || !BL.askDue()) return;
+  busy = true;
+  try {
+    const k = await dialog({ art: bildArt(), k: tt('Bildirimler'), t: tt('Maç günü haber vereyim mi?'),
+      body: `<p>${tt('Derbi haftası, transfer dönemi ya da günlük ödül serin bozulmak üzereyken kısa bir haber gelir. Günde en fazla bir tane, akşam saatinde; oyundayken hiç gelmez.')}</p>`,
+      opts: [{ t: tt('Evet, haber ver'), s: tt('Ara verirsem hatırlat') }, { t: tt('Şimdilik hayır'), s: tt('Ayarlar > Bildirimler bölümünden açabilirsin') }], auto: 1 });
+    if (k === 0) await bildOn(); else BL.decline();
+  } finally { busy = false; render(); }
+}
+const bildOpt = () => (BL.can() ? `<button class="opt sm hv-ayar" data-a="bild">${ic('phone', 20)}<span><b>${tt('Bildirimler')}</b><small>${BL.pref() === 'evet' ? tt('Açık · ara verirsen haber verir') : tt('Kapalı')}</small></span></button>` : '');
 // Kişiselleştirilmiş reklam izni (KVKK açık rıza): UMP formunun çıkmadığı ülkelerde ilk reklamdan önce ve Ayarlar'dan.
 // İki seçenek eşit ağırlıkta; izin vermemek ödülü engellemez.
 async function adAsk() {
@@ -534,7 +556,8 @@ function vStore() {
   const buy = id => (GL.owns(id) ? `<div class="buy ok">${ic('check', 20)} ${tt('Satın alındı')}</div>` : `<button class="buy" data-a="iap" data-v="${id}"><span>${GL.price(id)}</span><small>${tt('tek seferlik')}</small></button>`);
   const li = (i, t) => `<li>${ic(i, 18)}${t}</li>`;
   const mini = (t, p, bg) => `<div class="pmini" style="background:${bg}"><span>${p}</span><b>${t}</b></div>`;
-  const [vp, sp, ep, kp] = ['vip', 'senaryo', 'efsane', 'kutlama'].map(prod);
+  const [vp, sp, ep, kp, hp] = ['vip', 'senaryo', 'efsane', 'kutlama', 'hamle'].map(prod);
+  const hpip = (n, on) => `<span class="hmr">${Array.from({ length: n }, () => `<i class="${on ? 'on' : ''}"></i>`).join('')}</span>`;
   return `<div class="store">
     <div class="shoph"><button class="icb back" data-a="storex" aria-label="${tt('Geri')}">${ic('right', 22)}</button><h1>${tt('Kulüp')}<br><span>${tt('Mağazası')}</span></h1><p>${tt('Bir kez al, hep senin. Abonelik yok.')}</p><svg class="awn y-awn" viewBox="0 0 170 120" aria-hidden="true"><g transform="rotate(-8 85 60)">${[0, 1, 2, 3, 4].map(i => `<path d="M${10 + i * 30} 20h30v26a15 15 0 0 1-30 0z" fill="${i % 2 ? '#fff' : '#c8102e'}"/>`).join('')}<rect x="10" y="10" width="150" height="12" rx="3" fill="#7a0a1c"/><rect x="18" y="60" width="134" height="60" rx="6" fill="#1a1d22"/><rect x="30" y="70" width="44" height="40" rx="4" fill="#ffd23f" opacity=".85"/><rect x="84" y="70" width="56" height="18" rx="3" fill="#2fbf71" opacity=".85"/><rect x="84" y="92" width="56" height="18" rx="3" fill="#58a6ff" opacity=".85"/></g></svg></div>
     <div class="stack">
@@ -545,6 +568,8 @@ function vStore() {
         <div class="prb"><div class="pt1"><b>${sp.n()}</b><span class="chip">${tt('3 senaryo')}</span></div><ul>${li('shield', tt('Kurtarıcı: en zayıf takımı küme düşmekten kurtar'))}${li('med', tt('Dönüş: ağır sakatlıktan sonra eski hâline dön'))}${li('star', tt('Son dans: 35 yaşında, son sezonunda zirveye oyna'))}</ul>${buy('senaryo')}</div></div>
       <div class="prd"><div class="pv per">${['hoca', 'baskan', 'menajer', 'basin'].map(k => `<span>${persona(k, s ? G.club(s.clubId) : null, G.KW)}</span>`).join('')}<span class="kid">${avatar({ skin: look.skin, hair: 1, hc: look.hc }, c1, c2, { age: 16 })}</span></div>
         <div class="prb"><div class="pt1"><b>${ep.n()}</b><span class="chip">${tt('emeklilik sonrası')}</span></div><ul>${li('whistle', tt('Teknik direktör, başkan ya da menajer ol'))}${li('mic', tt('Yorumcu koltuğuna otur, futbol okulu aç'))}${li('users', tt('Çocuğunun kariyerini oyna'))}</ul>${buy('efsane')}</div></div>
+      <div class="prd"><div class="pv hmv"><div>${hpip(3)}<small>${tt('Haftada 3–4 hak')}</small></div>${ic('right', 22)}<div>${hpip(6, 1)}<small>${tt('Haftada 6–8 hak')}</small></div></div>
+        <div class="prb"><div class="pt1"><b>${hp.n()}</b><span class="chip">${tt('2 kat hak')}</span></div><ul>${li('train', tt('Her hafta iki kat antrenman, dinlenme, aile, arkadaş'))}${li('bolt', tt('Maç haftası 3 yerine 6, boş hafta 4 yerine 8 hak'))}</ul>${buy('hamle')}</div></div>
       <div class="prd"><div class="pv cele"><span class="pme">${me({ mood: 'joy' })}</span><span class="celt">${['ucak', 'besik', 'dans', 'gozluk'].map(k => `<span class="tagk w">${CELE[k][0]}</span>`).join('')}</span></div>
         <div class="prb"><div class="pt1"><b>${kp.n()}</b><span class="chip">${tt('4 sevinç')}</span></div><ul>${li('star', kp.d())}</ul>${buy('kutlama')}</div></div>
       <button class="rest" data-a="restore">${ic('refresh', 15)} ${tt('Satın alımları geri yükle')}</button>
@@ -594,7 +619,7 @@ function transferCenter() {
     ${watch || tt('<p class="mut sm">Henüz izleyen kulüp yok. İyi form ve menajer ilgiyi artırır.</p>')}
   </section>
   <section class="card">${tag(tt('Menajer'))}<p class="note">${s.agent ? tt`Menajerin ${esc(s.agent.n)}. Değiştirirsen ${G.fmtS(G.agentList()[0].fee)} tazminat ödersin.` : tt('Menajerin yok. Menajer teklifleri ve ücretleri yükseltir, kendini önermeni sağlar.')}</p>${s.agent ? agBtn() : ''}
-    ${G.agentList().map(a => tt`<div class="shop ${a.cur ? 'has' : ''}"><span class="avw sm">${agentAv(a.n)}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)} Pay %${Math.round(a.cut * 100)}${a.rep ? tt` · itibar ${a.rep}+` : ''}${a.lg ? tt` · ${a.lg} ve üstü` : ''}</small></div>${a.cur ? tt`<span class="own">${ic('check', 16)}</span>` : tt`<button class="mini-b" data-a="agent" data-v="${a.i}" ${a.ok && s.money >= a.fee ? '' : 'disabled'}>${a.ok ? tt('Anlaş') : tt('Kilitli')}</button>`}</div>`).join('')}</section>`;
+    ${G.agentList().map(a => tt`<div class="shop ${a.cur ? 'has' : ''}"><span class="avw sm">${agentAv(a.n)}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)} Pay %${Math.round(a.cut * 100)}${a.yas && (s.age < a.yas || s.aka) ? tt` · ${a.yas} yaş ve üstü, altyapı dışı` : ''}${a.rep ? tt` · itibar ${a.rep}+` : ''}${a.lg ? tt` · ${a.lg} ve üstü` : ''}</small></div>${a.cur ? tt`<span class="own">${ic('check', 16)}</span>` : tt`<button class="mini-b" data-a="agent" data-v="${a.i}" ${a.ok && s.money >= a.fee ? '' : 'disabled'}>${a.ok ? tt('Anlaş') : tt('Kilitli')}</button>`}</div>`).join('')}</section>`;
 }
 
 function dreamCard() {
@@ -950,7 +975,7 @@ function vLife() {
     <section class="card hv-ayar">${tag(tt('Tema'))}<div class="thm">${THEMES.map(([k, n, c2]) => `<button class="${theme() === k ? 'on' : ''}" data-a="theme" data-v="${k}"><i style="background:${c2 || 'conic-gradient(#d81e2c, #ffd21a, #0f8a4b, #1c57c4, #d81e2c)'}"></i>${n}</button>`).join('')}</div></section>
     <section class="card hv-ayar">${tag(tt('Dil'))}<div class="seg">${langBtns()}</div></section>
     ${cloudCard()}<button class="opt sm hv-ayar" data-a="exp">${ic('down', 20)}<span><b>${tt('Kaydı dosyaya aktar')}</b></span></button>
-    ${mgrSetBtns()}${adPrefOpt()}${legalOpt()}
+    ${mgrSetBtns()}${bildOpt()}${adPrefOpt()}${legalOpt()}
     <button class="link hv-ayar" data-a="menu">${tt('Ana menü')}</button></div>`;
   }
   return tt`<div class="hvw" data-hv="${V.hv}"><div class="seg">${[['cev', tt('Çevre')], ['para', tt('Para')], ['gor', tt('Görünüm')], ['ayar', tt('Ayarlar')]].map(([k, l]) => tt`<button class="${V.hv === k ? 'on' : ''}" data-a="hv" data-v="${k}">${l}</button>`).join('')}</div>
@@ -977,7 +1002,7 @@ function vLife() {
     <section class="card hv-ayar">${tag(tt('Para birimi'))}<div class="seg">${Object.keys(G.CUR).map(k => tt`<button class="${G.curKey() === k ? 'on' : ''}" data-a="cur" data-v="${k}">${G.CUR[k][0]} ${G.CUR[k][2]}</button>`).join('')}</div><p class="mut sm">Sabit kur: €1 = ₺${G.CUR.EUR[1]} · $1 = ₺${G.CUR.USD[1]}</p></section>
     <section class="card hv-ayar">${tag(tt('Tema'))}<div class="thm">${THEMES.map(([k, n, c]) => tt`<button class="${theme() === k ? 'on' : ''}" data-a="theme" data-v="${k}"><i style="background:${c || 'conic-gradient(#d81e2c, #ffd21a, #0f8a4b, #1c57c4, #d81e2c)'}"></i>${n}</button>`).join('')}</div></section>
     <section class="card hv-ayar">${tag(tt('Dil'))}<div class="seg">${langBtns()}</div></section>
-    ${gfxCard()}${ivCard()}${adPrefOpt()}${legalOpt()}
+    ${gfxCard()}${ivCard()}${bildOpt()}${adPrefOpt()}${legalOpt()}
     ${spiker.ok ? tt`<button class="opt sm hv-ayar" data-a="spk">${ic('mic', 20)}<span><b>Spiker sesi: ${spiker.on ? tt('açık') : tt('kapalı')}</b><small>Maçta goller ve anlar sesli okunur</small></span></button>` : ''}
     <button class="opt sm hv-ayar" data-a="howto">${ic('book', 20)}<span><b>Nasıl oynanır?</b><small>Rehberi baştan göster</small></span></button>
     ${cloudCard()}<button class="opt sm hv-ayar" data-a="kodal">${ic('swap', 20)}<span><b>Aktarım kodunu kopyala</b><small>Başka cihazda giriş ekranında "Kodla yükle"</small></span></button>
@@ -1210,8 +1235,9 @@ function yWeek() {
   const pips = Array.from({ length: G.slots() }, (_, i) => `<i class="${i < s.used ? 'y-u' : ''}"></i>`).join('') + (s.fl.adTr === G.absWeek() ? '<i class="y-ad"></i>' : '');
   const acts = actions().map((a, n) => `<button class="${yc('act', n === 0 && 'big')}" style="--k:${AKC[a.id] || 'var(--or)'}" data-a="act" data-v="${a.id}" ${a.dis || left <= 0 ? 'disabled' : ''}><span class="y-ai">${ik(a.i, n === 0 ? 28 : 24)}</span><b>${a.n}</b><span class="y-fx">${a.e.map(([i, t, g]) => yChip(t, g ? 'g' : 'r', i)).join('')}</span></button>`).join('');
   const adt = adOffers().some(x => x[0] === 'idman') ? `<button class="${yc('act', 'adt', GL.vip() && 'vip')}" data-a="ad" data-v="idman"><span class="y-ai">${ik('train', 24)}<i>${ik(GL.vip() ? 'crown' : 'play', GL.vip() ? 11 : 9)}</i></span><b>${tt('+1 hak')}</b><small>${GL.vip() ? tt('VIP · izlemeden') : tt`reklam · ${GL.adsLeft()}/${GL.AD_MAX}`}</small></button>` : '';
+  const x2 = !GL.APP ? '' : GL.ciftHamle() ? `<span class="y-x2 on" title="${tt('Çift hamle')}">×2</span>` : `<button class="y-x2" data-a="x2" aria-label="${tt('Çift hamle')}">${ik('bolt', 11)}×2</button>`;
   const W = G.winInfo(), twl = W.open ? (W.last ? tt`Transfer döneminde son gün · pencere ${W.end} gece kapanıyor` : tt`Transfer dönemi açık · son gün ${W.end}`) : tt`Transfer dönemi kapalı · açılış ${W.start}`;
-  return Y`<section class="pn"><div class="ph"><span class="pi">${ik('cal', 17)}</span><b>Bu hafta</b><div class="pips">${pips}</div></div><div class="y-tw${W.open ? ' twon' : ''}${W.last ? ' twl' : ''}">${ik(W.open ? 'swap' : 'lock', 14)}<span>${twl}</span><em>${G.dateStr()} · ${tt`Hafta ${s.week}/${G.WEEKS}`}</em></div><div class="acts">${acts}${adt}</div></section>`;
+  return Y`<section class="pn"><div class="ph"><span class="pi">${ik('cal', 17)}</span><b>Bu hafta</b><div class="pips">${pips}</div>${x2}</div><div class="y-tw${W.open ? ' twon' : ''}${W.last ? ' twl' : ''}">${ik(W.open ? 'swap' : 'lock', 14)}<span>${twl}</span><em>${G.dateStr()} · ${tt`Hafta ${s.week}/${G.WEEKS}`}</em></div><div class="acts">${acts}${adt}</div></section>`;
 }
 // maç ekranı: kısa takım adı, LED saha kenarı panoları (sponsor alanı), oyuncu satırı (canlı not)
 const yAbbr = n => { const w = String(n).replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean); return w.length > 1 ? w.map(x => x[0]).join('').slice(0, 3).toLocaleUpperCase(LC) : String(n).slice(0, 3).toLocaleUpperCase(LC); };
@@ -1288,7 +1314,8 @@ async function playMini(kind, oppR, label, x = {}) {
 
 // ---------- akışlar ----------
 const TI = { bit: 'target', top: 'ball', fiz: 'bolt', kon: 'heart', sav: 'shield', kal: 'shield', zih: 'star', ort: 'flag' };
-const trOpts = list => list.map(t => ({ t: t.n, s: t.a.map(a => ATTR[a]).join(' + '), i: TI[t.id] || 'ball' }));
+// pick: toplu seçimde şimdiye dek seçilenler; seçilen kart renklenir ve kaç kez seçildiği köşesinde yazar
+const trOpts = (list, pick = []) => list.map(t => { const n = pick.filter(x => x === t).length; return { t: t.n, s: t.a.map(a => ATTR[a]).join(' + '), i: TI[t.id] || 'ball', ...(n ? { c: 'sel', n: '×' + n } : {}) }; });
 async function trainFlow() {
   const s = G.S, list = TRAIN.filter(t => !t.pos || t.pos.includes(s.pos)), left = G.slots() - s.used;
   const all = left >= 2 ? [{ t: tt`Tüm hakları kullan · ${left} antrenman`, s: tt('Hepsini şimdi seç; sonra sırayla oyna ya da hızlı geç'), i: 'train' }] : [];
@@ -1315,7 +1342,7 @@ async function trainFlow() {
 async function trainAll(list, n) {
   const s = G.S, pick = [], plan = () => pick.length ? `<div class="tutl">${pick.map((T, k) => `<span>${ic(TI[T.id] || 'ball', 14)}${k + 1}. ${esc(T.n)}</span>`).join('')}</div>` : '';
   for (let k = 0; k < n; k++) {
-    const j = await dialog({ k: tt`Antrenman planı · ${k + 1}/${n}`, t: k ? tt('Sıradaki seans') : tt('İlk seans'), body: plan(), opts: [...trOpts(list), { t: tt('Vazgeç'), c: 'ghost' }] });
+    const j = await dialog({ k: tt`Antrenman planı · ${k + 1}/${n}`, t: k ? tt('Sıradaki seans') : tt('İlk seans'), body: plan(), opts: [...trOpts(list, pick), { t: tt('Vazgeç'), c: 'ghost' }] });
     if (j >= list.length) return;
     pick.push(list[j]);
   }
@@ -1808,7 +1835,7 @@ async function runMatch(fxt, rl, mode) {
   if (!sim && ENVM.tier >= 4 && !M.et) { put(90, tt`Dördüncü hakem tabelayı kaldırdı: +${2 + (M.usG + M.oppG) % 4} dakika.`, '', 'clock'); await wait(500); }
   put(90, tt('Son düdük.'), '', 'whistle'); if (!AUTO) { sfx.whistle(3); sfx.ambOff(); } await wait(800);
   if (M.stam < 15) M.risk = Math.max(M.risk || 1, 1.5);
-  curM = null; natOn = false; if (mode !== 'sim' && !AUTO) GL.matchPlayed(); if (pitch) pitch.stop(); if (stad) stad.stop(); spiker.stop();
+  curM = null; natOn = false; if (pitch) pitch.stop(); if (stad) stad.stop(); spiker.stop();
   const pre = { m: s.money, f: s.fol, mo: s.mo, h: s.rel.hoca, tf: s.rel.taraf, en: s.en };
   const rep = G.postMatch(M), win = M.ko ? tu() > to() || pens === true : M.usG > M.oppG;
   if (!AUTO && fxt.final && win) sfx.trophy();
@@ -2233,7 +2260,7 @@ async function shoutFlow(M) {
   const ks = Object.keys(G.SHOUT), i = await dialog({ k: tt`Talimat · ${M.min}'`, t: tt('Kenardan ne bağıracaksın?'), opts: [...ks.map(k => ({ t: G.SHOUT[k][0], s: G.SHOUT[k][2], i: G.SHOUT[k][1] })), { t: tt('Vazgeç'), c: 'ghost' }], grid: true });
   if (i < ks.length) G.mgrShout(M, ks[i]);
 }
-async function mgrMatchFlow(f, first) { if (!AUTO) GL.matchPlayed();
+async function mgrMatchFlow(f, first) {
   const s = G.S, coachR = s.mgr.role === 'coach', home = f.home || !!f.final, usN = G.club(s.clubId).n, opN = G.club(f.opp).n; let sim = AUTO, pitch = null, feed, sc, mn, tlb;
   const lbl = f.cup ? `${f.name} · ${f.round}` : LMAP[f.lid].name;
   if (!AUTO) {
@@ -2495,7 +2522,9 @@ async function bizStep() {
     busy = false;
     if (G.S) { V.scr = 'hub'; V.tab = goDesk ? 'kar' : 'ev'; if (goDesk) V.kv = 'tr'; goDesk = false; render(); if (!AUTO) window.scrollTo(0, 0); cloudAuto(); }
   }
+  if (!AUTO) GL.weekPlayed();
   await adBreak();   // doğal mola: hafta bitti, ana ekrana dönüldü
+  await bildAsk();
 }
 // Yeni sayfa: görevi bırakınca açılan yollar. true: yeni işe başlandı
 async function sideCareerFlow() {
@@ -2580,7 +2609,7 @@ function sqHome() {
     <div class="btn2"><button class="opt sm" data-a="ctab2" data-v="kadro">${ic('users', 20)}<span><b>${tt('Kadro ve diziliş')}</b><small>${tt('İlk 11, idman, sözleşmeler')}</small></span></button><button class="opt sm" data-a="ctab2" data-v="transfer">${ic('swap', 20)}<span><b>${tt('Transfer')}</b><small>${open ? tt('Oyuncu al, sat, kirala') : tt('Pazarı izle, gözlemci gönder')}</small></span></button></div></section>`;
 }
 // Futbol okulu: öğrencilerle maç günü
-async function kidsMatchFlow() { if (!AUTO) GL.matchPlayed();
+async function kidsMatchFlow() {
   const K = G.kidsMatch();
   await dialog({ art: art('hoca', 'ball', 'club'), k: tt('Maç günü'), t: tt`Rakip: ${K.oppN}`, body: `<p>${tt('Veliler tel örgünün arkasında, çocuklar çizgide. İlk düdük çaldı.')}</p><div class="rate wide"><b>${K.h1[0]} - ${K.h1[1]}</b><small>${tt('İLK YARI')}</small></div>`, opts: [{ t: tt('Soyunma odasına git'), i: 'right' }], auto: 0, cls: 'ev' });
   const c = await sceneDialog((g, t, W2, H2) => lockerDraw(g, t, W2, H2, lockO('ht')), { k: tt('Devre arası'), t: K.h1[0] > K.h1[1] ? tt('Öndesiniz') : K.h1[0] < K.h1[1] ? tt('Geridesiniz') : tt('Beraberlik'), body: `<p>${tt`Gözler sende. ${K.star} formanı çekiştiriyor: "Hocam ben ne yapayım?"`}</p>`, opts: G.KHT.map(o => ({ t: o[0], i: o[1], s: o[2] })), grid: true, auto: 1, cls: 'ev locker' });
@@ -2664,6 +2693,7 @@ async function akaStartFlow() {
 // Altyapılar arası transfer teklifi: altyapı müdürünün sunumu (rol, gelecek planı, takım gücü, ücret). Pencere başına en çok bir kez.
 async function akaOfferFlow() {
   const s = G.S, o = s.ako; o.seen = 1; G.save();
+  if (o.kir) return akaLoanFlow(o);
   const c = G.club(o.id), th = Math.round(G.akaR(o.id, o.lvl)), us = s.aka ? Math.round(G.akaR(s.clubId, o.lvl)) : null;
   const row = (i, k, v) => `<div class="kv">${ic(i, 16)}<span>${k}</span><b>${v}</b></div>`;
   const body = tt`<p>${esc(c.n)} altyapı müdürü masaya bir dosya koydu: "Seni bir süredir izliyoruz. Planımız hazır."</p>`
@@ -2676,7 +2706,22 @@ async function akaOfferFlow() {
     opts: [{ t: tt('İmzala'), s: tt`${c.n} ${o.lvl} takımına geç`, i: 'pen' }, s.aka ? { t: tt('Kulübümde kalıyorum'), s: tt('Sadakat: A takıma yakınlık artar'), i: 'heart', c: 'ghost' } : { t: tt('Yetişkinlerde devam'), s: tt('Amatör ligde boy göstermeyi sürdür'), i: 'ball', c: 'ghost' }] });
   if (j === 0) { G.akaMove(); sfx.sign(); if (!AUTO) toast(tt`${c.n} ${o.lvl} oyuncususun!`, 'pen'); } else G.akaStay();
 }
-async function akaMatchFlow() { if (!AUTO) GL.matchPlayed();
+// Bağlantılı kulübün kiralık teklifi: altyapıdan çıkıp sezon sonuna kadar yetişkin futbolu, dönüşte A takım sözleşmesi
+async function akaLoanFlow(o) {
+  const s = G.S, c = G.club(o.id), me = G.club(s.clubId), pr = Math.round(s.aka.pr);
+  const row = (i, k, v) => `<div class="kv">${ic(i, 16)}<span>${k}</span><b>${v}</b></div>`;
+  const body = tt`<p>${esc(me.n)} altyapı müdürü aradı: "Bağlantılı kulübümüz ${esc(c.n)} seni A takımında oynatmak istiyor. Yetişkin futbolu seni pişirir; döndüğünde kapı açık."</p>`
+    + row('shield', tt('Lig'), esc(LMAP[G.leagueOf(o.id)].name))
+    + row('user', tt('Rol'), o.role === '11' ? tt('İlk 11') : tt('Rotasyon'))
+    + row('chart', tt('Takım gücü'), tt`${Math.round(s.rt[o.id])} · sen ${G.OVR()}`)
+    + row('coin', tt('Haftalık'), G.fmt(o.wage))
+    + row('up', tt('A takıma yakınlık'), `%${pr}`)
+    + `<p class="mut sm">${tt('Sezon sonuna kadar kiralık. Dönüşte kulübünle profesyonel A takım sözleşmesi imzalarsın; kiralıkta parlarsan rotasyon sözü de gelir.')}</p>`;
+  const j = await dialog({ art: clubArt(o.id, tt('Bağlantılı kulüp · kiralık')), k: tt('Kiralık teklifi'), t: tt`${c.n} seni istiyor`, body, cls: 'ev',
+    opts: [{ t: tt('Kiralığa git'), s: tt`${c.n} A takımında oyna`, i: 'swap' }, { t: tt('Altyapıda kalıyorum'), s: tt('A takım yolunu burada sürdür'), i: 'heart', c: 'ghost' }] });
+  if (j === 0) { G.akaMove(); sfx.sign(); if (!AUTO) toast(tt`${c.n} oyuncususun (kiralık)!`, 'pen'); } else G.akaStay();
+}
+async function akaMatchFlow() {
   const s = G.S, f = G.akaFixture(); if (!f) return null;
   const c = G.club(s.clubId), o = G.club(f.opp), usN = `${c.n} ${f.lvl}`, opN = `${o.n} ${f.lvl}`;
   const j = AUTO ? 1 : await dialog({
@@ -2856,7 +2901,9 @@ async function nextStep() {
     busy = false; sfx.ambOff();
     if (G.S) { V.scr = 'hub'; V.tab = goDesk ? 'kar' : 'ev'; if (goDesk) V.kv = 'tr'; goDesk = false; render(); if (!AUTO) window.scrollTo(0, 0); cloudAuto(); }
   }
+  if (!AUTO) GL.weekPlayed();
   await adBreak();   // doğal mola: hafta bitti, ana ekrana dönüldü
+  await bildAsk();
 }
 
 
@@ -3289,7 +3336,7 @@ async function scenStart() {
 // ---------- olaylar ----------
 const grab = () => { const nm = $('#nm'), nu = $('#nu'), nk = $('#nk'); if (nm) C.name = nm.value; if (nu) C.num = G.clamp(+nu.value || 9, 1, 99); if (nk) C.nick = nk.value.trim(); };
 const ACT = {
-  dlg: v => { $modal.hidden = true; const r = dres; dres = null; if (r) r(+v); },
+  dlg: (v, t) => { const r = dres; dres = null; if (!r) return; if (t && t.classList.contains('opt')) { t.classList.add('on'); setTimeout(() => { $modal.hidden = true; r(+v); }, 140); } else { $modal.hidden = true; r(+v); } },
   inbox: () => { V.tab = 'kar'; V.kv = 'tr'; render(); window.scrollTo(0, 0); },
   offer: async v => { if (busy) return; const o = G.inbox()[+v]; if (!o) return; busy = true; try { await offerFlow(o); G.save(); } finally { busy = false; render(); } },
   ocmp: () => dialog({ k: tt('Teklif masası'), t: tt('Karşılaştırma'), body: cmpTable(G.inbox()) + `<p class="note">${tt('Sarı: o satırda en iyisi.')}</p>`, opts: [{ t: tt('Kapat') }], auto: 0 }),
@@ -3300,6 +3347,7 @@ const ACT = {
   },
   store: () => { if (V.scr !== 'store') V.from = V.scr; V.scr = 'store'; render(); window.scrollTo(0, 0); },
   storex: () => { V.scr = V.from || 'title'; render(); window.scrollTo(0, 0); },
+  x2: async () => { if (busy || !prod('hamle')) return; busy = true; try { await need('hamle'); } finally { busy = false; render(); } },
   iap: async v => { if (busy || !prod(v)) return; busy = true; try { await buyFlow(v); } finally { busy = false; render(); } },
   restore: async () => { if (busy) return; busy = true; try { const r = await GL.restore(); toast(r.length ? tt`${r.length} ürün geri yüklendi` : tt('Geri yüklenecek satın alma bulunamadı'), 'check'); } finally { busy = false; render(); } },
   snd: () => { sfx.toggle(); render(); },
@@ -3352,6 +3400,14 @@ const ACT = {
   spk: () => { spiker.toggle(); render(); },
   ...CLOUD_ACT,
   legal: async () => { if (busy) return; busy = true; try { await legalFlow(); } finally { busy = false; } },
+  bild: async () => {
+    if (busy) return; busy = true;
+    try {
+      if (BL.pref() === 'evet') { BL.decline(); toast(tt('Bildirimler kapalı'), 'phone'); }
+      else await bildOn();
+    } finally { busy = false; }
+    render();
+  },
   adpref: async () => {
     if (busy) return; busy = true;
     try {

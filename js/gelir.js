@@ -16,7 +16,7 @@
 //   TS_NATIVE.adChoiceState()   -> 'evet' | 'hayir' | null               kayıtlı tercih (null: henüz sorulmadı)
 //   TS_NATIVE.sponsorUrl        -> 'https://.../sponsor.json'   sponsor alanlarının içerik adresi (isteğe bağlı)
 //
-// Ürün kimlikleri mağazada aynen tanımlanmalı (hepsi tüketilmeyen / non-consumable): vip, senaryo, efsane, kutlama.
+// Ürün kimlikleri mağazada aynen tanımlanmalı (hepsi tüketilmeyen / non-consumable): vip, senaryo, efsane, hamle, kutlama.
 // Test: adrese ?app=1 eklenirse mağaza sürümü sahte mağaza ve sahte reklamla açılır; ?app=0 kapatır.
 import { tt } from './i18n.js';
 
@@ -32,6 +32,7 @@ export const PRODUCTS = [
   { id: 'vip', i: 'crown', n: () => tt('Reklamsız + VIP'), d: () => tt('Maç aralarındaki reklamlar kalkar. Ödüllü reklamların ödülünü izlemeden alırsın; günlük ödül iki kat gelir.'), mock: '₺149,99' },
   { id: 'senaryo', i: 'flag', n: () => tt('Senaryo paketi'), d: () => tt('Kurtarıcı, Dönüş ve Son dans; sonradan eklenecek senaryolar da dahil.'), mock: '₺59,99' },
   { id: 'efsane', i: 'star', n: () => tt('Efsane yolu'), d: () => tt('Emeklilikten sonra hoca, başkan, menajer, yorumcu ya da okul sahibi ol; çocuğunun kariyerini oyna.'), mock: '₺89,99' },
+  { id: 'hamle', i: 'bolt', n: () => tt('Çift hamle'), d: () => tt('Her hafta eylem hakkın iki katına çıkar: 3 yerine 6, 4 yerine 8. Daha çok antrenman, daha çok hayat.'), mock: '₺74,99' },
   { id: 'kutlama', i: 'smile', n: () => tt('Kutlama paketi'), d: () => tt('Dört yeni gol sevinci: uçak, beşik, korner dansı, gözlük.'), mock: '₺29,99' },
 ];
 const KEY = 'ts_ent', ADK = 'ts_ads';
@@ -71,6 +72,8 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMo
 const adState = () => { try { const a = JSON.parse((LS && LS.getItem(ADK)) || '{}'); return a.d === today() ? a : { d: today(), n: 0 }; } catch (e) { return { d: today(), n: 0 }; } };
 export const adsLeft = () => (APP ? Math.max(0, AD_MAX - adState().n) : 0);
 export const vip = () => APP && ent.includes('vip');
+// Çift hamle: haftalık eylem hakkı iki kat. owns() gibi webde açık sayılmaz; web sürümünün dengesi değişmesin diye yalnız mağaza sürümünde.
+export const ciftHamle = () => APP && ent.includes('hamle');
 // ---------- reklam tercihi (KVKK açık rıza) ----------
 // Mağaza sürümünde izni kabuk sorar ve saklar (ts_reklam_onay): ilk ödüllü reklamdan hemen önce kendi sorusu, AB/AEA ve
 // İngiltere'de Google'ın UMP formu. "Evet" denmedikçe reklam kişiselleştirilmemiş (npa) istenir. Web tarafı ayrıca sormaz.
@@ -115,15 +118,15 @@ export async function rewarded(place, show, ask) {
   return ok;
 }
 
-// ---------- geçiş reklamı (maç arası, zorunlu) ----------
-// Oynanan her maç sayılır; her 3 maçta bir, maç bitip ana sayfaya dönülünce tam ekran reklam çıkar. Web sürümünde ve
-// VIP'te hiç yok. Yeni oyuncuya ilk 5 maç reklamsız; iki geçiş reklamı arasında en az 4 dakika. Reklam yüklenemezse
-// (çevrimdışı, stok yok) oyun beklemeden sürer, sayaç bir sonraki maçta yeniden dener. Sayaç cihaz başına: ts_gecis.
-const GK = 'ts_gecis', GECIS_HER = 3, GECIS_ARA = 4 * 60 * 1000;
-const gState = () => { try { const g = JSON.parse((LS && LS.getItem(GK)) || 'null'); if (g && typeof g.n === 'number') return g; } catch (e) { /* bozuk */ } return { n: -2, t: 0 }; };
+// ---------- geçiş reklamı (hafta arası, zorunlu) ----------
+// Oyunda biten her hafta sayılır; her 5 haftada bir, hafta bitip ana sayfaya dönülünce tam ekran reklam çıkar. Web sürümünde
+// ve VIP'te hiç yok. İki geçiş reklamı arasında en az 4 dakika. Reklam yüklenemezse (çevrimdışı, stok yok) oyun beklemeden
+// sürer, sayaç bir sonraki hafta sonunda yeniden dener. Sayaç cihaz başına: ts_gecis.
+const GK = 'ts_gecis', GECIS_HER = 5, GECIS_ARA = 4 * 60 * 1000;
+const gState = () => { try { const g = JSON.parse((LS && LS.getItem(GK)) || 'null'); if (g && typeof g.n === 'number') return g; } catch (e) { /* bozuk */ } return { n: 0, t: 0 }; };
 const gKeep = g => { try { LS && LS.setItem(GK, JSON.stringify(g)); } catch (e) { /* dolu */ } };
 const gOn = () => APP && !vip();
-export function matchPlayed() {
+export function weekPlayed() {   // oyunda bir hafta bitti: beş haftada bir geçiş reklamı
   if (!gOn()) return;
   const g = gState(); g.n++; gKeep(g);
   const N = NAT(); if (N && N.interstitialPrep && g.n >= GECIS_HER - 1) { try { N.interstitialPrep(); } catch (e) { /* kabuk hatası */ } }   // sırası gelmeden yüklensin
