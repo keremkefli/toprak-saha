@@ -755,7 +755,16 @@ canvas.opch { border-radius: 18px; }
 #mini .y-me .y-ma .av { width: 100%; height: 100%; }
 #mini { align-items: center; gap: 10px; }
 #mini canvas { width: 100%; max-width: min(440px, calc((100dvh - 250px) * 360 / 460)); }
-#mini.haspad canvas { max-width: min(440px, calc((100dvh - 390px) * 360 / 460)); }
+#mini.haspad canvas { max-width: min(440px, calc((100dvh - 240px) * 360 / 460)); }
+/* kısa telefon ekranı (Safari araç çubuklarıyla): analog ve düğme küçülür, saha büyür */
+@media (max-height: 720px) {
+  #mini { gap: 8px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  #mini.haspad canvas { max-width: min(440px, calc((100dvh - 210px) * 360 / 460)); }
+  #mini .stick { width: 96px; height: 96px; }
+  #mini .stick::before { inset: 16px; }
+  #mini .stick i { width: 42px; height: 42px; margin: -21px; }
+  #mini .pbtn { width: 82px; height: 82px; font-size: 20px; }
+}
 #mini.haspad .y-anf { display: none; }
 
 /* ---- örnek pencereler: olay kartı ve tam ekran maç sonu ---- */

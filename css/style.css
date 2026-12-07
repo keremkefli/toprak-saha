@@ -512,6 +512,10 @@ em.pen { font: 800 11px/1 var(--fh); font-style: normal; color: var(--rd); margi
 .ktc b { font: 800 19px/1 var(--fh); letter-spacing: .03em; text-transform: uppercase; }
 .ktc small { color: var(--mu); font-size: 12.5px; line-height: 1.25; }
 .ktc.on { border-color: var(--or); background: color-mix(in srgb, var(--or) 12%, var(--p1)); }
+.ktc.tl .pic { display: grid; width: 34px; height: 34px; } .ktc.tl b { font-size: 16px; } .ktc.tl small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ktc.tl.on .pic { background: var(--or); color: var(--on); }
+.tdet { display: grid; gap: 8px; margin-top: 8px; } .tdet p { margin: 0; color: var(--mu); font-size: 13.5px; line-height: 1.35; }
+.chg.mch { margin-top: 8px; } .tdet .chg.mch { margin-top: 0; } .chg span.n { background: rgba(255, 255, 255, .08); color: var(--tx); }
 /* Kadınlar Şampiyonlar Ligi: 5-12 play-off bölgesi; üç sütunlu katılım tablosu */
 .tb.lg.eu tr.q2 { border-left-color: color-mix(in srgb, var(--eu) 45%, transparent); }
 .leg i.q2 { background: color-mix(in srgb, var(--eu) 45%, transparent); }
@@ -1221,3 +1225,18 @@ html, body { background: #050609; }
 .adsp { border-radius: 14px; }
 .prd .chip { padding: 5px 9px; border-radius: 999px; font: 700 12px/1 var(--fb); transform: none; }
 .glin.tstore { margin-top: 10px; padding: 10px 12px; border-radius: 16px; background: linear-gradient(100deg, rgba(255, 210, 63, .16), rgba(255, 210, 63, .04)); border: 1px solid rgba(255, 210, 63, .4); }
+/* katlanan kartlar */
+section.fdx { position: relative; } section.fdx > .y-ph, section.fdx > .tagk { cursor: pointer; }
+section.fdx::after { content: ''; position: absolute; right: 18px; top: 20px; width: 8px; height: 8px; border-right: 2px solid var(--mu); border-bottom: 2px solid var(--mu); transform: rotate(-135deg); pointer-events: none; }
+section.fd { cursor: pointer; } section.fd::after { transform: rotate(45deg); top: 16px; }
+section.fd > :not(.y-ph):not(.tagk) { display: none !important; }
+section.fdx > .y-ph { padding-right: 26px; }
+/* ayarlar: tek satırlık seçenekler iki sütun */
+@media (max-width: 999px) {
+  .hvw[data-hv="ayar"] { grid-template-columns: 1fr 1fr; }
+  .hvw[data-hv="ayar"] > * { grid-column: 1 / -1; }
+  .hvw[data-hv="ayar"] > .opt.sm.hv-ayar { grid-column: auto; min-width: 0; padding: 10px; }
+  .hvw[data-hv="ayar"] > .opt.sm.hv-ayar small { display: none; }
+}
+/* gerçek gol tekrarı */
+canvas.rplv { display: block; width: 100%; max-width: 300px; aspect-ratio: 360 / 460; margin: 0 auto; border-radius: 16px; background: #0b1220; }
