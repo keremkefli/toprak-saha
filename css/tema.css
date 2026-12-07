@@ -870,3 +870,22 @@ button.y-story:disabled { opacity: .45; }
 .y-path { color: var(--tx); font-family: inherit; text-align: left; }
 .shoph svg.y-awn { position: absolute; right: -6px; top: 34px; width: 170px; height: 120px; animation: y-sway 5s ease-in-out infinite; }
 .prd .pv svg.y-crown { position: absolute; inset: 0; width: 100%; height: 100%; animation: y-sway 4s ease-in-out infinite; }
+
+/* bu hafta: tarih ve transfer dönemi şeridi */
+.y-tw { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid var(--ln); color: var(--mu); font-size: 12.5px; line-height: 1.25; }
+.y-tw svg { flex: none; }
+.y-tw span { flex: 1; min-width: 0; }
+.y-tw em { flex: none; font-style: normal; font-size: 11px; opacity: .8; text-align: right; }
+.y-tw.twon { color: var(--tx); background: color-mix(in srgb, var(--gr) 12%, transparent); border-color: color-mix(in srgb, var(--gr) 40%, transparent); }
+.y-tw.twon svg { color: var(--gr); }
+.y-tw.twl { background: color-mix(in srgb, var(--rd) 14%, transparent); border-color: color-mix(in srgb, var(--rd) 50%, transparent); animation: y-twp 1.6s ease-in-out infinite; }
+.y-tw.twl svg { color: var(--rd); }
+@keyframes y-twp { 50% { border-color: color-mix(in srgb, var(--rd) 90%, transparent); } }
+/* maç anlatımı sahanın hemen altında: son dört satır görünür, gerisi kaydırılır */
+.match .y-m-feed { padding: 10px 12px; gap: 6px; }
+.match .y-m-feed .y-ph { min-height: 0; }
+.match .y-m-feed #feed { max-height: 104px; overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 999px) {   /* ekran tek parça kilitli değil: anlatım hep görünür, kontroller gerekirse kaydırılarak gelir */
+  #app[data-scr="match"] .match { height: auto; min-height: 100dvh; overflow: visible; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  #app[data-scr="match"] .match #feed { flex: none; min-height: 0; max-height: 104px; }
+}
