@@ -2,6 +2,9 @@
 // d: işaretli metinler. v: kayıtta Türkçe duran adlar (ülke, kupa, tur); yalnızca gösterilirken çevrilir.
 // p: kayıtta Türkçe duran bileşik adlar için kalıplar [düzenli ifade, karşılık]; {1}, {2} yakalanan gruplardır ve ayrıca çevrilir.
 globalThis.__TS_EN = { d: {
+    "Maç aralarındaki reklamlar kalkar. Ödüllü reklamların ödülünü izlemeden alırsın; günlük ödül iki kat gelir.": "No more ads between matches. You get rewarded-ad rewards without watching, and the daily reward is doubled.",
+    "Maç arası reklam": "Between-match ad",
+    "Gerçek sürümde burada her üç maçta bir tam ekran reklam çıkar. Reklamsız + VIP ile kalkar.": "In the real app a full-screen ad appears here every three matches. Ad-free + VIP removes it.",
     "Hocalar karar verdi: {0} takımına yükseldin!": "The coaches have decided: you're moving up to the {0}s!",
     "{0} {1} takımına yükseldin.": "You moved up to the {0} {1} side.",
     "Yaşın büyüdü: {0} takımına geçtin.": "You're older now: you've moved up to the {0}s.",

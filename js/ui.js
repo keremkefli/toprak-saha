@@ -471,6 +471,19 @@ function adShow() {
     ok.onclick = () => end(true); no.onclick = () => end(false);
   });
 }
+// Geçiş reklamının tarayıcı testi (?app=1): gerçek sürümde AdMob tam ekran reklamı. 5 saniye sonra kapatılabilir.
+function gecisShow() {
+  if (AUTO) return Promise.resolve(true);
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'adov'; let n = 5;
+    d.innerHTML = `<div class="adbx"><small>${tt('Test reklamı')}</small><div class="adsp">${ic('eye', 56)}</div><b>${tt('Maç arası reklam')}</b><p>${tt('Gerçek sürümde burada her üç maçta bir tam ekran reklam çıkar. Reklamsız + VIP ile kalkar.')}</p><button class="btn" disabled>${n}</button></div>`;
+    document.body.appendChild(d);
+    const ok = d.querySelector('button'), t = setInterval(() => { n--; if (n > 0) ok.textContent = n; else { clearInterval(t); ok.disabled = false; ok.textContent = tt('Kapat'); } }, 1000);
+    ok.onclick = () => { d.remove(); res(true); };
+  });
+}
+// Maç arası: oynanan maç sayılır; ana sayfaya dönünce sırası geldiyse geçiş reklamı (mağaza sürümü, VIP değilse)
+async function adBreak() { if (!AUTO && G.S && GL.interstitialDue()) { busy = true; try { await GL.interstitial(gecisShow); } finally { busy = false; } } }
 // Kişiselleştirilmiş reklam izni (KVKK açık rıza): UMP formunun çıkmadığı ülkelerde ilk reklamdan önce ve Ayarlar'dan.
 // İki seçenek eşit ağırlıkta; izin vermemek ödülü engellemez.
 async function adAsk() {
@@ -1795,7 +1808,7 @@ async function runMatch(fxt, rl, mode) {
   if (!sim && ENVM.tier >= 4 && !M.et) { put(90, tt`Dördüncü hakem tabelayı kaldırdı: +${2 + (M.usG + M.oppG) % 4} dakika.`, '', 'clock'); await wait(500); }
   put(90, tt('Son düdük.'), '', 'whistle'); if (!AUTO) { sfx.whistle(3); sfx.ambOff(); } await wait(800);
   if (M.stam < 15) M.risk = Math.max(M.risk || 1, 1.5);
-  curM = null; natOn = false; if (pitch) pitch.stop(); if (stad) stad.stop(); spiker.stop();
+  curM = null; natOn = false; if (mode !== 'sim' && !AUTO) GL.matchPlayed(); if (pitch) pitch.stop(); if (stad) stad.stop(); spiker.stop();
   const pre = { m: s.money, f: s.fol, mo: s.mo, h: s.rel.hoca, tf: s.rel.taraf, en: s.en };
   const rep = G.postMatch(M), win = M.ko ? tu() > to() || pens === true : M.usG > M.oppG;
   if (!AUTO && fxt.final && win) sfx.trophy();
@@ -2220,7 +2233,7 @@ async function shoutFlow(M) {
   const ks = Object.keys(G.SHOUT), i = await dialog({ k: tt`Talimat · ${M.min}'`, t: tt('Kenardan ne bağıracaksın?'), opts: [...ks.map(k => ({ t: G.SHOUT[k][0], s: G.SHOUT[k][2], i: G.SHOUT[k][1] })), { t: tt('Vazgeç'), c: 'ghost' }], grid: true });
   if (i < ks.length) G.mgrShout(M, ks[i]);
 }
-async function mgrMatchFlow(f, first) {
+async function mgrMatchFlow(f, first) { if (!AUTO) GL.matchPlayed();
   const s = G.S, coachR = s.mgr.role === 'coach', home = f.home || !!f.final, usN = G.club(s.clubId).n, opN = G.club(f.opp).n; let sim = AUTO, pitch = null, feed, sc, mn, tlb;
   const lbl = f.cup ? `${f.name} · ${f.round}` : LMAP[f.lid].name;
   if (!AUTO) {
@@ -2482,6 +2495,7 @@ async function bizStep() {
     busy = false;
     if (G.S) { V.scr = 'hub'; V.tab = goDesk ? 'kar' : 'ev'; if (goDesk) V.kv = 'tr'; goDesk = false; render(); if (!AUTO) window.scrollTo(0, 0); cloudAuto(); }
   }
+  await adBreak();   // doğal mola: hafta bitti, ana ekrana dönüldü
 }
 // Yeni sayfa: görevi bırakınca açılan yollar. true: yeni işe başlandı
 async function sideCareerFlow() {
@@ -2566,7 +2580,7 @@ function sqHome() {
     <div class="btn2"><button class="opt sm" data-a="ctab2" data-v="kadro">${ic('users', 20)}<span><b>${tt('Kadro ve diziliş')}</b><small>${tt('İlk 11, idman, sözleşmeler')}</small></span></button><button class="opt sm" data-a="ctab2" data-v="transfer">${ic('swap', 20)}<span><b>${tt('Transfer')}</b><small>${open ? tt('Oyuncu al, sat, kirala') : tt('Pazarı izle, gözlemci gönder')}</small></span></button></div></section>`;
 }
 // Futbol okulu: öğrencilerle maç günü
-async function kidsMatchFlow() {
+async function kidsMatchFlow() { if (!AUTO) GL.matchPlayed();
   const K = G.kidsMatch();
   await dialog({ art: art('hoca', 'ball', 'club'), k: tt('Maç günü'), t: tt`Rakip: ${K.oppN}`, body: `<p>${tt('Veliler tel örgünün arkasında, çocuklar çizgide. İlk düdük çaldı.')}</p><div class="rate wide"><b>${K.h1[0]} - ${K.h1[1]}</b><small>${tt('İLK YARI')}</small></div>`, opts: [{ t: tt('Soyunma odasına git'), i: 'right' }], auto: 0, cls: 'ev' });
   const c = await sceneDialog((g, t, W2, H2) => lockerDraw(g, t, W2, H2, lockO('ht')), { k: tt('Devre arası'), t: K.h1[0] > K.h1[1] ? tt('Öndesiniz') : K.h1[0] < K.h1[1] ? tt('Geridesiniz') : tt('Beraberlik'), body: `<p>${tt`Gözler sende. ${K.star} formanı çekiştiriyor: "Hocam ben ne yapayım?"`}</p>`, opts: G.KHT.map(o => ({ t: o[0], i: o[1], s: o[2] })), grid: true, auto: 1, cls: 'ev locker' });
@@ -2662,7 +2676,7 @@ async function akaOfferFlow() {
     opts: [{ t: tt('İmzala'), s: tt`${c.n} ${o.lvl} takımına geç`, i: 'pen' }, s.aka ? { t: tt('Kulübümde kalıyorum'), s: tt('Sadakat: A takıma yakınlık artar'), i: 'heart', c: 'ghost' } : { t: tt('Yetişkinlerde devam'), s: tt('Amatör ligde boy göstermeyi sürdür'), i: 'ball', c: 'ghost' }] });
   if (j === 0) { G.akaMove(); sfx.sign(); if (!AUTO) toast(tt`${c.n} ${o.lvl} oyuncususun!`, 'pen'); } else G.akaStay();
 }
-async function akaMatchFlow() {
+async function akaMatchFlow() { if (!AUTO) GL.matchPlayed();
   const s = G.S, f = G.akaFixture(); if (!f) return null;
   const c = G.club(s.clubId), o = G.club(f.opp), usN = `${c.n} ${f.lvl}`, opN = `${o.n} ${f.lvl}`;
   const j = AUTO ? 1 : await dialog({
@@ -2842,6 +2856,7 @@ async function nextStep() {
     busy = false; sfx.ambOff();
     if (G.S) { V.scr = 'hub'; V.tab = goDesk ? 'kar' : 'ev'; if (goDesk) V.kv = 'tr'; goDesk = false; render(); if (!AUTO) window.scrollTo(0, 0); cloudAuto(); }
   }
+  await adBreak();   // doğal mola: hafta bitti, ana ekrana dönüldü
 }
 
 
