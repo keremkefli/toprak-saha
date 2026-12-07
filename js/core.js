@@ -385,8 +385,14 @@ export function roleScore() {
   const th = S.trh || [], tr = th.length ? th.reduce((a, b) => a + b, 0) / th.length : 1.5;   // son haftaların antrenman ortalaması
   const p = { hoca: S.rel.hoca * 0.5 + 28, guc: (o - S.rt[S.clubId]) * 3.5, ant: clamp((tr - 1.5) * 3, -5, 5), form: n ? clamp((f - 6.6) * 5, -7, 7) : 0,
     ek: (S.fl.kaptan ? 8 : 0) + (youngRule() ? 12 : 0) + (tacFit() - 50) * 0.1 + Math.min(4, (S.posx || []).length * 2) - (S.fl.pc ? 5 : 0) + (S.con.forma ? 6 : 0) + (S.camp && S.camp.s === S.season && S.week <= 6 ? S.camp.pre || 0 : 0) + (kar() - 50) * .06,
-    rakip: v ? clamp((o - v.ovr) * 1.1, -7, 7) + (v.inj > 0 ? 8 : 0) + (v.f && n ? clamp((f - v.f) * 3, -5, 5) : 0) : 0 };
-  return { s: p.hoca + p.guc + p.ek + p.rakip + p.ant + p.form, p, f, tr };
+    rakip: v ? clamp((o - v.ovr) * 1.1, -7, 7) + (v.inj > 0 ? 8 : 0) + (v.f && n ? clamp((f - v.f) * 3, -5, 5) : 0) : 0, soz: promise() };
+  return { s: p.hoca + p.guc + p.ek + p.rakip + p.ant + p.form + p.soz, p, f, tr };
+}
+// Sözleşmedeki rol sözü: uyum sürecinde az, sonra hoca sözünü tutar ("sistemin merkezi" diyen kulüp seni kulübede bırakmaz)
+export function promise() {
+  const r = S.con && S.con.role; if (!r || S.loan) return 0;
+  const k = r === '11' ? 16 : r === 'rot' ? 6 : 0;
+  return S.adapt > 0 ? Math.round(k * .3) : k;
 }
 export const canPlay = () => { const r = role(); return r === '11' || r === 'yedek'; };
 export const slots = () => (fixture() && (canPlay() || (S.aka && S.inj <= 0)) ? 3 : 4);
@@ -804,6 +810,21 @@ export function genOffers(kind) {
 // bekletebilir, sunumu dinleyebilir, pazarlık edebilir ya da reddedebilirsin. Rakip teklif gören kulüp artırır, bekletilen kulüp acele eder,
 // kulübün seni kaybetmemek için yeni sözleşme önerir. Pencere kapalıyken anlaşırsan transfer pencere açılınca gerçekleşir.
 const wkAbs = (se, w) => (se - 1) * WEEKS + w;
+// ---------- takvim: maç haftaları gerçek sezon takvimine oturur; pencereler 31 Ağustos ve 31 Ocak'ta kapanır ----------
+const CAL = [[1, 7, 3], [6, 7, 31], [7, 8, 6], [17, 11, 27], [18, 0, 3], [22, 0, 31], [23, 1, 7], [38, 4, 23]];   // [hafta, ay (0-11), gün]; Ocak-Haziran ertesi yıl
+export const MONTHS = [tt('Ocak'), tt('Şubat'), tt('Mart'), tt('Nisan'), tt('Mayıs'), tt('Haziran'), tt('Temmuz'), tt('Ağustos'), tt('Eylül'), tt('Ekim'), tt('Kasım'), tt('Aralık')];
+export function weekDate(w = S.week, y = S.year) {
+  w = clamp(w, 1, WEEKS); let i = 0; while (i < CAL.length - 2 && CAL[i + 1][0] < w) i++;
+  const [w0, m0, d0] = CAL[i], [w1, m1, d1] = CAL[i + 1], t0 = Date.UTC(m0 < 6 ? y + 1 : y, m0, d0), t1 = Date.UTC(m1 < 6 ? y + 1 : y, m1, d1);
+  return new Date(Math.round((t0 + (t1 - t0) * (w - w0) / (w1 - w0)) / 864e5) * 864e5);
+}
+export const dateStr = (w = S.week, y = S.year, yr = true) => { const d = weekDate(w, y); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${yr ? ' ' + d.getUTCFullYear() : ''}`; };
+// Transfer dönemi: açık mı, ne zaman kapanır / açılır, bu hafta son gün mü
+export function winInfo(w = S.week) {
+  const k = twin(w);
+  if (k) { const end = k === 'yaz' ? 6 : 22; return { open: 1, k, last: w === end, left: end - w, end: dateStr(end, S.year, false) }; }
+  return w < 18 ? { open: 0, k: 'kis', start: dateStr(18, S.year, false) } : { open: 0, k: 'yaz', start: dateStr(1, S.year + 1, false) };
+}
 export const twin = (w = S.week) => (w >= 1 && w <= 6 ? 'yaz' : w >= 18 && w <= 22 ? 'kis' : null);   // oyuncu transfer pencereleri
 const preFree = () => !S.loan && S.con.until === S.season;   // sözleşmesi bu sezon bitiyor: bedelsiz ön anlaşma
 // Haftanın teklif dönemi: hangi pencereye yönelik ve son gün en geç ne zaman
@@ -851,6 +872,14 @@ export function offerWeek() {
     const o = offerMk(x.id, D); box.push(o); n++;
     addNews(tt`${club(o.id).n} resmî teklif yaptı. Son gün: ${o.exp - now + 1} hafta.`, 'swap'); addFeed('basin', tt('Transfer Hattı'), say('rumor', { c: club(o.id).n, me: s.name }), 'haber');
   }
+  // pencerenin son haftası: son dakika teklifi, cevap aynı hafta
+  if (!D.early && (w === 6 || w === 22) && !s.aka && open().length < 6 && chance(.55)) {
+    const x = [...s.watch].sort((a, b) => b.lv - a.lv).find(x => x.lv >= th - 10 && x.id !== s.clubId && !banned(x.id) && !box.some(o => o.id === x.id && (!o.end || now - o.at < 10)));
+    if (x) {
+      const o = offerMk(x.id, D); o.exp = now; o.dl = 1; o.wage = nice(o.wage * rnd(1.05, 1.2)); o.log.unshift(tt`Son gün teklifi: pencere ${dateStr(w, s.year, false)} gece yarısı kapanıyor. Cevap bu hafta.`); box.push(o);
+      addNews(tt`Son dakika: ${club(o.id).n} pencere kapanmadan teklif yaptı.`, 'clock'); addFeed('basin', tt('Transfer Hattı'), tt`SON GÜN: ${club(o.id).n}, ${s.name} için harekete geçti.`, 'manset');
+    }
+  }
   // menajerin masaya getirdiği kulüp
   if (s.agent && !s.aka && !D.early && !s.loan && P.form >= .5 && open().length < 6 && chance(.12 + s.agent.pw * .18)) {
     const cur = s.rt[s.clubId], pool = [];
@@ -891,8 +920,8 @@ export function offerSign(o) {
   const s = S, now = absWeek();
   for (const x of inbox()) if (x !== o) x.end = 'kapandi';
   o.end = 'imza';
-  if (o.renew || twin() || o.loan) { acceptOffer(o); return { done: 1 }; }
-  s.pre = o; const ch = fx({ hoca: -5, taraf: -6, mo: 4 });
+  if (o.renew || twin()) { acceptOffer(o); return { done: 1 }; }   // kiralık dahil her transfer pencere bekler
+  s.pre = o; const ch = o.loan ? [] : fx({ hoca: -5, taraf: -6, mo: 4 });
   addNews(tt`${club(o.id).n} ile anlaştın. Transfer ${o.win === 'kis' ? tt('devre arasında') : tt('sezon sonunda')} gerçekleşecek.`, 'pen');
   addFeed('basin', tt('Transfer Hattı'), tt`ÖZEL: ${s.name}, ${club(o.id).n} ile anlaştı. İmzalar pencere açılınca.`, 'manset');
   return { done: 0, ch, at: now };
@@ -3624,7 +3653,7 @@ export function matchRole(fxt) {
   const base = role(); if (base !== '11' && base !== 'yedek') return { r: base, why: '' };
   const sc = roleScore().s, u = (hsh(S.name + ':' + absWeek() + ':' + (fxt ? fxt.opp : '')) % 1000) / 1000, cup = !!(fxt && fxt.cup && !fxt.final), kl = S.pos === 'KL';
   if (base === '11') {
-    const p = clamp((60 - sc) / 10 * .3, 0, .32) + (S.en < 40 ? .2 : 0) + (cup && sc < 62 ? .15 : 0);
+    const p = (clamp((60 - sc) / 10 * .3, 0, .32) + (S.en < 40 ? .2 : 0) + (cup && sc < 62 ? .15 : 0)) * (S.con.role === '11' && !(S.adapt > 0) ? .5 : 1);
     if (!S.fl.kaptan && u < p) return { r: 'yedek', why: S.en < 40 ? tt('Hoca seni dinlendiriyor') : cup ? tt('Hoca kupada rotasyona gitti') : tt('Hoca bugün rakibini tercih etti') };
     return { r: '11', why: '' };
   }

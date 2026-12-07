@@ -13,7 +13,7 @@ import * as GL from './gelir.js';
 const app = document.getElementById('app'), $modal = document.getElementById('modal'), $mini = document.getElementById('mini'), $toast = document.getElementById('toast');
 const $ = s => document.querySelector(s);
 let cardData = null, heirW = null;
-let V = { scr: 'title', tab: 'ev', lig: null, lv: 'tb', ck: 'cup', hv: 'cev', kv: 'pro' }, mSim = false, curM = null, C = null, busy = false, mini = null, dres = null, AUTO = false, endHTML = '';
+let V = { scr: 'title', tab: 'ev', lig: null, lv: 'tb', ck: 'cup', hv: 'cev', kv: 'pro' }, mSim = false, curM = null, natOn = false, C = null, busy = false, mini = null, dres = null, AUTO = false, endHTML = '';
 const sleep = ms => new Promise(r => setTimeout(r, AUTO ? 0 : ms));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = n => Math.round(n).toLocaleString(NLOC);
@@ -68,14 +68,29 @@ const EV = {
 };
 function art(p, icon, tn) {
   const s = G.S, name = p === 'rakip' ? s.rival.n : p === 'par' && s.fl.evli ? tt('Eşin') : PERS[p].n;
-  return tt`<div class="art t-${tn}"><div class="art-ic">${ic(icon, 150)}</div><div class="art-av">${persona(p, G.club(s.clubId), G.KW)}</div><span class="art-n">${esc(name)}</span></div>`;
+  return tt`<div class="art t-${tn}"><div class="art-ic">${ic(icon, 150)}</div><div class="art-av">${persona(p, natOn ? NATK : G.club(s.clubId), G.KW)}</div><span class="art-n">${esc(name)}</span></div>`;
 }
 // Oyuncunun kendi anları: rastgele persona yerine kendi avatarı (saç, ten, forma, numara)
 function meArt(icon, tn, nat, mood) {
-  const s = G.S, c = nat ? { c1: '#d81e2c', c2: '#f2f2f2' } : G.club(s.clubId), lx = lookX({ num: s.num });
+  const s = G.S, c = nat ? NATK : G.club(s.clubId), lx = lookX({ num: s.num });
   if (mood) lx.mood = mood;
   return `<div class="art t-${tn}"><div class="art-ic">${ic(icon, 150)}</div><div class="art-av">${avatar(s.look, c.c1, c.c2, lx)}</div><span class="art-n">${esc(s.name)}</span></div>`;
 }
+// Milli formalar: ülke adına göre (U21/U19 eki atılır). Bilinmeyen ülke gri.
+const NKIT = { 'Türkiye': ['#d81e2c', '#f2f2f2'], 'Almanya': ['#f2f2f2', '#1b1b1b'], 'Hollanda': ['#f36c21', '#1b1b1b'], 'Fransa': ['#1d2d5c', '#f2f2f2'], 'Belçika': ['#c8102e', '#1b1b1b'],
+  'İspanya': ['#c60b1e', '#ffc400'], 'İtalya': ['#1f5fb4', '#f2f2f2'], 'Portekiz': ['#a50f22', '#0b6b3a'], 'Hırvatistan': ['#d0102a', '#f2f2f2'], 'İsviçre': ['#d52b1e', '#f2f2f2'],
+  'Avusturya': ['#ed2939', '#f2f2f2'], 'Çekya': ['#d7141a', '#11457e'], 'Macaristan': ['#cd2a3e', '#436f4d'], 'Galler': ['#c8102e', '#00a650'], 'Gürcistan': ['#f2f2f2', '#e31b23'],
+  'İzlanda': ['#02529c', '#dc1e35'], 'Bulgaristan': ['#f2f2f2', '#00966e'], 'Karadağ': ['#c40308', '#d4af37'], 'İngiltere': ['#f2f2f2', '#1d2d5c'], 'Danimarka': ['#c8102e', '#f2f2f2'],
+  'Brezilya': ['#ffdc02', '#1c9b48'], 'Arjantin': ['#75aadb', '#f2f2f2'], 'Uruguay': ['#5cbfeb', '#1b1b1b'], 'Kolombiya': ['#fcd116', '#003893'], 'ABD': ['#f2f2f2', '#1d2d5c'],
+  'Meksika': ['#006847', '#f2f2f2'], 'Japonya': ['#1d2f7a', '#f2f2f2'], 'Güney Kore': ['#c60c30', '#1b1b1b'], 'Fas': ['#c1272d', '#006233'], 'Senegal': ['#f2f2f2', '#00853f'],
+  'Nijerya': ['#008751', '#f2f2f2'], 'Avustralya': ['#ffcd00', '#00843d'], 'İsveç': ['#fecc02', '#006aa7'], 'Norveç': ['#ba0c2f', '#00205b'], 'İrlanda': ['#169b62', '#f2f2f2'],
+  'Kanada': ['#d52b1e', '#f2f2f2'], 'Kuzey Kore': ['#ed1c27', '#f2f2f2'], 'Çin': ['#de2910', '#ffde00'], 'Güney Afrika': ['#ffb612', '#007749'], 'Yeni Zelanda': ['#f2f2f2', '#1b1b1b'] };
+const natKit = n => { const k = NKIT[String(n || '').replace(/\s+U\d+$/, '')] || ['#3b4754', '#f2f2f2']; return { c1: k[0], c2: k[1] }; };
+const hexD = (a, b) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+// Rakip forması bizimkine çok benziyorsa deplasman (ters) forması giyer
+const awayKit = (o, us) => (hexD(o.c1, us.c1) < 90 ? { c1: o.c2, c2: o.c1 } : o);
+let NATK = natKit('Türkiye'), NATO = natKit('');   // o anki milli maçın formaları
+const setNat = fxt => { NATK = natKit(fxt.usN); NATO = awayKit(natKit(fxt.opp && fxt.opp.n), NATK); };
 const evArt = id => art(...(EV[id] || ['ark', 'news', 'life']));
 function clubArt(id, sub = '') { const c = G.club(id); return tt`<div class="art club" style="--c1:${c.c1};--c2:${c.c2}"><div class="art-cr">${crest(id, 86)}</div><div class="art-t"><b>${esc(c.n)}</b><small>${esc(sub)}</small></div></div>`; }
 
@@ -1060,7 +1075,7 @@ const yChip = (t, cls = '', i = '') => `<span class="${yc('chip', cls)}">${i ? i
 // üst çubuk: arma, kulüp + hafta çizgisi, para, mağaza (mağaza sürümü) ya da ses
 function yHead() {
   const s = G.S, c = G.club(s.clubId), L = LMAP[G.leagueOf(s.clubId)], bz = G.isBiz() ? bizLbl(s.mgr.role) : null;
-  return Y`<header class="tb">${bz ? `<span class="y-rb">${ik(bz[2], 22)}</span>` : crest(s.clubId, 40)}<div class="tc"><b>${esc(bz ? bz[1] : c.n)}</b><small>${bz ? esc(s.prov) : L.name} · ${tt`Hafta ${s.week}/${G.WEEKS}`}${s.loan ? tt(' · kiralık') : ''}</small><div class="wk"><i style="width:${Math.round(s.week / G.WEEKS * 100)}%"></i></div></div>
+  return Y`<header class="tb">${bz ? `<span class="y-rb">${ik(bz[2], 22)}</span>` : crest(s.clubId, 40)}<div class="tc"><b>${esc(bz ? bz[1] : c.n)}</b><small>${bz ? esc(s.prov) : L.name} · ${G.dateStr(s.week, s.year, false)}${s.loan ? tt(' · kiralık') : ''}</small><div class="wk"><i style="width:${Math.round(s.week / G.WEEKS * 100)}%"></i></div></div>
     <span class="coin">${ik('coin', 16)}<span class="y-cv">${G.fmtS(s.mgr && !bz ? s.mgr.bud : s.money)}</span></span>${GL.APP ? Y`<button class="rb shop" data-a="store" aria-label="${tt('Kulüp mağazası')}">${ik('cart', 19)}</button>` : ''}<button class="rb" data-a="snd" aria-label="Ses">${ik(sfx.on ? 'vol' : 'mute', 18)}</button></header>`;
 }
 // oyuncu kartı: kulüp rengi şeritler, büyük güç, iki satır ad, form notları, taşan portre
@@ -1130,11 +1145,11 @@ function yEvCard(a, k, t, body, opts, grid, timer) {
     <div class="y-eb">${body ? `<div class="y-mb">${body.replace(/<div class="chg">/g, '<div class="y-fx y-chg">').replace(/<span class="pos">/g, '<span class="y-chip y-g">').replace(/<span class="neg">/g, '<span class="y-chip y-r">')}</div>` : ''}${timer ? `<div class="tmr" style="--t:${timer}s"><i></i></div>` : ''}<div class="${yc('eo', grid && main > 2 && 'g2')}">${ob}</div></div></div></div>`;
 }
 function yFin(M, rep, o) {
-  const s = G.S, rt = rep.rt, rc = rt >= 7 ? 'var(--gr)' : rt < 6 ? 'var(--rd)' : 'var(--ye)', c = o.nat ? { c1: '#d81e2c' } : G.club(s.clubId);
+  const s = G.S, rt = rep.rt, rc = rt >= 7 ? 'var(--gr)' : rt < 6 ? 'var(--rd)' : 'var(--ye)', c = o.nat ? NATK : G.club(s.clubId);
   const L = o.home ? [o.usC, o.usN, M.usG] : [o.opC, o.opN, M.oppG], R = o.home ? [o.opC, o.opN, M.oppG] : [o.usC, o.usN, M.usG];
   const res = o.win ? tt('Galibiyet') : M.usG < M.oppG || o.pens === false ? tt('Yenilgi') : tt('Beraberlik');
   const sub = o.fxt.leg === 2 ? tt`Toplam ${o.tu()}-${o.to()} · ${o.win ? tt('tur sizin') : tt('elendiniz')}` : o.fxt.leg === 1 ? tt('İlk maç bitti · rövanş bekliyor') : o.pens != null ? tt('Penaltılarla') : '';
-  const av = avatar(s.look, c.c1, o.nat ? '#f2f2f2' : G.club(s.clubId).c2, { mood: rt >= 7 ? 'joy' : rt < 6 ? 'ang' : '', age: s.age, cap: !!s.fl.kaptan });
+  const av = avatar(s.look, c.c1, c.c2, { mood: rt >= 7 ? 'joy' : rt < 6 ? 'ang' : '', age: s.age, cap: !!s.fl.kaptan });
   const an = M.mom ? Math.round(M.ok / M.mom * 100) : 0;
   const d = (v, l, i) => { const r = Math.round(v); return r ? yChip(`${l} ${r > 0 ? '+' : '−'}${Math.abs(r)}`, r > 0 ? 'g' : 'r', i) : ''; };
   const ln = rep.lines.filter(l => !/prim|bonus|takipçi|follower/i.test(l)).map(l => yChip(l, /−|cezalı|sakat|yoksun|olmadı|yapılmadı/i.test(l) ? 'r' : /\+|tamam|galibiyet/i.test(l) ? 'g' : 'y', /sakat|yoksun/i.test(l) ? 'plus' : /ceza|kart/i.test(l) ? 'alert' : 'star')).join('');
@@ -1172,7 +1187,8 @@ function yWeek() {
   const pips = Array.from({ length: G.slots() }, (_, i) => `<i class="${i < s.used ? 'y-u' : ''}"></i>`).join('') + (s.fl.adTr === G.absWeek() ? '<i class="y-ad"></i>' : '');
   const acts = actions().map((a, n) => `<button class="${yc('act', n === 0 && 'big')}" style="--k:${AKC[a.id] || 'var(--or)'}" data-a="act" data-v="${a.id}" ${a.dis || left <= 0 ? 'disabled' : ''}><span class="y-ai">${ik(a.i, n === 0 ? 28 : 24)}</span><b>${a.n}</b><span class="y-fx">${a.e.map(([i, t, g]) => yChip(t, g ? 'g' : 'r', i)).join('')}</span></button>`).join('');
   const adt = adOffers().some(x => x[0] === 'idman') ? `<button class="${yc('act', 'adt', GL.vip() && 'vip')}" data-a="ad" data-v="idman"><span class="y-ai">${ik('train', 24)}<i>${ik(GL.vip() ? 'crown' : 'play', GL.vip() ? 11 : 9)}</i></span><b>${tt('+1 hak')}</b><small>${GL.vip() ? tt('VIP · izlemeden') : tt`reklam · ${GL.adsLeft()}/${GL.AD_MAX}`}</small></button>` : '';
-  return Y`<section class="pn"><div class="ph"><span class="pi">${ik('cal', 17)}</span><b>Bu hafta</b><div class="pips">${pips}</div></div><div class="acts">${acts}${adt}</div></section>`;
+  const W = G.winInfo(), twl = W.open ? (W.last ? tt`Transfer döneminde son gün · pencere ${W.end} gece kapanıyor` : tt`Transfer dönemi açık · son gün ${W.end}`) : tt`Transfer dönemi kapalı · açılış ${W.start}`;
+  return Y`<section class="pn"><div class="ph"><span class="pi">${ik('cal', 17)}</span><b>Bu hafta</b><div class="pips">${pips}</div></div><div class="y-tw${W.open ? ' twon' : ''}${W.last ? ' twl' : ''}">${ik(W.open ? 'swap' : 'lock', 14)}<span>${twl}</span><em>${G.dateStr()} · ${tt`Hafta ${s.week}/${G.WEEKS}`}</em></div><div class="acts">${acts}${adt}</div></section>`;
 }
 // maç ekranı: kısa takım adı, LED saha kenarı panoları (sponsor alanı), oyuncu satırı (canlı not)
 const yAbbr = n => { const w = String(n).replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean); return w.length > 1 ? w.map(x => x[0]).join('').slice(0, 3).toLocaleUpperCase(LC) : String(n).slice(0, 3).toLocaleUpperCase(LC); };
@@ -1181,7 +1197,7 @@ function yLed(cls) {
   return `<div class="${'y-led ' + cls}"><span>${L}${L}${L}${L}</span></div>`;
 }
 function yMeRow(M) {
-  const s = G.S, c = G.club(s.clubId);
+  const s = G.S, c = M.nat ? NATK : G.club(s.clubId);
   return Y`<div class="me" id="myr"><div class="ma" style="--c1:${c.c1}">${avatar(s.look, c.c1, c.c2, lookX({ num: s.num }))}</div><div><b>${esc(s.name)}</b><span class="y-chs" id="myrs">${M.on ? yChip(tt('Sahadasın'), 'g', 'user') : yChip(tt('Kulübedesin'), '', 'user')}</span></div><span class="rt" id="myrt">–</span></div>`;
 }
 // maç anı (mini oyun) çerçevesi: üstte skor tabelası + an etiketi, altta oyuncu satırı ve canlı not
@@ -1192,7 +1208,7 @@ function yAnFrame(label) {
   const sb = M && sc ? (() => { const t = [...document.querySelectorAll('.y-sb .y-t')]; return `<div class="y-sb">${t[0] ? t[0].outerHTML : ''}<div class="y-sc0"><b>${esc(sc.textContent)}</b><span class="y-min">${esc(M && /^\d+'$/.test(parts[0]) ? parts[0] : mn ? mn.textContent : '')}</span></div>${t[1] ? t[1].outerHTML : ''}</div>`; })() : '';
   mh.innerHTML = sb + Y`<div class="anm"><span class="tag">${esc(kind)}</span>${M ? yChip(tt('Kader anı'), 'y', 'bolt') : yChip(tt('Antrenman'), '', 'train')}</div>`;
   let f = $mini.querySelector('.y-anf'); if (!f) { f = document.createElement('div'); f.className = 'y-anf'; $mini.appendChild(f); }
-  const c = s.clubId ? G.club(s.clubId) : { c1: '#ff6a2b', c2: '#14110e' }, r = M && M.mom > 0 ? dec(G.clamp(M.rt, 3, 10), 1) : '–';
+  const c = natOn ? NATK : s.clubId ? G.club(s.clubId) : { c1: '#ff6a2b', c2: '#14110e' }, r = M && M.mom > 0 ? dec(G.clamp(M.rt, 3, 10), 1) : '–';
   f.innerHTML = Y`<div class="me" style="flex:1"><div class="ma" style="--c1:${c.c1}">${avatar(s.look, c.c1, c.c2, lookX({ num: s.num }))}</div><div><b>${esc(s.name)}</b><span class="y-chs">${yChip(String(Math.round(M ? M.stam : s.en)), '', 'bolt')}${M ? yChip(tt`${M.ok}/${M.mom} an`, '', 'flag') : ''}</span></div><span class="${yc('rt', M && M.mom > 0 && M.rt < 6 && 'lo')}">${r}</span></div>`;
 }
 // gündem: kayan haber şeridi (dokununca gazete)
@@ -1239,20 +1255,23 @@ async function playMini(kind, oppR, label, x = {}) {
   const ovr = G.OVR(), oppQ = G.clamp(0.5 + (oppR - ovr) / 28, .08, 1);
   const sk = a => G.clamp((a - (oppR - 12)) / 30, 0, 1);
   const hard = (1 + (s.en < 30 ? .16 : s.en < 50 ? .07 : 0) + (50 - s.mo) / 350) * (TRAITS[s.trait].sl || 1) * G.dif().mini * (x.lh || G.leagueHard(null));   // lig yükseldikçe zorlaşır
-  const cu = x.nat ? '#d81e2c' : s.clubId ? G.club(s.clubId).c1 : '#ff6a2b';
-  let co = x.opp ? G.club(x.opp).c1 : '#5a6470'; if (co === cu) co = x.opp ? G.club(x.opp).c2 : '#f2f2f2';
-  const L = s.look || {}, cu2 = x.nat ? '#f2f2f2' : s.clubId ? G.club(s.clubId).c2 : '#f2f2f2', co2 = x.opp ? (co === G.club(x.opp).c2 ? G.club(x.opp).c1 : G.club(x.opp).c2) : '#1b1b1b';
+  const cu = x.nat ? NATK.c1 : s.clubId ? G.club(s.clubId).c1 : '#ff6a2b';
+  let co = x.opp ? G.club(x.opp).c1 : x.nat ? NATO.c1 : '#5a6470'; if (co === cu) co = x.opp ? G.club(x.opp).c2 : '#f2f2f2';
+  const L = s.look || {}, cu2 = x.nat ? NATK.c2 : s.clubId ? G.club(s.clubId).c2 : '#f2f2f2', co2 = x.opp ? (co === G.club(x.opp).c2 ? G.club(x.opp).c1 : G.club(x.opp).c2) : x.nat ? NATO.c2 : '#1b1b1b';
   const res = await mini.play(kind, { env: x.env || G.trainEnv(), gkw: x.gkw || null, cu2, co2, skin: SKIN[L.skin ?? 1], hair: HAIRC[L.hc ?? 0], hs: L.hair ?? 0, long: (L.hair ?? 0) >= 8, num: s.num, boot: G.bootColor(), tired: x.tired || 1, skill: sk(G.skillFor(kind)), speed: sk(s.at.hiz), oppQ, hard: hard * (x.focus ? .88 : 1) * (x.tired || 1) * (x.crowd ? .85 : 1) * (x.big ? .9 : 1) * (x.adapt ? 1.07 : 1) * (x.wxh || 1) * (x.prep ? .93 : 1), wall: x.wall || null, vr: x.vr || null, bonus: !!x.bonus, cu, co, pk: Object.fromEntries(s.perks.map(p => [p, 1])) });
   $mini.hidden = true;
   return res;
 }
 
 // ---------- akışlar ----------
+const TI = { bit: 'target', top: 'ball', fiz: 'bolt', kon: 'heart', sav: 'shield', kal: 'shield', zih: 'star', ort: 'flag' };
+const trOpts = list => list.map(t => ({ t: t.n, s: t.a.map(a => ATTR[a]).join(' + '), i: TI[t.id] || 'ball' }));
 async function trainFlow() {
-  const s = G.S, list = TRAIN.filter(t => !t.pos || t.pos.includes(s.pos));
-  const TI = { bit: 'target', top: 'ball', fiz: 'bolt', kon: 'heart', sav: 'shield', kal: 'shield', zih: 'star', ort: 'flag' };
-  const i = await dialog({ k: tt('Antrenman'), t: tt('Neye çalışacaksın?'), opts: [...list.map(t => ({ t: t.n, s: t.a.map(a => ATTR[a]).join(' + '), i: TI[t.id] || 'ball' })), { t: tt('Vazgeç'), c: 'ghost' }] });
-  if (i >= list.length) return;
+  const s = G.S, list = TRAIN.filter(t => !t.pos || t.pos.includes(s.pos)), left = G.slots() - s.used;
+  const all = left >= 2 ? [{ t: tt`Tüm hakları kullan · ${left} antrenman`, s: tt('Hepsini şimdi seç; sonra sırayla oyna ya da hızlı geç'), i: 'train' }] : [];
+  const i0 = await dialog({ k: tt('Antrenman'), t: tt('Neye çalışacaksın?'), opts: [...all, ...trOpts(list), { t: tt('Vazgeç'), c: 'ghost' }] });
+  if (all.length && i0 === 0) return trainAll(list, left);
+  const i = i0 - all.length; if (i >= list.length) return;
   const T = list[i]; let mult = 1, drill = null;
   if (T.g) {
     const bd = (s.drill || {})[T.id];
@@ -1266,6 +1285,40 @@ async function trainFlow() {
   }
   const r = G.train(T.id, mult); sfx.up();
   toast((drill ? tt`Seri ${drill.hits}/3` + (drill.rec ? ' · ' + tt('yeni rekor') : '') + ' · ' : '') + r.gs.map(([k, g]) => `${ATTR[k]} +${dec(g)}`).join(' · ') + (r.inj ? tt` · Sakatlandın (${r.inj} hf)` : ''), r.inj ? 'alert' : 'up');
+  G.save(); render();
+}
+
+// Haftanın bütün hakları antrenmana: önce seanslar seçilir, sonra hepsi tek akışta oynanır ya da simüle edilir
+async function trainAll(list, n) {
+  const s = G.S, pick = [], plan = () => pick.length ? `<div class="tutl">${pick.map((T, k) => `<span>${ic(TI[T.id] || 'ball', 14)}${k + 1}. ${esc(T.n)}</span>`).join('')}</div>` : '';
+  for (let k = 0; k < n; k++) {
+    const j = await dialog({ k: tt`Antrenman planı · ${k + 1}/${n}`, t: k ? tt('Sıradaki seans') : tt('İlk seans'), body: plan(), opts: [...trOpts(list), { t: tt('Vazgeç'), c: 'ghost' }] });
+    if (j >= list.length) return;
+    pick.push(list[j]);
+  }
+  const ng = pick.filter(T => T.g).length;
+  let play = false;
+  if (ng) {
+    const j = await dialog({ k: tt('Antrenman planı'), t: tt('Nasıl çalışacaksın?'), body: plan(), opts: [{ t: tt('Sahada çalış'), s: tt`${ng * 3} tekrar art arda oynanır · verim ×0,7 ile ×2,0 arası`, i: 'ball' }, { t: tt('Hızlı geç'), s: tt('Hepsi simüle edilir · verim ×1,0'), i: 'bolt' }, { t: tt('Vazgeç'), c: 'ghost' }] });
+    if (j === 2) return;
+    play = j === 0;
+  }
+  const tot = {}, notes = []; let done = 0, inj = 0;
+  for (let k = 0; k < pick.length; k++) {
+    const T = pick[k]; let mult = 1;
+    if (play && T.g) {
+      let hits = 0;
+      for (let r = 0; r < 3; r++) { const x = AUTO ? G.simMoment(T.g, { oppR: G.OVR() }) : await playMini(T.g, G.OVR(), tt`Antrenman ${k + 1}/${pick.length} · ${T.n} · ${r + 1}/3`); if (G.GOOD.includes(x.out)) hits++; }
+      const d = G.drillEnd(T.id, hits); mult = d.mult; notes.push(`${T.n}: ${hits}/3${d.rec ? ' · ' + tt('yeni rekor') : ''}`);
+    }
+    const r = G.train(T.id, mult); done++;
+    for (const [a, g] of r.gs) tot[a] = (tot[a] || 0) + g;
+    G.save();
+    if (r.inj) { inj = r.inj; break; }
+  }
+  if (inj) sfx.bad(); else sfx.up();
+  const ch = Object.entries(tot).map(([a, g]) => `${ATTR[a]} +${dec(g)}`);
+  await dialog({ art: art('hoca', 'train', 'club'), k: tt`${done} antrenman`, t: inj ? tt('Antrenman yarıda kaldı') : tt('Antrenman haftası bitti'), body: `${notes.length ? `<p>${notes.map(esc).join('<br>')}</p>` : ''}${chips(ch)}${inj ? `<p class="note">${tt`Sakatlandın: ${inj} hafta yoksun. Kalan seanslar yapılmadı.`}</p>` : ''}`, opts: [{ t: tt('Devam') }], auto: 0, cls: 'ev' });
   G.save(); render();
 }
 
@@ -1435,7 +1488,7 @@ function cmpTable(L) {
 async function offerFlow(o) {
   for (;;) {
     if (o.end) return;
-    const left = oLeft(o), red = o.st === 'red', win = !!(G.twin() || o.renew || o.loan), P = o.pt && PITCH[o.pt]; o.nw = 0;
+    const left = oLeft(o), red = o.st === 'red', win = !!(G.twin() || o.renew), P = o.pt && PITCH[o.pt]; o.nw = 0;
     const acts = [], opts = [];
     if (red) { acts.push('push'); opts.push({ t: tt('Transfer isteği ver'), s: tt('Kulübü zorla: hoca ve taraftar tepki gösterir'), i: 'alert', dis: o.pushed }); }
     else { acts.push('sign'); opts.push({ t: win ? tt('İmzala') : tt('Anlaş'), s: win ? '' : o.win === 'kis' ? tt('Devre arasında gidersin; haber sızar') : tt('Sezon sonunda gidersin; haber sızar'), i: 'pen' }); }
@@ -1443,7 +1496,7 @@ async function offerFlow(o) {
     acts.push('nego'); opts.push({ t: tt('Pazarlık yap'), s: tt('Madde madde: ücret, imza parası, primler, süre'), i: 'coin', dis: !o.wage || o.loan || red || !!(o.ng && (o.ng.end || o.ng.pat <= 0)) });
     acts.push('wait'); opts.push({ t: tt('Düşüneceğim'), s: tt('Teklif masada kalır; kulüp acele edebilir'), i: 'clock' });
     acts.push('no'); opts.push({ t: tt('Reddet'), c: 'ghost' });
-    const body = (o.renew ? '' : citySvg(cityOf(o.id), G.club(o.id).c1)) + offerHTML(o) + negoHTML(o) + pitchHTML(o)
+    const body = (o.renew ? '' : citySvg(cityOf(o.id), G.club(o.id).c1)) + (o.dl ? `<div class="stn st-liste">${ic('clock', 16)}<span><b>${tt('Son gün teklifi')}</b> · ${tt('Pencere bu hafta kapanıyor; cevap vermezsen teklif düşer.')}</span></div>` : '') + offerHTML(o) + negoHTML(o) + pitchHTML(o)
       + (o.log.length ? `<div class="olog">${o.log.slice(0, 3).map(x => `<p>${ic('news', 14)}<span>${esc(x)}</span></p>`).join('')}</div>` : '')
       + `<div class="odl ${left <= 0 ? 'lo' : ''}">${ic('clock', 16)}<span>${left <= 0 ? tt('Son hafta: cevap vermezsen teklif düşer.') : tt`Cevap için ${left + 1} haftan var.`}${win ? '' : ' ' + tt('Pencere kapalı: anlaşırsan transfer pencere açılınca gerçekleşir.')}</span></div>`
       + (o.renew ? '' : cmpHTML(G.moveInfo(o)));
@@ -1507,7 +1560,7 @@ async function transferWindow(kind) {
 const scnHTML = M => `<div class="stn st-acik">${ic(SCN[M.scn].i, 16)}<span><b>${SCN[M.scn].n}</b><small>${SCN[M.scn].d}</small></span></div><div class="kv">${ic('chart', 16)}<span>${tt('Lig seviyesi')}</span><b>${stars(G.hardStars(M.lh))}</b></div>`;
 
 async function runMatch(fxt, rl, mode) {
-  const s = G.S, M = G.buildMatch(fxt, rl), nat = M.nat; let sim = mode === 'sim' || AUTO; mSim = false;
+  const s = G.S, M = G.buildMatch(fxt, rl), nat = M.nat; let sim = mode === 'sim' || AUTO; mSim = false; natOn = !!nat; if (nat) setNat(fxt);
   const ENVM = G.matchEnv(fxt, M.wx); let stad = null;   // stadyum: kademe, saat, doluluk
   const roar = us => { if (stad) stad.cheer((nat ? us : us === ENVM.home) ? 1 : .12); };
   M.gkw = nat ? null : G.gkWeak(fxt.opp).k; M.lines = ENVM.lines;   // rakip kalecinin zaafı; yan hakem var mı
@@ -1519,7 +1572,7 @@ async function runMatch(fxt, rl, mode) {
     const c = await dialog({ art: art('takim', 'crown', 'club'), k: tt('Kaptan konuşması'), t: tt('Tünelde son sözler'), body: tt('<p>Pazubent kolunda. Takım halkayı kurdu, gözler sende.</p>'), opts: G.CAPT.map(x => ({ t: x.t, s: x.s, i: x.i })), cls: 'ev' });
     capLine = G.capTalk(M, c);
   }
-  const usC = nat ? crestSvg(usN, '#d81e2c', '#f2f2f2', 50) : crest(s.clubId, 50), opC = nat ? crestSvg(opN, '#3b4754', '#f2f2f2', 50) : crest(fxt.opp, 50);
+  const usC = nat ? crestSvg(usN, NATK.c1, NATK.c2, 50) : crest(s.clubId, 50), opC = nat ? crestSvg(opN, NATO.c1, NATO.c2, 50) : crest(fxt.opp, 50);
   let feed, sc, mn, tlb;
   const taskChips = () => G.taskState(M).map(t => tt`<span class="tk ${t.ok ? 'ok' : ''}">${ic(t.ok ? 'check' : 'target', 13)}${t.t}${t.pr ? ' ' + t.pr : ''}</span>`).join('');
   if (!sim && M.tac) await dialog({
@@ -1535,6 +1588,7 @@ async function runMatch(fxt, rl, mode) {
       <canvas id="stad" class="stad"></canvas>
       <div class="y-sb" data-tier="${ENVM.tier}"><div class="y-t">${home ? usC : opC}${esc(yAbbr(home ? usN : opN))}</div><div class="y-sc0"><b id="sc">0 - 0</b><span class="y-min" id="mn">0'</span></div><div class="y-t y-r">${esc(yAbbr(home ? opN : usN))}${home ? opC : usC}</div></div>${fxt.agg ? tt`<div class="aggb">${ic('swap', 14)}İlk maç ${fxt.agg[0]}-${fxt.agg[1]} · tur için toplam skor geçerli</div>` : ''}
       <div class="y-ptc"><canvas id="pitch" class="opch"></canvas>${yLed('y-top')}${yLed('y-bot y-rev')}</div>
+      ${Y`<section class="pn m-feed"><div class="ph"><span class="pi" style="--k:var(--mu)">${ik('mic', 16)}</span><b>Anlatım</b></div><div id="feed" class="feed y-cm"></div></section>`}
       ${sim ? '' : yMeRow(M)}
       <div class="tlb"><i id="tlp"></i><div id="tlm"></div></div>
       <div class="momc" aria-label="${tt('Maçın baskı grafiği')}"><svg viewBox="0 0 90 20" preserveAspectRatio="none"><defs><clipPath id="mcu"><rect x="0" y="0" width="90" height="10"/></clipPath><clipPath id="mco"><rect x="0" y="10" width="90" height="10"/></clipPath></defs><line x1="0" y1="10" x2="90" y2="10"/><path id="mau" clip-path="url(#mcu)"/><path id="mao" clip-path="url(#mco)"/><path id="mal"/><line id="mnow" x1="0" y1="0" x2="0" y2="20"/></svg><div class="mcl"><span>${tt('Senin baskın ↑')}</span><span>${tt('Rakibin baskısı ↓')}</span></div></div>
@@ -1542,9 +1596,9 @@ async function runMatch(fxt, rl, mode) {
       ${sim ? '' : tt`<div class="mctl"><div class="stam">${ic('bolt', 18)}<div class="bar"><i id="stb" style="width:${M.stam}%"></i></div><b id="stv">${Math.round(M.stam)}</b></div>
         <div class="seg">${[['d', tt('Defansif'), 'shield'], ['n', tt('Dengeli'), 'target'], ['o', tt('Ofansif'), 'bolt']].map(([k, l, i]) => tt`<button class="${k === 'n' ? 'on' : ''}" data-a="mmode" data-v="${k}">${ic(i, 14)}${l}</button>`).join('')}</div>
         <div class="mbt"><button class="chip sm" data-a="mcall">${ic('ball', 14)} Topu iste (2)</button>${M.crowd ? tt`<button class="chip sm" data-a="mcrowd">${ic('users', 14)} Tribünü coştur</button>` : ''}</div></div>`}
-      ${Y`<section class="pn"><div class="ph"><span class="pi" style="--k:var(--mu)">${ik('mic', 16)}</span><b>Anlatım</b></div><div id="feed" class="feed y-cm"></div></section>`}</div>`;
+      </div>`;
     feed = $('#feed'); sc = $('#sc'); mn = $('#mn'); tlb = $('#tlm'); sfx.ambOn(ENVM.tier, ENVM.fill); if (fxt.eu) sfx.anthem(); else sfx.whistle(1);
-    const pc = nat ? '#d81e2c' : G.club(s.clubId).c1; let po = nat ? '#3b4754' : G.club(fxt.opp).c1; if (po === pc) po = nat ? '#f2f2f2' : G.club(fxt.opp).c2;
+    const pc = nat ? NATK.c1 : G.club(s.clubId).c1; let po = nat ? NATO.c1 : G.club(fxt.opp).c1; if (po === pc) po = nat ? NATO.c2 : G.club(fxt.opp).c2;
     pitch = new Pitch($('#pitch'), { cu: pc, co: po, me: rl === 'yedek' ? -1 : PSLOT[s.pos], flip: !home, wx: M.wx, env: ENVM });
     stad = new StadView($('#stad'), ENVM);
     if (!M.on) { const mc = $('.mctl'); if (mc) mc.classList.add('off'); }   // kulübedeyken kontroller kapalı
@@ -1731,13 +1785,13 @@ async function runMatch(fxt, rl, mode) {
   if (!sim && ENVM.tier >= 4 && !M.et) { put(90, tt`Dördüncü hakem tabelayı kaldırdı: +${2 + (M.usG + M.oppG) % 4} dakika.`, '', 'clock'); await wait(500); }
   put(90, tt('Son düdük.'), '', 'whistle'); if (!AUTO) { sfx.whistle(3); sfx.ambOff(); } await wait(800);
   if (M.stam < 15) M.risk = Math.max(M.risk || 1, 1.5);
-  curM = null; if (pitch) pitch.stop(); if (stad) stad.stop(); spiker.stop();
+  curM = null; natOn = false; if (pitch) pitch.stop(); if (stad) stad.stop(); spiker.stop();
   const pre = { m: s.money, f: s.fol, mo: s.mo, h: s.rel.hoca, tf: s.rel.taraf, en: s.en };
   const rep = G.postMatch(M), win = M.ko ? tu() > to() || pens === true : M.usG > M.oppG;
   if (!AUTO && fxt.final && win) sfx.trophy();
   if (rep.unused) {   // kulübede kaldın: maç notu, röportaj, kutlama yok
     await dialog({
-      art: `<div class="art res t-life"><div class="art-av">${avatar(s.look, nat ? '#d81e2c' : G.club(s.clubId).c1, nat ? '#f2f2f2' : G.club(s.clubId).c2, { age: s.age })}</div><div class="rate"><b>${ic('clock', 30)}</b><small>${tt('KULÜBEDE')}</small></div></div>`,
+      art: `<div class="art res t-life"><div class="art-av">${avatar(s.look, nat ? NATK.c1 : G.club(s.clubId).c1, nat ? NATK.c2 : G.club(s.clubId).c2, { age: s.age })}</div><div class="rate"><b>${ic('clock', 30)}</b><small>${tt('KULÜBEDE')}</small></div></div>`,
       k: tt('Bugün forma şansı gelmedi'), t: `${home ? usN : opN} ${home ? M.usG : M.oppG} - ${home ? M.oppG : M.usG} ${home ? opN : usN}${pens != null ? tt(' (pen.)') : ''}`,
       body: chips(rep.lines) + `<p class="mut sm">${tt('Kadro yerin idman temposuna ve maç notlarına göre belirlenir. Çalışmaya devam et.')}</p>`, opts: [{ t: tt('Devam') }], auto: 0,
     });
@@ -1758,7 +1812,7 @@ async function runMatch(fxt, rl, mode) {
     const cap = !!s.fl.kaptan, ci = await sceneDialog((g, t, W2, H2) => lockerDraw(g, t, W2, H2, lockO(lmood)), { k: tt('Soyunma odası'), t: lmood === 'win' ? tt('Şarkılar, su şişeleri, kahkaha') : tt('Kimse konuşmuyor'), body: cap ? `<p>${tt('Kaptan sensin. Gözler sende.')}</p>` : '', opts: cap ? G.CAPL[lmood].map(o => ({ t: o[0], i: o[1] })) : [{ t: tt('Devam') }], grid: cap, auto: 0, cls: 'ev locker' });
     if (cap) { const ch = G.capLocker(lmood, ci); if (ch.length) toast(ch.join(' · '), 'users'); }
   }
-  if (rj === 1) { const cc = nat ? { c1: '#d81e2c' } : G.club(s.clubId); await shareCard({ c1: cc.c1, tag: tt(lbl).toLocaleUpperCase(LC), big: dec(rep.rt, 1), bigL: tt('MAÇ NOTU'), title: [`${home ? usN : opN} ${home ? M.usG : M.oppG}-${home ? M.oppG : M.usG}`, home ? opN : usN], sub: `${s.name} · ${POS[s.pos].n}`, stats: [[M.pg, tt('Gol')], [M.pa, tt('Asist')], [`${M.ok}/${M.mom}`, tt('An')]], text: tt`Toprak Saha: ${s.name}, maç notu ${dec(rep.rt, 1)}.` }); }
+  if (rj === 1) { const cc = nat ? NATK : G.club(s.clubId); await shareCard({ c1: cc.c1, tag: tt(lbl).toLocaleUpperCase(LC), big: dec(rep.rt, 1), bigL: tt('MAÇ NOTU'), title: [`${home ? usN : opN} ${home ? M.usG : M.oppG}-${home ? M.oppG : M.usG}`, home ? opN : usN], sub: `${s.name} · ${POS[s.pos].n}`, stats: [[M.pg, tt('Gol')], [M.pa, tt('Asist')], [`${M.ok}/${M.mom}`, tt('An')]], text: tt`Toprak Saha: ${s.name}, maç notu ${dec(rep.rt, 1)}.` }); }
   if (!AUTO && !nat) {   // iyi maç, derbi, final ya da kötü gün: mikrofonlar uzanır
     const must = !!fxt.final && win, hot = (rep.rt >= 8.2 || M.pg >= 3 || (M.derby && win)) && G.chance(.5), cold = (rep.rt < 5.2 || M.red) && G.chance(.25);
     if (must || (G.ivDue() && (hot || cold))) await ivFlow('post', fxt, M);   // özel geceler dışında mikrofon birkaç haftada bir uzanır
@@ -2615,7 +2669,7 @@ async function startFlow() {
   const s = G.S, tried = []; let round = 0;
   await tutFlow();
   if (s.parent) await childFlow();
-  if ((s.parent || s.origin === 'altyapi') && await akaStartFlow()) return;
+  if ((s.parent || s.origin === 'altyapi') && await akaStartFlow()) return startHub();   // akademiye girince de ana sayfaya geç (eskiden oluşturma ekranında kalıyordu)
   await dialog({ art: art('baba', 'home', 'life'), k: tt('Haziran'), t: tt('Kulüp bulma zamanı'), body: tt('<p>On altı yaşındasın ve lisansın boşta. Sezon başlamadan seni kadrosuna katacak bir kulüp bulman gerek. Önce deneme antrenmanı; beğenirlerse teklif gelir, gerisi pazarlık.</p>'), opts: [{ t: tt('Hazırım'), i: 'ball' }], auto: 0, cls: 'ev' });
   for (;;) {
     let offers = [], adv = [], asked = false, signed = false;
@@ -2674,8 +2728,11 @@ async function startFlow() {
       await dialog({ art: art('ark', FREE[i].i, 'life'), t: FREE[i].n, body: tt`<p>${esc(t)}</p>${chips(ch)}`, opts: [{ t: tt('Devam') }], auto: 0, cls: 'ev' });
     }
   }
-  sfx.sign(); V = { scr: 'hub', tab: 'ev', lig: null, lv: 'tb', ck: 'cup', hv: 'cev', kv: 'pro' };
-  if (!AUTO) { render(); window.scrollTo(0, 0); toast(tt`${G.club(s.clubId).n} oyuncususun!`, 'pen'); await tip('hub'); }
+  sfx.sign(); return startHub();
+}
+async function startHub() {
+  const s = G.S; V = { scr: 'hub', tab: 'ev', lig: null, lv: 'tb', ck: 'cup', hv: 'cev', kv: 'pro' };
+  if (!AUTO) { render(); window.scrollTo(0, 0); toast(s.aka ? tt`${G.club(s.clubId).n} U16 oyuncususun!` : tt`${G.club(s.clubId).n} oyuncususun!`, 'pen'); await tip('hub'); }
 }
 
 // ---------- haftanın meydan okuması: herkes için aynı altı an ----------
@@ -2811,7 +2868,7 @@ function prefBar() {
   return `<div class="prefw"><div class="prefh">${ic('whistle', 14)}<span>${tt('Hocanın tercihi')}</span><small>${s.rv.f && s.lastR.length ? tt`form: sen ${dec(R.f, 1)} · o ${dec(s.rv.f, 1)}` : ''}</small></div>
     <div class="prefb ${v >= 50 ? 'hi' : v >= 30 ? '' : 'lo'}"><i style="width:${v.toFixed(0)}%"></i><u style="left:30%"></u><u style="left:50%"></u></div>
     <div class="prefl"><span>${ROLE.yok}</span><span>${ROLE.yedek}</span><span>${ROLE['11']}</span></div>
-    <div class="prefc"><span class="${ant >= 0 ? 'pos' : 'neg'}">${ic('train', 12)}${tt('İdman')} ${fs(ant)}</span><span class="${frm >= 0 ? 'pos' : 'neg'}">${ic('star', 12)}${tt('Form')} ${fs(frm)}</span><small>${tt('Kadro yerin her hafta idman temposuna ve maç notlarına göre yeniden belirlenir.')}</small></div></div>`;
+    <div class="prefc"><span class="${ant >= 0 ? 'pos' : 'neg'}">${ic('train', 12)}${tt('İdman')} ${fs(ant)}</span><span class="${frm >= 0 ? 'pos' : 'neg'}">${ic('star', 12)}${tt('Form')} ${fs(frm)}</span>${R.p.soz ? `<span class="pos">${ic('pen', 12)}${tt('Sözleşme sözü')} ${fs(R.p.soz)}${s.adapt > 0 ? ' · ' + tt('uyum sürüyor') : ''}</span>` : ''}<small>${tt('Kadro yerin her hafta idman temposuna ve maç notlarına göre yeniden belirlenir.')}</small></div></div>`;
 }
 function scenCard() {
   const X = G.scenInfo(); if (!X || !X.live) return '';
@@ -2946,7 +3003,7 @@ function clipPlayer(cv, clip, min) {
   return P;
 }
 async function replayFlow(M, fxt) {
-  const s = G.S, nat = M.nat, cu = nat ? '#d81e2c' : G.club(s.clubId).c1; let co = nat ? '#3b4754' : G.club(fxt.opp).c1; if (co === cu) co = nat ? '#f2f2f2' : G.club(fxt.opp).c2;
+  const s = G.S, nat = M.nat, cu = nat ? NATK.c1 : G.club(s.clubId).c1; let co = nat ? NATO.c1 : G.club(fxt.opp).c1; if (co === cu) co = nat ? NATO.c2 : G.club(fxt.opp).c2;
   const opN = nat ? fxt.opp.n : G.club(fxt.opp).n;
   for (let gi = 0; gi < M.goals.length; gi++) {
     const g = M.goals[gi];
@@ -3016,7 +3073,7 @@ function tunnelDraw(g, t, W, H, E, A, B, num) {
   });
 }
 async function tunnelFlow(fxt, M, E, rl) {
-  const s = G.S, nat = M.nat, c = nat ? { c1: '#d81e2c', c2: '#f2f2f2' } : G.club(s.clubId), o = nat ? { c1: '#3b4754', c2: '#f2f2f2' } : G.club(fxt.opp), L = s.look || {};
+  const s = G.S, nat = M.nat, c = nat ? NATK : G.club(s.clubId), o = nat ? NATO : G.club(fxt.opp), L = s.look || {};
   const A = { c1: c.c1, c2: c.c2, skin: SKIN[L.skin ?? 1], hair: HAIRC[L.hc ?? 0], hs: L.hair ?? 0, boot: G.bootColor() }, B = o.c1 === c.c1 ? { c1: o.c2, c2: o.c1 } : { c1: o.c1, c2: o.c2 };
   const slot = rl === 'yedek' ? -1 : PSLOT[s.pos], last = n => String(n).split(' ').slice(-1)[0], names = (nat ? XI.map((_, i) => String(i + 1)) : G.squad(s.clubId).map(last)).slice(0, 11);
   if (slot >= 0) names[slot] = last(s.name);
