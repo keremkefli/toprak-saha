@@ -323,7 +323,7 @@ const OIC = { mahalle: 'home', okul: 'book', altyapi: 'shield', gurbet: 'globe' 
 const RLB = { prof: tt('Profesyonellik'), ego: tt('Ego'), aile: tt('Aile'), taraf: tt('Taraftar'), hoca: tt('Hoca'), takim: tt('Takım') };
 function mets(o, org) {
   const out = [], sg = v => (v > 0 ? '+' : '−') + Math.abs(v);
-  if (org) { const L = LEAGUES.find(l => l.c === 'TR' && l.tier === o.tier); if (L) out.push(['n', L.name]); out.push(['n', G.fmt(o.money)]); if (o.aka) out.push(['n', tt`${C.prov} U16 seçmesi`]); }
+  if (org) { const L = LEAGUES.find(l => l.c === 'TR' && l.tier === o.tier); if (L) out.push(['n', L.name]); out.push(['n', G.fmt(o.money)]); if (o.aka && C.prov) out.push(['n', tt`${C.prov} U16 seçmesi`]); }
   if (o.all) out.push(['', tt`Tüm özellikler ${sg(o.all)}`]);
   for (const k in o.at || {}) out.push(['', `${ATTR[k]} ${sg(o.at[k])}`]);
   if (o.tr) out.push(['', tt`Antrenman +%${Math.round((o.tr - 1) * 100)}`]);
@@ -360,7 +360,7 @@ function vCreate() {
     <div class="fld"><span>Gol sevinci</span><div class="chips">${Object.keys(CELE).map(k => chip('cele', k, CELE[k][0] + (CELE[k][2] && !GL.owns(CELE[k][2]) ? ic('lock', 12) : ''))).join('')}</div></div>
     ${scenFld()}
     <div class="fld"><span>Zorluk</span><div class="chips">${Object.keys(DIFF).map(k => chip('diff', k, DIFF[k].n)).join('')}</div>${mchips((DIFF[C.diff] || DIFF.normal).c.map(t => [{ kolay: '', zor: 'neg', gercek: 'neg' }[C.diff] ?? 'n', t]))}</div>
-    <label class="fld" ${C.world ? 'hidden' : ''}><span>Memleket</span><select data-c="prov">${Object.keys(PROV).sort((a, b) => a.localeCompare(b, 'tr')).map(p => tt`<option ${C.prov === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
+    <label class="fld" ${C.world ? 'hidden' : ''}><span>Memleket</span><select data-c="prov"${C.prov ? '' : ' class="ph"'}>${C.prov ? '' : `<option value="" selected disabled hidden>${tt('Memleketini seç')}</option>`}${Object.keys(PROV).sort((a, b) => a.localeCompare(b, 'tr')).map(p => tt`<option ${C.prov === p ? 'selected' : ''}>${p}</option>`).join('')}</select></label>
     <div class="fld"><span>Köken</span>${pickGrid('origin', ORIGINS, OIC, 1)}</div>
     ${C.origin === 'gurbet' ? tt`<div class="fld"><span>Doğduğun ülke</span><div class="chips">${Object.keys(NATN).filter(k => k !== 'TR').map(k => chip('gur', k, NATN[k])).join('')}</div></div>` : ''}
     ${C.world ? tt`<p class="note">${ic('home', 14)} ${esc(C.world.name)} soyadını taşıyorsun. Aynı dünyada, aynı kulüplerle başlıyorsun; ${esc(C.world.prov)} amatör ligleri seni bekliyor.</p>` : ''}
@@ -3357,7 +3357,7 @@ const ACT = {
   new: async () => {
     if (G.hasSave()) { const j = await dialog({ k: tt('Dikkat'), t: tt('Mevcut kariyer silinecek'), body: tt('<p>Yeni kariyer başlatırsan kayıtlı kariyerin kalıcı olarak silinir.</p>'), opts: [{ t: tt('Sil ve yeni başla'), i: 'alert' }, { t: tt('Vazgeç'), c: 'ghost' }] }); if (j !== 0) return; }
     const m = G.meta();
-    C = { name: m.heir ? ' ' + m.heir : '', pos: 'FV', foot: 'Sağ', prov: G.pick(Object.keys(PROV)), origin: 'mahalle', trait: 'hirsli', look: { skin: 1, hair: 0, hc: 0, beard: 0, band: 0 }, num: 9, nick: '', ht: 'orta', build: 'atletik', style: '0', cele: 'kayarak', diff: 'normal', gur: 'DE', w: 'e' };
+    C = { name: m.heir ? ' ' + m.heir : '', pos: 'FV', foot: 'Sağ', prov: '', origin: 'mahalle', trait: 'hirsli', look: { skin: 1, hair: 0, hc: 0, beard: 0, band: 0 }, num: 9, nick: '', ht: 'orta', build: 'atletik', style: '0', cele: 'kayarak', diff: 'normal', gur: 'DE', w: 'e' };
     G.setWorld('e'); V.scr = 'create'; render(); window.scrollTo(0, 0);
   },
   set: async v => {
@@ -3388,6 +3388,7 @@ const ACT = {
     if (busy) return;
     grab(); C.style = +C.style; C.name = (C.name || '').trim().replace(/\s+/g, ' ');
     if (C.name.length < 3) { toast(tt('Oyuncuna bir ad ver.'), 'alert'); $('#nm').focus(); return; }
+    if (!C.prov) { toast(tt('Önce memleketini seç.'), 'alert'); const p = $('[data-c="prov"]'); if (p) { p.scrollIntoView({ block: 'center' }); p.focus(); } return; }
     busy = true;
     try { G.wipe(); if (C.sc && !C.world) await scenStart(); else { G.newCareer({ ...C, wait: true }); sfx.whistle(1); await startFlow(); } }
     finally { busy = false; if (!G.S || !G.S.clubId) { V.scr = 'title'; render(); } }
@@ -3566,7 +3567,7 @@ const ACT = {
 document.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (!t || t.disabled) return; const f = ACT[t.dataset.a]; if (!f) return; if (t.dataset.a !== 'dlg') sfx.click(); f(t.dataset.v, t); });
 document.addEventListener('change', e => {
   const t = e.target.closest('[data-c]'); if (!t) return;
-  if (t.dataset.c === 'prov') C.prov = t.value;
+  if (t.dataset.c === 'prov') { C.prov = t.value; t.classList.remove('ph'); }
   if (t.dataset.c === 'lig') { V.lig = t.value; render(); }
   if (t.dataset.c === 'mnum' && G.S) { G.S.num = G.clamp(Math.round(+t.value) || G.S.num, 1, 99); G.save(); render(); }
   if (t.dataset.c === 'mnick' && G.S) { G.S.nick = t.value.trim().slice(0, 18); G.save(); }

@@ -2,6 +2,8 @@
 // d: işaretli metinler. v: kayıtta Türkçe duran adlar (ülke, kupa, tur); yalnızca gösterilirken çevrilir.
 // p: kayıtta Türkçe duran bileşik adlar için kalıplar [düzenli ifade, karşılık]; {1}, {2} yakalanan gruplardır ve ayrıca çevrilir.
 globalThis.__TS_EN = { d: {
+    "Memleketini seç": "Choose your hometown",
+    "Önce memleketini seç.": "Choose your hometown first.",
     "\"Bugün idmanda yok, haberi olan var mı?\"": "\"Not at training today. Anyone heard from them?\"",
     "👟 Takım arkadaşın yazdı": "👟 A teammate texted",
     "\"Akşam halı saha var, kadro eksik. Geliyor musun?\"": "\"Five-a-side tonight and we're a man short. You coming?\"",
