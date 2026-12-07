@@ -403,8 +403,9 @@ function akaCard() {
   return tt`<section class="vsc aka"><div class="vs-h"><span>${tag(tt`${a.lvl} Ligi`, 'ye')}</span><span class="where">${ic('shield', 14)} ${tt('Altyapı')}</span></div>
     ${f ? tt`<div class="vs3">${cl(s.clubId, `${crest(s.clubId, 44)}<b>${esc(c.n)} ${a.lvl}</b>`, 'side')}<div class="mid"><b>VS</b></div>${cl(f.opp, `${crest(f.opp, 44)}<b>${esc(G.club(f.opp).n)} ${a.lvl}</b>`, 'side')}</div>` : tt`<p class="note">Bu hafta gençler maçı yok.</p>`}
     <div class="kv">${ic('chart', 16)}<span>Bu sezon</span><b>${a.apps} maç · ${a.g} gol · ${a.a} asist</b></div>
-    <div class="kv">${ic('up', 16)}<span>A takıma yakınlık${a.lvl === 'U19' ? tt` · gereken güç ${G.akaNeed()}, sen ${G.OVR()}` : ''}</span><b>%${pr}</b></div><div class="pw"><i style="width:${pr}%"></i></div>
-    <p class="mut sm">${a.lvl === 'U16' ? tt('İyi maçlar seni U19\'a taşır; 17 yaşında zaten geçersin.') : tt('U19\'da parlarsan A takım çağırır. 19 yaşına kadar profesyonel sözleşme gelmezse başka kulübe gidersin.')}</p></section>`;
+    <div class="kv">${ic('up', 16)}<span>A takıma yakınlık${a.lvl === 'U19' || a.lvl === 'U21' ? tt` · gereken güç ${G.akaNeed()}, sen ${G.OVR()}` : ''}</span><b>%${pr}</b></div><div class="pw"><i style="width:${pr}%"></i></div>
+    ${a.plan ? `<div class="kv">${ic('star', 16)}<span>${tt('Kulübün sözü')}</span><b>${a.rol === '11' ? tt('İlk 11') : tt('Rotasyon')}</b></div><p class="mut sm">${G.AKAPLAN[a.plan]}</p>` : ''}
+    <p class="mut sm">${a.lvl === 'U16' || a.lvl === 'U17' ? tt('Basamaklar: U16, U17, U19, U21. İyi maçlar seni erken yükseltir; yaşın büyüyünce zaten geçersin.') : tt('U19 ve U21\'de parlarsan A takım çağırır. 21 yaşına kadar profesyonel sözleşme gelmezse başka kulübe gidersin.')} ${tt('Transfer döneminde büyük kulüplerin gençler takımları teklif yapabilir.')}</p></section>`;
 }
 // Babanın kartı: onun kariyeri ve seninki yan yana (ilk sezonlarda ana sayfada)
 function parentCard() {
@@ -470,9 +471,18 @@ function adShow() {
     ok.onclick = () => end(true); no.onclick = () => end(false);
   });
 }
+// Kişiselleştirilmiş reklam izni (KVKK açık rıza): UMP formunun çıkmadığı ülkelerde ilk reklamdan önce ve Ayarlar'dan.
+// İki seçenek eşit ağırlıkta; izin vermemek ödülü engellemez.
+async function adAsk() {
+  const k = await dialog({ k: tt('Reklam tercihi'), t: tt('Kişiselleştirilmiş reklam olsun mu?'),
+    body: `<p>${tt('Ödüllü reklamlar Google AdMob ile gösterilir. İzin verirsen Google, reklam kimliğini ve cihaz bilgilerini kullanarak ilgi alanlarına uygun reklam seçer; bu veriler ABD dahil yurt dışındaki sunuculara gidebilir.')}</p><p>${tt('İzin vermezsen de reklam izleyip ödülü alırsın; reklamlar kişiye göre seçilmez. Kararını Ayarlar > Reklam tercihi bölümünden istediğin an değiştirebilirsin.')}</p>`,
+    opts: [{ t: tt('İzin ver'), s: tt('Reklamlar ilgi alanlarına göre seçilir') }, { t: tt('İzin verme'), s: tt('Reklamlar kişiye göre seçilmez') }], auto: 1 });
+  return k === 0 ? true : k === 1 ? false : null;
+}
+const adPrefOpt = () => (GL.APP ? `<button class="opt sm hv-ayar" data-a="adpref">${ic('eye', 20)}<span><b>${tt('Reklam tercihi')}</b><small>${{ evet: tt('Kişiselleştirilmiş reklam: açık'), hayir: tt('Kişiselleştirilmiş reklam: kapalı') }[GL.adChoiceState()] || tt('İlk reklamdan önce sorulur')}</small></span></button>` : '');
 async function adGive(v) {
   const s = G.S; if (!s || !adOk()) return false;
-  if (!await GL.rewarded(v, adShow)) { toast(tt('Reklam yarıda kaldı, ödül verilmedi'), 'alert'); return false; }
+  if (!await GL.rewarded(v, adShow, adAsk)) { toast(tt('Reklam yarıda kaldı, ödül verilmedi'), 'alert'); return false; }
   sfx.coin();
   if (v === 'fizyo') { s.inj = Math.max(1, s.inj - 1); s.fl.adFz = s.fl.injN || 0; toast(tt`Fizyo seansı · sakatlık ${s.inj} hafta`, 'heart'); }
   else if (v === 'idman') { s.used = Math.max(0, s.used - 1); s.fl.adTr = G.absWeek(); toast(tt('Bu hafta +1 eylem hakkı'), 'train'); }
@@ -927,7 +937,7 @@ function vLife() {
     <section class="card hv-ayar">${tag(tt('Tema'))}<div class="thm">${THEMES.map(([k, n, c2]) => `<button class="${theme() === k ? 'on' : ''}" data-a="theme" data-v="${k}"><i style="background:${c2 || 'conic-gradient(#d81e2c, #ffd21a, #0f8a4b, #1c57c4, #d81e2c)'}"></i>${n}</button>`).join('')}</div></section>
     <section class="card hv-ayar">${tag(tt('Dil'))}<div class="seg">${langBtns()}</div></section>
     ${cloudCard()}<button class="opt sm hv-ayar" data-a="exp">${ic('down', 20)}<span><b>${tt('Kaydı dosyaya aktar')}</b></span></button>
-    ${mgrSetBtns()}${legalOpt()}
+    ${mgrSetBtns()}${adPrefOpt()}${legalOpt()}
     <button class="link hv-ayar" data-a="menu">${tt('Ana menü')}</button></div>`;
   }
   return tt`<div class="hvw" data-hv="${V.hv}"><div class="seg">${[['cev', tt('Çevre')], ['para', tt('Para')], ['gor', tt('Görünüm')], ['ayar', tt('Ayarlar')]].map(([k, l]) => tt`<button class="${V.hv === k ? 'on' : ''}" data-a="hv" data-v="${k}">${l}</button>`).join('')}</div>
@@ -954,7 +964,7 @@ function vLife() {
     <section class="card hv-ayar">${tag(tt('Para birimi'))}<div class="seg">${Object.keys(G.CUR).map(k => tt`<button class="${G.curKey() === k ? 'on' : ''}" data-a="cur" data-v="${k}">${G.CUR[k][0]} ${G.CUR[k][2]}</button>`).join('')}</div><p class="mut sm">Sabit kur: €1 = ₺${G.CUR.EUR[1]} · $1 = ₺${G.CUR.USD[1]}</p></section>
     <section class="card hv-ayar">${tag(tt('Tema'))}<div class="thm">${THEMES.map(([k, n, c]) => tt`<button class="${theme() === k ? 'on' : ''}" data-a="theme" data-v="${k}"><i style="background:${c || 'conic-gradient(#d81e2c, #ffd21a, #0f8a4b, #1c57c4, #d81e2c)'}"></i>${n}</button>`).join('')}</div></section>
     <section class="card hv-ayar">${tag(tt('Dil'))}<div class="seg">${langBtns()}</div></section>
-    ${gfxCard()}${ivCard()}${legalOpt()}
+    ${gfxCard()}${ivCard()}${adPrefOpt()}${legalOpt()}
     ${spiker.ok ? tt`<button class="opt sm hv-ayar" data-a="spk">${ic('mic', 20)}<span><b>Spiker sesi: ${spiker.on ? tt('açık') : tt('kapalı')}</b><small>Maçta goller ve anlar sesli okunur</small></span></button>` : ''}
     <button class="opt sm hv-ayar" data-a="howto">${ic('book', 20)}<span><b>Nasıl oynanır?</b><small>Rehberi baştan göster</small></span></button>
     ${cloudCard()}<button class="opt sm hv-ayar" data-a="kodal">${ic('swap', 20)}<span><b>Aktarım kodunu kopyala</b><small>Başka cihazda giriş ekranında "Kodla yükle"</small></span></button>
@@ -1360,7 +1370,7 @@ async function runEvent(e) {
   if (r.r || r.ch.length) {
     if (r.ch.some(x => x.includes('−')) && !r.ch.some(x => x.startsWith('+'))) sfx.bad(); else if (r.ch.some(x => x.includes(G.curSym()) && x.startsWith('+'))) sfx.coin();
     const k = await dialog({ art: a, t: tt('Sonuç'), body: tt`<p>${esc(G.tl(r.r))}</p>${chips(r.ch)}`, opts: [{ t: tt('Devam') }, ...(snap && adOk() ? [{ t: tt('Kararı geri al'), s: tt('Sezonda bir kez') + ' · ' + adSub(), i: GL.vip() ? 'crown' : 'play', c: 'ad' }] : [])], auto: 0, cls: 'ev' });
-    if (k === 1 && await GL.rewarded('geri', adShow)) { G.restoreSnap(snap); G.S.fl.undoS = G.S.season; G.save(); toast(tt('Karar geri alındı. Yeniden seç.'), 'swap'); return runEvent(e); }
+    if (k === 1 && await GL.rewarded('geri', adShow, adAsk)) { G.restoreSnap(snap); G.S.fl.undoS = G.S.season; G.save(); toast(tt('Karar geri alındı. Yeniden seç.'), 'swap'); return runEvent(e); }
   }
 }
 
@@ -1657,7 +1667,7 @@ async function runMatch(fxt, rl, mode) {
   await wait(700);
   for (let i = 0; i < M.tl.length; i++) {
     if (mSim) sim = true;
-    if (!sim && M.want && M.on && !M.red && !M.off) { M.want = 0; M.tl.splice(i, 0, { min: M.tl[i].min, t: 'mom', k: G.momPick(M) }); put(M.tl[i].min, tt('Elini kaldırdın, topu istedin.'), 'm', 'ball'); }
+    if (!sim && M.want && M.on && !M.red && !M.off) { M.want = 0; $('[data-a=mcall]')?.classList.remove('on'); M.tl.splice(i, 0, { min: M.tl[i].min, t: 'mom', k: G.momPick(M) }); put(M.tl[i].min, tt('Elini kaldırdın, topu istedin.'), 'm', 'ball'); }
     const e = M.tl[i];
     if (!sim && G.subAskDue(M, e.min)) {   // yorgunluk: hoca kenardan sorar
       const sc2 = await dialog({ art: art('hoca', 'swap', 'club'), k: tt`${e.min}. dakika`, t: tt('Hoca kenardan soruyor'), body: `<p>${tt('Bacakların ağırlaştı. Hoca eliyle işaret ediyor: "Devam edebilecek misin?"')}</p><div class="kv">${ic('bolt', 16)}<span>${tt('Kondisyon')}</span><b class="neg">${Math.round(M.stam)}</b></div><div class="kv">${ic('heart', 16)}<span>${tt('Sağlık')}</span><b>%${Math.round(G.health())}</b></div>`, opts: [{ t: tt('Devam ederim'), s: tt('Sakatlık riski artar'), i: 'shield' }, { t: tt('Çıkayım'), s: tt('Maç senin için biter; vücudun korunur'), i: 'swap' }], grid: true, cls: 'ev' });
@@ -2637,6 +2647,21 @@ async function akaStartFlow() {
 }
 
 // Gençler ligi maçı: üç an oynarsın, skor gençler takımlarının gücünden çıkar
+// Altyapılar arası transfer teklifi: altyapı müdürünün sunumu (rol, gelecek planı, takım gücü, ücret). Pencere başına en çok bir kez.
+async function akaOfferFlow() {
+  const s = G.S, o = s.ako; o.seen = 1; G.save();
+  const c = G.club(o.id), th = Math.round(G.akaR(o.id, o.lvl)), us = s.aka ? Math.round(G.akaR(s.clubId, o.lvl)) : null;
+  const row = (i, k, v) => `<div class="kv">${ic(i, 16)}<span>${k}</span><b>${v}</b></div>`;
+  const body = tt`<p>${esc(c.n)} altyapı müdürü masaya bir dosya koydu: "Seni bir süredir izliyoruz. Planımız hazır."</p>`
+    + row('user', tt('Rol'), o.role === '11' ? tt('İlk 11 · takımın merkezinde') : tt('Rotasyon · önce alışma, sonra forma yarışı'))
+    + row('star', tt('Gelecek planı'), '') + `<p class="note">${G.AKAPLAN[o.plan]}</p>`
+    + row('shield', tt('Takım gücü'), us != null ? tt`${th} · şimdiki ${us}` : String(th))
+    + row('coin', tt('Haftalık'), G.fmt(o.wage))
+    + `<p class="mut sm">${o.amat ? tt('Yetişkin takımını bırakırsın; gençler liginde oynar, A takım kapısını zorlarsın.') : tt`Kulübün ${G.fmtS(o.comp)} yetiştirme bedeli alır. Rol sözü bu sezon geçerli.`}</p>`;
+  const j = await dialog({ art: clubArt(o.id, tt`${o.lvl} · altyapı`), k: tt('Altyapı transferi'), t: tt`${c.n} ${o.lvl} seni istiyor`, body, cls: 'ev',
+    opts: [{ t: tt('İmzala'), s: tt`${c.n} ${o.lvl} takımına geç`, i: 'pen' }, s.aka ? { t: tt('Kulübümde kalıyorum'), s: tt('Sadakat: A takıma yakınlık artar'), i: 'heart', c: 'ghost' } : { t: tt('Yetişkinlerde devam'), s: tt('Amatör ligde boy göstermeyi sürdür'), i: 'ball', c: 'ghost' }] });
+  if (j === 0) { G.akaMove(); sfx.sign(); if (!AUTO) toast(tt`${c.n} ${o.lvl} oyuncususun!`, 'pen'); } else G.akaStay();
+}
 async function akaMatchFlow() {
   const s = G.S, f = G.akaFixture(); if (!f) return null;
   const c = G.club(s.clubId), o = G.club(f.opp), usN = `${c.n} ${f.lvl}`, opN = `${o.n} ${f.lvl}`;
@@ -2809,6 +2834,7 @@ async function nextStep() {
     }
     delete s.fl.cupR;
     const r = G.endWeek(own, ...sideArgs(cf, ownCup)); G.save();
+    if (G.S.ako && !G.S.ako.seen) await akaOfferFlow();   // altyapılar arası transfer teklifi
     if (s.week === 18) await transferWindow('kis');
     if (r.over) await seasonFlow();
     if (G.S) G.save();
@@ -2833,20 +2859,23 @@ function slotRow() {
 }
 // ---------- gizlilik bildirimi ve künye: başlık ekranından ve Ayarlar'dan açılır ----------
 const REPO = 'https://github.com/keremkefli/toprak-saha';
+const PRIV = 'https://keremkefli.github.io/toprak-saha/gizlilik.html';   // mağaza formlarındaki gizlilik politikası adresi
+const MAIL = 'topraksahaoyun@gmail.com';   // oyunun iletişim e-postası (gizlilik.html ile aynı); uygulamada gösterilir, web sürümünde GitHub bağlantısı kalır
 const legalBtn = () => `<button class="link" data-a="legal">${tt('Gizlilik ve künye')}</button>`;
 const legalOpt = () => `<button class="opt sm hv-ayar" data-a="legal">${ic('lock', 20)}<span><b>${tt('Gizlilik ve künye')}</b><small>${tt('Hangi veri nerede tutuluyor, kim sorumlu')}</small></span></button>`;
 async function legalFlow() {
   const sec = (h, ps) => `<div class="lgl"><b>${h}</b>${ps.map(p => `<p>${p}</p>`).join('')}</div>`;
   const A = GL.APP;   // mağaza sürümü: satın alma, ödüllü reklam ve sponsor içeriği var
-  const body = sec(tt('Kısaca'), [A ? tt('Toprak Saha hesap istemez. Oyun ücretsizdir; isteğe bağlı uygulama içi satın almalar ve yalnızca senin seçtiğin ödüllü reklamlar vardır. Kişiselleştirilmiş reklam için onayın ilk açılışta sorulur. İsteğe bağlı bulut kaydını sen açmadıkça kariyer verin sunucuya gönderilmez.') : tt('Toprak Saha hesap istemez, reklam ve analitik aracı kullanmaz, çerez koymaz. İsteğe bağlı bulut kaydını sen açmadıkça hiçbir veri sunucuya gönderilmez.')])
-    + sec(tt('Cihazında saklananlar'), [tt('Kariyer kayıtların ve ayarların (dil, ses, tema, para birimi) tarayıcının yerel depolamasında yalnızca bu cihazda durur. Oyunun çalışması için gereklidir; başka bir amaçla kullanılmaz.'), tt('Oyuncuna verdiğin ad da yalnızca cihazında kalır. Gerçek adını yazmak zorunda değilsin.')])
-    + (A ? sec(tt('Satın alma ve reklam'), [tt('Satın almalar Google Play ya da App Store üzerinden yapılır; ödeme bilgilerin bize ulaşmaz. Ürünler tek seferliktir ve "Satın alımları geri yükle" ile aynı mağaza hesabında yeniden açılır.'), tt('Ödüllü reklamlar Google AdMob ile gösterilir ve yalnızca sen bir ödül için izlemeyi seçtiğinde açılır; günde en fazla 5 kez. AdMob reklam kimliğini ve cihaz bilgilerini Google\'ın gizlilik politikasına göre işler; kişiselleştirilmiş reklam onayını cihazının reklam ayarlarından değiştirebilirsin.'), tt('Saha kenarı panoları, stadyum adı, gazete şeridi ve sosyal akıştaki "Sponsorlu" gönderiler markalarla doğrudan yapılan anlaşmalardır. İçerikleri yayıncının sunucusundan indirilir; bu istek senin hakkında veri taşımaz.')]) : sec(tt('Barındırma'), [tt('Site GitHub Pages üzerinde yayınlanır. Sayfayı açtığında IP adresin, bağlantının teknik gereği olarak GitHub sunucularına ulaşır; GitHub bunu kendi gizlilik bildirimine göre güvenlik amacıyla işler. Yazı tipleri ve sesler aynı sunucudan gelir, başka bir şirkete istek yapılmaz.')]))
+  const body = sec(tt('Kısaca'), [A ? tt('Toprak Saha hesap istemez. Oyun ücretsizdir; isteğe bağlı uygulama içi satın almalar ve yalnızca senin seçtiğin ödüllü reklamlar vardır. Kişiselleştirilmiş reklam için iznin ilk reklamdan önce sorulur. İsteğe bağlı bulut kaydını sen açmadıkça kariyer verin sunucuya gönderilmez.') : tt('Toprak Saha hesap istemez, reklam ve analitik aracı kullanmaz, çerez koymaz. İsteğe bağlı bulut kaydını sen açmadıkça hiçbir veri sunucuya gönderilmez.')])
+    + sec(tt('Cihazında saklananlar'), [A ? tt('Kariyer kayıtların ve ayarların (dil, ses, tema, para birimi) uygulamanın cihazdaki kendi depolamasında, yalnızca bu cihazda durur. Oyunun çalışması için gereklidir; başka bir amaçla kullanılmaz.') : tt('Kariyer kayıtların ve ayarların (dil, ses, tema, para birimi) tarayıcının yerel depolamasında yalnızca bu cihazda durur. Oyunun çalışması için gereklidir; başka bir amaçla kullanılmaz.'), tt('Oyuncuna verdiğin ad da yalnızca cihazında kalır. Gerçek adını yazmak zorunda değilsin.')])
+    + (A ? sec(tt('Satın alma ve reklam'), [tt('Satın almalar Google Play ya da App Store üzerinden yapılır; ödeme bilgilerin bize ulaşmaz. Ürünler tek seferliktir ve "Satın alımları geri yükle" ile aynı mağaza hesabında yeniden açılır.'), tt('Ödüllü reklamlar Google AdMob ile gösterilir ve yalnızca sen bir ödül için izlemeyi seçtiğinde açılır; günde en fazla 5 kez. AdMob reklam kimliğini, IP adresini ve cihaz bilgilerini reklamı göstermek, ölçmek ve kötüye kullanımı önlemek için işler; bu veriler ABD dahil yurt dışındaki sunuculara gidebilir. Kişiselleştirilmiş reklam yalnızca izin verirsen gösterilir; iznin ilk reklamdan önce sorulur, kararın cihazında saklanır ve Ayarlar > Reklam tercihi bölümünden istediğin an değiştirebilirsin (AB, İngiltere ve İsviçre\'de bu soruyu Google\'ın onay ekranı sorar). iPhone ve iPad\'de Apple\'ın takip izni ayrıca sorulur.'), tt('Saha kenarı panoları, stadyum adı, gazete şeridi ve sosyal akıştaki "Sponsorlu" gönderiler markalarla doğrudan yapılan anlaşmalardır. İçerikleri yayıncının sunucusundan indirilir; bu istek senin hakkında veri taşımaz.')]) : sec(tt('Barındırma'), [tt('Site GitHub Pages üzerinde yayınlanır. Sayfayı açtığında IP adresin, bağlantının teknik gereği olarak GitHub sunucularına ulaşır; GitHub bunu kendi gizlilik bildirimine göre güvenlik amacıyla işler. Yazı tipleri ve sesler aynı sunucudan gelir, başka bir şirkete istek yapılmaz.')]))
     + sec(tt('Bulut kaydı (isteğe bağlı)'), [tt('Ayarlar > Bulut kaydı ile açarsan kariyer kaydın (oyuncuna verdiğin ad dahil) Supabase altyapısında, Avrupa Birliği\'ndeki (Frankfurt) bir sunucuda saklanır. Hesap, e-posta ya da telefon istenmez; kayıt sana verilen rastgele kodla eşleşir ve sunucuda kodun kendisi değil geri çevrilemeyen özeti durur.'), tt('Eşitleme sırasında IP adresin, bağlantının teknik gereği servis sağlayıcıya ulaşır. Kodu bilen herkes kariyeri açabilir; kodu paylaşmak senin tercihin. 12 ay dokunulmayan kayıtlar silinir; "Buluttan sil" ile istediğin an kendin silebilirsin.')])
     + sec(tt('Paylaşım ve aktarım'), [tt('Kariyer özeti, aktarım kodu ve kayıt dosyası yalnızca sen düğmeye basarsan oluşur; cihazının paylaşım menüsüne, panoya ya da indirme klasörüne gider. Nereye göndereceğini sen seçersin.')])
-    + sec(tt('Silme ve hakların'), [tt('Ana menüdeki "Bu yuvayı sil" düğmesiyle bir kariyeri, tarayıcı ayarlarından site verilerini temizleyerek tüm kayıtları silebilirsin. Bulut kaydı açtıysan Ayarlar > Bulut kaydı > "Buluttan sil" ile sunucudaki kopyayı da silersin; geliştiricide bunun dışında senin hakkında veri yoktur.'), tt('6698 sayılı KVKK kapsamındaki soruların ve başvuruların için aşağıdaki iletişim kanalını kullanabilirsin.')])
-    + sec(tt('Künye'), [A ? tt('Toprak Saha ücretsiz bir oyundur; isteğe bağlı uygulama içi satın almalar içerir. Gerçek parayla bahis ya da şans oyunu yoktur; rastgele ödül kutusu satılmaz.') : tt('Toprak Saha bağımsız bir hayran yapımıdır; ücretsizdir, uygulama içi satın alma ve gerçek parayla oynanan hiçbir bölüm yoktur.'), tt('Kulüp adları şehir ve semt adlarından türetilmiştir; lig ve turnuva adları kurgudur. Oyunun hiçbir kulüp, federasyon ya da organizasyonla bağı yoktur, onlarca onaylanmamıştır. Armalar oyun içinde baş harflerden üretilir; resmî logo kullanılmaz.'), tt('Oyuncular, hocalar, hakemler ve diğer kişiler kurgudur; gerçek kişilerle benzerlik tesadüftür. Bahis, şike ve doping olayları kurgudur ve cezalarıyla birlikte gösterilir; gerçek bahsi özendirmez.'), tt('Yazı tipleri: Barlow ve Big Shoulders Display, SIL Open Font License 1.1.')])
-    + sec(tt('İletişim'), [`<a href="${REPO}/issues" target="_blank" rel="noopener">${REPO.replace('https://', '')}/issues</a>`])
-    + `<p class="note">${tt('Son güncelleme: 27 Kasım 2026')}</p>`;
+    + sec(tt('Silme ve hakların'), A ? [tt('Ana menüdeki "Bu yuvayı sil" düğmesiyle bir kariyeri, uygulamayı kaldırarak ya da uygulama verilerini temizleyerek tüm kayıtları silebilirsin. Bulut kaydı açtıysan Ayarlar > Bulut kaydı > "Buluttan sil" ile sunucudaki kopyayı da silersin; geliştiricide bunun dışında senin hakkında veri yoktur.'), tt('6698 sayılı KVKK\'nın 11. maddesi kapsamında verilerinin işlenip işlenmediğini öğrenme, bilgi isteme, düzeltilmesini ya da silinmesini isteme ve itiraz etme hakların var. Başvurunu aşağıdaki iletişim kanalına yazabilirsin; en geç 30 gün içinde ücretsiz yanıtlanır.')] : [tt('Ana menüdeki "Bu yuvayı sil" düğmesiyle bir kariyeri, tarayıcı ayarlarından site verilerini temizleyerek tüm kayıtları silebilirsin. Bulut kaydı açtıysan Ayarlar > Bulut kaydı > "Buluttan sil" ile sunucudaki kopyayı da silersin; geliştiricide bunun dışında senin hakkında veri yoktur.'), tt('6698 sayılı KVKK kapsamındaki soruların ve başvuruların için aşağıdaki iletişim kanalını kullanabilirsin.')])
+    + sec(tt('Künye'), [...(A ? [tt('Yayıncı ve veri sorumlusu: Kerem Kefli (şahıs işletmesi), Akyazı / Sakarya, Türkiye.'), tt('Toprak Saha ücretsiz bir oyundur; isteğe bağlı uygulama içi satın almalar içerir. Gerçek parayla bahis ya da şans oyunu yoktur; rastgele ödül kutusu satılmaz. 13 yaşından küçük çocuklara yönelik değildir.')] : [tt('Toprak Saha bağımsız bir hayran yapımıdır; ücretsizdir, uygulama içi satın alma ve gerçek parayla oynanan hiçbir bölüm yoktur.')]), tt('Kulüp adları şehir ve semt adlarından türetilmiştir; lig ve turnuva adları kurgudur. Oyunun hiçbir kulüp, federasyon ya da organizasyonla bağı yoktur, onlarca onaylanmamıştır. Armalar oyun içinde baş harflerden üretilir; resmî logo kullanılmaz.'), tt('Oyuncular, hocalar, hakemler ve diğer kişiler kurgudur; gerçek kişilerle benzerlik tesadüftür. Bahis, şike ve doping olayları kurgudur ve cezalarıyla birlikte gösterilir; gerçek bahsi özendirmez.'), tt('Yazı tipleri: Barlow ve Big Shoulders Display, SIL Open Font License 1.1.')])
+    + sec(tt('İletişim'), [MAIL && A ? `<a href="mailto:${MAIL}">${MAIL}</a>` : `<a href="${REPO}/issues" target="_blank" rel="noopener">${REPO.replace('https://', '')}/issues</a>`,
+      ...(A ? [`<a href="${PRIV}" target="_blank" rel="noopener">${tt('Gizlilik politikasının tamamı')}</a>`] : [])])
+    + `<p class="note">${A ? tt('Son güncelleme: 7 Aralık 2026') : tt('Son güncelleme: 27 Kasım 2026')}</p>`;
   await dialog({ k: tt('Bilgilendirme'), t: tt('Gizlilik ve künye'), body, opts: [{ t: tt('Tamam') }], auto: 0 });
 }
 const slotDelBtn = () => `<button class="link" data-a="slotdel">${tt('Bu yuvayı sil')}</button>`;
@@ -3281,7 +3310,16 @@ const ACT = {
   look: v => { const [k, x] = v.split(':'); grab(); C.look[k] = +x; render(); },
   theme: v => { try { localStorage.setItem(TKEY, v); } catch (e) { /* yok */ } render(); },
   mmode: (v, el) => { if (!curM) return; curM.mode = v; el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); },
-  mcall: (v, el) => { if (!curM || !curM.on || curM.calls <= 0 || curM.stam < 12 || curM.want) return; curM.calls--; curM.stam -= 12; curM.want = 1; el.innerHTML = tt`${ic('ball', 14)} Topu iste (${curM.calls})`; if (!curM.calls) el.disabled = true; },
+  mcall: (v, el) => {   // topu iste: sıradaki atakta an sana gelir. Basınca hemen görünür tepki; olmuyorsa nedenini söyler
+    const m = curM; if (!m) return;
+    if (!m.on || m.off || m.red) return toast(tt('Sahada değilsin.'), 'x');
+    if (m.want) return toast(tt('Topu zaten istedin: sıradaki atakta sana gelecek.'), 'ball');
+    if (m.calls <= 0) return;
+    if (m.stam < 12) return toast(tt('Topu istemeye gücün yetmiyor (12 kondisyon gerekir).'), 'bolt');
+    m.calls--; m.stam -= 12; m.want = 1; el.classList.add('on'); el.innerHTML = tt`${ic('ball', 14)} Topu iste (${m.calls})`; if (!m.calls) el.disabled = true;
+    const sb = $('#stb'), sv = $('#stv'); if (sb) sb.style.width = m.stam + '%'; if (sv) sv.textContent = Math.round(m.stam);
+    toast(tt('Elini kaldırdın: sıradaki atakta top sende.'), 'ball');
+  },
   mcrowd: (v, el) => { if (!curM || !curM.crowd) return; curM.crowd = 0; curM.crowdOn = 1; el.disabled = true; sfx.goal(); G.fx({ taraf: 1 }); },
   start: async () => {
     if (busy) return;
@@ -3299,6 +3337,14 @@ const ACT = {
   spk: () => { spiker.toggle(); render(); },
   ...CLOUD_ACT,
   legal: async () => { if (busy) return; busy = true; try { await legalFlow(); } finally { busy = false; } },
+  adpref: async () => {
+    if (busy) return; busy = true;
+    try {
+      const r = await GL.adChoice(adAsk);
+      if (r === 'evet' || r === 'hayir') toast(r === 'evet' ? tt('Kişiselleştirilmiş reklam: açık') : tt('Kişiselleştirilmiş reklam: kapalı'), 'eye');
+    } finally { busy = false; }
+    render();
+  },
   howto: async () => { if (busy) return; busy = true; try { await tip('hub', 1); await tip('mac', 1); await tip('transfer', 1); if (G.S && !G.S.mgr) await tutFlow(true); } finally { busy = false; } },
   kodal: async () => { try { const c = await packSave(); await navigator.clipboard.writeText(c); toast(tt`Kod panoya kopyalandı (${Math.round(c.length / 1024)} KB)`, 'check'); } catch (e) { toast(tt('Kopyalanamadı. Dosyaya aktarmayı dene.'), 'alert'); } },
   kod: async () => {

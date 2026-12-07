@@ -494,7 +494,7 @@ export function endWeek(own, ownCup, ownEuro, ownX) {
   s.rep = clamp(s.rep + (tgt - s.rep) * 0.04, 0, 100);
   s.fol = Math.round(s.fol + (s.fol * 0.002 + s.rep * s.rep * 0.5) * (1 + eff('fol')) * folF());
   if (s.job && s.con.wage > 20000) { s.job = 0; addNews(tt('Maaşın artık yetiyor; fabrikadaki işten ayrıldın.')); }
-  watchStep(); offerWeek(); feedWeek(); checkAch();
+  watchStep(); akaOfferWeek(); offerWeek(); feedWeek(); checkAch();
   for (const m of s.mates) m.b = clamp(m.b - .5, 0, 100);
   for (const c of s.net) c.b = clamp(c.b - .7, 0, 100);
   for (const c of s.net.filter(x => x.b < 4)) addNews(tt`${c.n} ile bağın koptu.`, 'users');
@@ -772,6 +772,7 @@ export function renewal() {
 // Teklifler izleyen kulüplerden gelir. Sözleşmen sürüyorsa kulübün bonservis bedelini onaylaması gerekir.
 export function genOffers(kind) {
   const s = S, o = OVR(), out = [], free = kind === 'serbest' || s.con.until < s.season;
+  if (s.aka && !akaTop(s.aka.lvl)) return out;   // U16-U17: profesyonel teklif yok (gençler arası teklifler ayrı gelir)
   const P = profile(), th = (free ? 25 : kind === 'kis' ? 62 : 55) - (s.agent ? s.agent.pw * 8 : 0);
   for (const w of [...s.watch].sort((a, b) => b.lv - a.lv)) {
     if (out.length >= 3 || w.lv < th || w.id === s.clubId || banned(w.id)) continue;
@@ -791,7 +792,7 @@ export function genOffers(kind) {
       out.push(of);
     }
   }
-  if (!free && !s.loan && s.con.until > s.season && (s.tstat === 'kiralik' || role() === 'yok' || s.bench >= 2)) {
+  if (!free && !s.loan && !s.aka && s.con.until > s.season && (s.tstat === 'kiralik' || role() === 'yok' || s.bench >= 2)) {   // altyapıdayken kiralık yok
     const cur = s.rt[s.clubId], cc = LMAP[leagueOf(s.clubId)].c, pool = [];
     for (const lid in s.lg) { if (LMAP[lid].c !== cc) continue; for (const id of s.lg[lid].t) { const r = s.rt[id]; if (id !== s.clubId && r < cur - 1 && r >= o - 6 && r <= o + 2) pool.push(id); } }
     shuffle(pool).slice(0, s.tstat === 'kiralik' ? 2 : 1).forEach(id => out.push(makeOffer(id, { loan: true, len: 1, wage: s.con.wage, sign: 0, goalB: s.con.goalB || 0 })));
@@ -862,7 +863,7 @@ export function offerWeek() {
     if (o.wait && o.exp - now > 1 && chance(.15)) { o.exp = now + 1; o.nw = 1; o.log.unshift(tt('Kulüp acele ediyor: bu hafta cevap bekliyor.')); }
   }
   if (!D || open().length >= 6) return;
-  if (s.aka && s.aka.lvl === 'U16') return;   // U16 oyuncusuna profesyonel teklif gelmez
+  if (s.aka && (s.aka.lvl === 'U16' || s.aka.lvl === 'U17')) return;   // U16-U17 oyuncusuna profesyonel teklif gelmez
   const P = profile(), th = (D.free || s.con.until < s.season ? 28 : D.win === 'kis' ? 58 : 50) - (s.agent ? s.agent.pw * 8 : 0) + (D.early ? 6 : 0) + (50 - kar()) * .12;   // sorunlu oyuncuya kulüpler temkinli
   let n = 0;
   for (const x of [...s.watch].sort((a, b) => b.lv - a.lv)) {
@@ -2268,8 +2269,12 @@ export function nickCheck() {
 
 // ---------- altyapı: U16 ve U19 ----------
 // Altyapı çıkışlı ya da babasının kulübünde başlayan oyuncu önce gençler liginde oynar; A takımın maçları onsuz simüle edilir.
-// S.aka: { id, lvl: 'U16' | 'U19', apps, g, a, rs (bu sezon), tot (toplam), pr: A takıma yakınlık 0-100, call: A takım kadrosuna çağrıldığın hafta, baba: babanın kulübü }
-export const akaR = (id, lvl = S.aka ? S.aka.lvl : 'U16') => Math.round(S.rt[id] * (lvl === 'U16' ? .47 : .56) * 10) / 10;   // gençler takımının gücü
+// S.aka: { id, lvl: 'U16' | 'U17' | 'U19' | 'U21', apps, g, a, rs (bu sezon), tot (toplam), pr: A takıma yakınlık 0-100, call: A takım kadrosuna çağrıldığın hafta, baba: babanın kulübü }
+export const AKAL = ['U16', 'U17', 'U19', 'U21'];   // altyapı basamakları: 16, 17, 18, 19-20 yaş
+const AKAM = { U16: .47, U17: .51, U19: .56, U21: .62 };
+export const akaR = (id, lvl = S.aka ? S.aka.lvl : 'U16') => Math.round(S.rt[id] * (AKAM[lvl] || .56) * 10) / 10;   // gençler takımının gücü
+export const akaLvlFor = age => (age <= 16 ? 'U16' : age === 17 ? 'U17' : age === 18 ? 'U19' : 'U21');
+const akaTop = l => l === 'U19' || l === 'U21';   // A takım kapısının açıldığı basamaklar
 export const akaCalled = () => !!(S.aka && S.aka.call === absWeek());
 // U16 seçmeleri: önce memleketin kulüpleri (en güçlüsü başta), sonra yakın iller; üç seçenek kalmazsa bölge, o da yetmezse büyük kulüpler tamamlar
 export function akaClubs(tried = []) {
@@ -2316,19 +2321,20 @@ function akaApply(r) {
   a.apps++; a.g += r.g; a.a += r.a; a.rs += r.rt; a.tot.apps++; a.tot.g += r.g; a.tot.a += r.a;
   S.lastR.push(r.rt); if (S.lastR.length > 5) S.lastR.shift();
   const gap = OVR() - akaR(S.clubId);
-  a.pr = clamp(a.pr + clamp((r.rt - 6.5) * 5 + r.g * 1.5 + r.a + gap * .25 + (a.baba ? 1 : 0), -5, 8) * (a.lvl === 'U19' ? .85 : 1), 0, 100);
+  a.pr = clamp(a.pr + clamp((r.rt - 6.5) * 5 + r.g * 1.5 + r.a + gap * .25 + (a.baba ? 1 : 0) + (a.plan === 'idman' ? 1 : 0), -5, 8) * (akaTop(a.lvl) ? .85 : 1) * (a.rol === 'rot' && a.nw < 6 ? .8 : 1), 0, 100);
+  if (a.nw != null) a.nw++;
   fx({ mo: r.rt >= 7 ? 3 : r.rt < 5.8 ? -2 : 0 });
   if (r.rt >= 8) addFeed('c:' + S.clubId, club(S.clubId).n, tt`${a.lvl} takımımızda ${S.name} göz doldurdu: ${r.g} gol, ${r.a} asist.`, 'kulup');
-  if (a.lvl === 'U16' && a.pr >= 100 && a.apps >= 12) {
-    a.lvl = 'U19'; a.pr = 25; lines.push(tt('Hocalar karar verdi: U19 takımına yükseldin!'));
-    addNews(tt`${club(S.clubId).n} U19 takımına yükseldin.`, 'up'); return { lines, up: 'U19' };
+  if ((a.lvl === 'U16' || a.lvl === 'U17') && a.pr >= 100 && a.apps >= 12) {
+    const nl = AKAL[AKAL.indexOf(a.lvl) + 1]; a.lvl = nl; a.pr = 25; lines.push(tt`Hocalar karar verdi: ${nl} takımına yükseldin!`);
+    addNews(tt`${club(S.clubId).n} ${nl} takımına yükseldin.`, 'up'); return { lines, up: nl };
   }
-  if (a.lvl === 'U19' && a.pr >= 100 && OVR() >= akaNeed()) { akaPromote(lines); return { lines, up: 'A' }; }
-  if (a.lvl === 'U19' && a.pr >= 55 && chance(.2)) {
+  if (akaTop(a.lvl) && a.pr >= 100 && OVR() >= akaNeed()) { akaPromote(lines); return { lines, up: 'A' }; }
+  if (akaTop(a.lvl) && a.pr >= (a.plan === 'kamp' ? 45 : 55) && chance(a.plan === 'kamp' ? .3 : .2)) {
     a.call = absWeek() + 1; lines.push(tt('A takım hocası tribündeydi: gelecek hafta A takım kadrosundasın!'));
     addNews(tt('A takım kadrosuna çağrıldın. Yedek kulübesinde seni bir forma bekliyor.'), 'star'); return { lines, call: 1 };
   }
-  if (a.lvl === 'U19' && a.pr >= 100) lines.push(tt`Performansın yeterli ama A takım için gücün henüz az (gereken ${akaNeed()}).`);
+  if (akaTop(a.lvl) && a.pr >= 100) lines.push(tt`Performansın yeterli ama A takım için gücün henüz az (gereken ${akaNeed()}).`);
   return { lines };
 }
 // A takıma yükselmek için gereken güç: kulübün gücünün gerisinde ama çok uzağında değil. Babanın kulübünde torpil biraz yardım eder.
@@ -2338,7 +2344,7 @@ export function akaSenior() {
   const a = S.aka; if (!a) return [];
   const r = S.lastR[S.lastR.length - 1] || 6, lines = [];
   a.pr = clamp(a.pr + clamp((r - 6.2) * 14, -4, 25), 0, 100);
-  if (a.lvl === 'U19' && a.pr >= 100 && OVR() >= akaNeed() - 2) akaPromote(lines);
+  if (akaTop(a.lvl) && a.pr >= 100 && OVR() >= akaNeed() - 2) akaPromote(lines);
   return lines;
 }
 function akaPromote(lines) {
@@ -2355,13 +2361,20 @@ function akaPromote(lines) {
 function akaSeason(lines) {
   const a = S.aka, na = S.age + 1;
   a.apps = 0; a.g = 0; a.a = 0; a.rs = 0; S.con.until = Math.max(S.con.until, S.season + 2);
-  if (a.lvl === 'U16' && na >= 17) { a.lvl = 'U19'; a.pr = Math.max(20, a.pr * .5); lines.push(tt('Yaşın büyüdü: U19 takımına geçtin.')); return; }
+  delete a.rol; delete a.nw;   // transferde verilen rol sözü bir sezon sürer
+  if (a.lvl === 'U16' && na >= 17) { a.lvl = 'U17'; a.pr = Math.max(20, a.pr * .5); lines.push(tt`Yaşın büyüdü: ${'U17'} takımına geçtin.`); return; }
+  if (a.lvl === 'U17' && na >= 18) { a.lvl = 'U19'; a.pr = Math.max(20, a.pr * .5); lines.push(tt`Yaşın büyüdü: ${'U19'} takımına geçtin.`); return; }
   if (a.lvl === 'U19' && na >= 19) {
     if (a.pr >= 65 && OVR() >= akaNeed() - 4) akaPromote(lines);
+    else { a.lvl = 'U21'; a.pr = Math.max(20, a.pr * .5); lines.push(tt('U21 takımına geçtin: A takım için son iki yılın.')); }
+    return;
+  }
+  if (a.lvl === 'U21' && na >= 21) {
+    if (a.pr >= 55 && OVR() >= akaNeed() - 5) akaPromote(lines);
     else akaRelease(lines);
   }
 }
-// U19 bitti, A takım kapısı açılmadı: senin gücüne uygun bir profesyonel kulüp seni alır
+// U21 bitti, A takım kapısı açılmadı: senin gücüne uygun bir profesyonel kulüp seni alır
 function akaRelease(lines) {
   const a = S.aka, o = OVR(), old = S.clubId; S.akaH = { lvl: a.lvl, apps: a.tot.apps, g: a.tot.g, a: a.tot.a, y: seasonLabel(), c: old, out: 1 }; delete S.aka;
   const pool = []; for (const lid of ['tr2', 'tr3', 'tr4', 'tr5']) if (S.lg[lid]) for (const id of S.lg[lid].t) if (Math.abs(S.rt[id] - (o + 3)) <= 6) pool.push(id);
@@ -2369,6 +2382,57 @@ function akaRelease(lines) {
   lines.push(tt`${club(old).n} profesyonel sözleşme önermedi. ${club(id).n} kapısını açtı.`);
   acceptOffer({ id, role: '11', wage: wageFor(S.rt[id], o), len: 2, sign: 0 });
   fx({ mo: -8 });
+}
+
+// ---------- altyapılar arası transfer ----------
+// Pencere açıkken iyi oynayan gence daha büyük bir kulübün aynı yaş takımı teklif yapar; amatörde parlayan 16-18 yaşındaki
+// oyuncuya da profesyonel kulübün gençler takımı kapı açar. Pencere başına en çok bir teklif; altyapı müdürü bir sunum yapar.
+export const AKAPLAN = {
+  kamp: tt('Sezon ortasında A takım kampına götürürüz; hoca seni yakından görsün.'),
+  idman: tt('Haftada bir gün A takımla antrenmana çıkarsın.'),
+  yol: tt('Gençlerden sonra ya A takım ya bir alt ligde kiralık: yolun çizili.'),
+  mrk: tt('Takımı senin etrafında kuracağız; kaptanlık bandı da masada.'),
+};
+export function akaOfferWeek() {
+  const s = S; if (s.mgr || s.over || !s.clubId || s.loan || s.pre) return;
+  if (s.ako && absWeek() > s.ako.exp) delete s.ako;
+  const w = s.week + 1, k = twin(w); if (!k || s.ako || s.akoW === s.season + k) return;
+  const L = LMAP[leagueOf(s.clubId)]; if (!L || L.c !== 'TR') return;
+  const lr = s.lastR.slice(-4), avg = lr.length >= 3 ? lr.reduce((x, y) => x + y, 0) / lr.length : 6.5;
+  let lvl, p;
+  if (s.aka) { lvl = s.aka.lvl; p = clamp(.06 + (avg - 7) * .16 + s.aka.pr / 700, 0, .3); }
+  else if (s.age <= 18 && L.tier >= 5 && (s.st.apps >= 3 || k === 'yaz')) { lvl = akaLvlFor(s.age); p = clamp((avg - 6.9) * .3, 0, .3); }   // amatörde parlayan gence profesyonel kulübün gençleri
+  else return;
+  if (!chance(p)) return;
+  const o = OVR(), cur = s.rt[s.clubId], pool = [];
+  for (const lid of ['tr1', 'tr2', 'tr3']) if (S.lg[lid]) for (const id of S.lg[lid].t) {
+    if (id === s.clubId || banned(id) || (s.aka && s.rt[id] < cur + 5)) continue;
+    const d = akaR(id, lvl) - o; if (d <= 8 && d >= -14) pool.push([id, d]);
+  }
+  if (!pool.length) return;
+  pool.sort((a, b) => s.rt[b[0]] - s.rt[a[0]]);
+  const [id, d] = pick(pool.slice(0, 5)), role = d <= -2 ? '11' : 'rot';
+  const plans = akaTop(lvl) ? ['kamp', 'idman', 'yol'] : ['idman', 'yol']; if (role === '11') plans.push('mrk');
+  s.akoW = s.season + k;
+  s.ako = { id, lvl, role, plan: pick(plans), d: Math.round(d), wage: nice(s.aka ? clamp(wageFor(s.rt[id], o) * (akaTop(lvl) ? .1 : .06), s.con.wage * 1.2, s.con.wage * 2.2) : Math.max(300, wageFor(s.rt[id], o) * .04)), comp: s.aka ? nice(Math.max(2000, value() * .08)) : 0, exp: absWeek() + 2, amat: s.aka ? 0 : 1 };
+  addNews(tt`${club(id).n} ${lvl} seni istiyor. Altyapı müdürü bir sunum hazırladı.`, 'swap');
+}
+export function akaMove() {
+  const o = S.ako; if (!o) return; delete S.ako;
+  const a = S.aka, old = S.clubId;
+  acceptOffer({ id: o.id, role: 'genc', wage: o.wage, len: 3, sign: 0 });
+  S.aka = { id: o.id, lvl: o.lvl, apps: a ? a.apps : 0, g: a ? a.g : 0, a: a ? a.a : 0, rs: a ? a.rs : 0, tot: a ? a.tot : { apps: 0, g: 0, a: 0 },
+    pr: Math.round(o.role === '11' ? Math.max(18, (a ? a.pr : 10) * .6) : Math.max(10, (a ? a.pr : 6) * .45)), baba: 0, since: S.season, rol: o.role, nw: 0, plan: o.plan };
+  if (o.plan === 'mrk') S.rel.hoca = clamp(S.rel.hoca + 8, 0, 100);
+  addNews(a ? tt`${club(o.id).n} ${o.lvl} takımına transfer oldun. ${club(old).n} yetiştirme bedeli olarak ${fmtS(o.comp)} aldı.` : tt`Yetişkin futbolunu bir süre bıraktın: artık ${club(o.id).n} ${o.lvl} takımındasın.`, 'swap');
+  addFeed('c:' + o.id, club(o.id).n, tt`${o.lvl} takımımıza ${S.name} katıldı. Hoş geldin!`, 'kulup');
+  save();
+}
+export function akaStay() {
+  const o = S.ako; if (!o) return; delete S.ako;
+  if (S.aka) { S.aka.pr = clamp(S.aka.pr + 6, 0, 100); S.rel.hoca = clamp(S.rel.hoca + 4, 0, 100); addNews(tt`${club(o.id).n} teklifini geri çevirdin. Altyapı müdürün bunu unutmayacak.`, 'heart'); }
+  else addNews(tt`${club(o.id).n} ${o.lvl} teklifini geri çevirdin; yetişkinlerde devam.`, 'heart');
+  save();
 }
 
 // ---------- röportajlar ----------
@@ -4291,6 +4355,7 @@ export function rumorAct(c) {
 
 // ---------- hocanın kiralık önerisi ----------
 export function loanOffer() {
+  if (S.aka) return null;
   const s = S, o = OVR(), cur = s.rt[s.clubId], cc = LMAP[leagueOf(s.clubId)].c, pool = [];
   for (const lid in s.lg) { if (LMAP[lid].c !== cc) continue; for (const id of s.lg[lid].t) { const r = s.rt[id]; if (id !== s.clubId && r < cur - 1 && r >= o - 6 && r <= o + 2) pool.push(id); } }
   return pool.length ? makeOffer(pick(pool), { loan: true, len: 1, wage: s.con.wage, sign: 0, goalB: s.con.goalB || 0 }) : null;
