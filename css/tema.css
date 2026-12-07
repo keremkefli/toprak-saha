@@ -885,7 +885,41 @@ button.y-story:disabled { opacity: .45; }
 .match .y-m-feed { padding: 10px 12px; gap: 6px; }
 .match .y-m-feed .y-ph { min-height: 0; }
 .match .y-m-feed #feed { max-height: 104px; overflow-y: auto; overscroll-behavior: contain; }
-@media (max-width: 999px) {   /* ekran tek parça kilitli değil: anlatım hep görünür, kontroller gerekirse kaydırılarak gelir */
-  #app[data-scr="match"] .match { height: auto; min-height: 100dvh; overflow: visible; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
-  #app[data-scr="match"] .match #feed { flex: none; min-height: 0; max-height: 104px; }
+
+/* Tam ekran (uygulama / ana ekran) iPhone: üstteki saat-çentik alanı dokunuşu yutar; sabit üst çubuğu olmayan ekranlar aşağı iner */
+#app[data-scr="store"], #app[data-scr="match"], #app[data-scr="create"], #app[data-scr="end"] { padding-top: env(safe-area-inset-top); }
+
+/* Telefonda maç ekranı tek parça: kaydırma yok. Saha sabit, anlatım kalan boşluğu doldurur, kontroller hep altta görünür. */
+.mbt .chip.on { background: color-mix(in srgb, var(--ye) 22%, transparent); border-color: var(--ye); color: var(--tx); }
+@media (max-width: 999px) {
+  #app[data-scr="match"] { padding-bottom: 0; }
+  #app[data-scr="match"] .match { height: calc(100dvh - env(safe-area-inset-top)); min-height: 0; overflow: hidden; gap: 6px; padding-top: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  #app[data-scr="match"] .match > * { flex: none; }
+  #app[data-scr="match"] .match .m-h { min-height: 0; }
+  #app[data-scr="match"] .match .stad { height: 36px; }
+  #app[data-scr="match"] .match .y-sb { padding: 5px 10px; border-radius: 14px; }
+  #app[data-scr="match"] .match .y-sb .crest { width: 34px; height: 34px; }
+  #app[data-scr="match"] .match .y-sb .y-t { font-size: 15px; gap: 6px; }
+  #app[data-scr="match"] .match .y-sb .y-sc0 b { font-size: 30px; }
+  #app[data-scr="match"] .y-ptc { padding: 22px 0 18px; }
+  #app[data-scr="match"] .match > .y-m-feed { flex: 1 1 0; min-height: 58px; display: flex; flex-direction: column; overflow: hidden; padding: 6px 10px; gap: 2px; }
+  #app[data-scr="match"] .match .y-m-feed .y-ph { gap: 6px; }
+  #app[data-scr="match"] .match .y-m-feed .y-pi { display: none; }
+  #app[data-scr="match"] .match .y-m-feed .y-ph b { font-size: 13px; letter-spacing: .08em; opacity: .7; }
+  #app[data-scr="match"] .match #feed { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; padding-bottom: 0; }
+  #app[data-scr="match"] .match .y-me { padding: 6px 10px; gap: 10px; }
+  #app[data-scr="match"] .match .y-me .y-ma { width: 40px; height: 40px; }
+  #app[data-scr="match"] .match .y-me b { font-size: 16px; }
+  #app[data-scr="match"] .match .y-me .y-rt { font-size: 26px; padding: 4px 10px; }
+  #app[data-scr="match"] .match .momc svg { height: 22px; }
+  #app[data-scr="match"] .match .momc .mcl { display: none; }
+  #app[data-scr="match"] .match .tacs { padding: 6px 10px; gap: 6px; }
+  #app[data-scr="match"] .match .tacs > b { font-size: 14px; }
+  #app[data-scr="match"] .match .tacs #tks { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; justify-content: flex-end; }
+  #app[data-scr="match"] .match .tacs .tk { white-space: nowrap; font-size: 11px; }
+  #app[data-scr="match"] .match .mctl { grid-template-columns: 1fr auto; align-items: center; padding: 6px; gap: 6px; }
+  #app[data-scr="match"] .match .mctl .seg { grid-column: 1 / -1; grid-row: 1; }
+  #app[data-scr="match"] .match .mctl .seg button { padding-top: 8px; padding-bottom: 8px; }
+  #app[data-scr="match"] .match .mctl .stam { grid-row: 2; min-width: 0; }
+  #app[data-scr="match"] .match .mctl .mbt { grid-row: 2; flex-wrap: nowrap; gap: 6px; }
 }
