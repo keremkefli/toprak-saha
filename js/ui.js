@@ -620,7 +620,7 @@ function vHome() {   // yeni görünüm: örnekteki ana ekran sırası (kart, g�
     ${s.quest ? tt`<div class="quest ${s.quest.p >= s.quest.n ? 'ok' : ''}">${ic(s.quest.p >= s.quest.n ? 'check' : 'target', 18)}<span>Haftanın görevi: ${s.quest.t}</span><b>${Math.min(s.quest.p, s.quest.n)}/${s.quest.n}</b></div>` : ''}
     ${parentCard()}${nx.map(([c, n, k]) => tt`<div class="cupn${k === 'cup' || k === 'xc' ? '' : ' eu-' + k}">${k === 'cup' || k === 'xc' ? ic('trophy', 16) : euLogo(k, 18)}<span>${esc(c.name)} · ${n.round} · ${n.week}. hafta · ${esc(G.club(n.opp).n)}</span></div>`).join('')}
     ${cl(s.clubId, tt`${ic('whistle', 18)}<span><b>${esc(co.n)}</b> · ${TACT[co.st].n}</span><em class="${fit >= 60 ? 'hi' : fit < 40 ? 'lo' : ''}">uyum %${fit}</em>`, 'coachs')}
-    ${rv ? tt`<div class="coachs rvs">${ic('users', 18)}<span>Mevki rakibin <b>${esc(rv.n)}</b>${rv.inj ? tt` · sakat, ${rv.inj} hf` : ''}</span><em class="${rv.ahead ? 'hi' : 'lo'}">sen ${rv.me} · o ${rv.ovr}</em></div>` : ''}${healthWarn() + prefBar()}${scenCard()}
+    ${rv ? tt`<div class="coachs rvs">${ic('users', 18)}<span>Mevki rakibin <b>${esc(rv.n)}</b>${rv.inj ? tt` · sakat, ${rv.inj} hf` : ''}</span><em class="${rv.ahead ? 'hi' : 'lo'}">sen ${rv.me} · o ${rv.ovr}</em></div>` : ''}${healthWarn() + relWarn() + prefBar()}${scenCard()}
     ${gp ? tt`<section class="card sgc">${tag(tt('Sezon hedefleri'))}<div class="kv">${ic('target', 16)}<span>${gp.t}</span><b>${gp.cur}/${gp.n}</b></div>${bar(gp.cur / gp.n * 100, gp.cur >= gp.n ? 'mo' : 'hot')}<div class="kv">${ic('chart', 16)}<span>Takım: en az ${gp.team}. sıra</span><b class="${gp.pos > gp.team ? 'neg' : ''}">${gp.pos}.</b></div></section>` : ''}
     ${yTick()}</div>
     ${Y`<div class="dock"><button class="cta" data-a="go">${play ? tt('Maç günü') : tt('Haftayı bitir')}${left > 0 ? `<small>${tt`${left} hak kaldı`}</small>` : ''}${ik('right', 22)}</button></div>`}`;
@@ -2610,6 +2610,18 @@ const mgrSetBtns = () => `<button class="opt sm hv-ayar" data-a="mresign">${ic('
 function healthRow() {
   const h = Math.round(G.health());
   return `<div class="sub">${ic('plus', 16)}${tt('Sağlık')}</div><div class="kv">${ic('heart', 16)}<span>${G.healthText()}</span><b class="${h < 40 ? 'neg' : ''}">%${h}</b></div>${bar(h, h < 40 ? 'hot' : '')}<p class="note">${tt('Yorgun oynamak, sakatken zorlamak ve ağır sakatlıklar sağlığını düşürür; dinlenmek ve kişisel ekip toparlar. Sağlık 40\'ın altındayken gelen ağır bir sakatlık kariyeri bitirebilir.')}</p>`;
+}
+// Aile, arkadaş, partner ya da ağdaki bir kişiyle bağ zayıflayınca ana sayfada uyarı
+function relWarn() {
+  const W = G.relWarns(); if (!W.length) return '';
+  const s = G.S, cl = G.club(s.clubId), left = G.slots() - s.used, RI = { aile: 'home', ark: 'users', par: 'heart' };
+  const row = w => {
+    const c = w.k === 'net' ? s.net[w.i] : null, av = c ? (c.lk ? avatar(c.lk, '#3a3f47', '#f2f2f2') : persona(NET[c.k].p, cl, G.KW)) : `<span class="rlw-i">${ic(RI[w.k], 22)}</span>`;
+    const sub = w.k === 'net' ? tt`Bağ ${w.v} · görüşmezsen kopacak` : w.v < 8 ? tt`Bağ ${w.v} · neredeyse koptu` : w.v < 20 ? tt`Bağ ${w.v} · çok zayıf` : tt`Bağ ${w.v} · zayıflıyor`;
+    const btn = w.k === 'net' ? `<button class="mini-b" data-a="netm" data-v="${w.i}" ${left <= 0 ? 'disabled' : ''}>${tt('Görüş', 'bulus')}</button>` : `<button class="mini-b" data-a="act" data-v="${w.k}" ${left <= 0 ? 'disabled' : ''}>${tt('Vakit ayır')}</button>`;
+    return `<div class="ppl"><div class="avw sm">${av}</div><div><b>${esc(w.n)}</b><small>${sub}</small>${bar(w.v, 'low')}</div>${btn}</div>`;
+  };
+  return `<section class="card rlw">${tag(tt('Bağların zayıflıyor'))}${W.slice(0, 3).map(row).join('')}${W.length > 3 ? `<p class="mut sm">${tt`${W.length - 3} kişi daha`}</p>` : ''}</section>`;
 }
 function healthWarn() {
   const h = Math.round(G.health()); if (h >= 40) return '';

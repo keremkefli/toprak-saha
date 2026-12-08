@@ -498,6 +498,7 @@ export function endWeek(own, ownCup, ownEuro, ownX) {
   watchStep(); akaOfferWeek(); akaLoanWeek(); recallWeek(); offerWeek(); feedWeek(); checkAch();
   for (const m of s.mates) m.b = clamp(m.b - .5, 0, 100);
   for (const c of s.net) c.b = clamp(c.b - .7, 0, 100);
+  relAlarm();
   for (const c of s.net.filter(x => x.b < 4)) addNews(tt`${c.n} ile bağın koptu.`, 'users');
   s.net = s.net.filter(x => x.b >= 4);
   s.rel.takim += (chem() * 100 - s.rel.takim) * .03;   // soyunma odası havası, yakın olduğun isimlere bağlı
@@ -964,7 +965,8 @@ export function pushTransfer(of) {
 export function acceptOffer(o) {
   const s = S, cut = s.agent ? s.agent.cut : 0, move = o.id !== s.clubId;
   if (move) {
-    const old = s.clubId, hain = isDerby(old, o.id);
+    const old = s.clubId, hain = isDerby(old, o.id), home = s.loan ? s.loan.from : old;
+    if (!o.loan && s.dream && s.dream !== o.id && (old === s.dream || home === s.dream)) { const dn = club(s.dream).n; s.dream = null; s.fl.drm = 1; delete s.fl.hayal; addNews(tt`${dn} defteri kapandı. Hedef takımın yok; istersen yenisini seç.`, 'heart'); }
     s.adapt = adaptWeeks(o.id);
     s.moves.push({ y: seasonLabel(), w: s.week, from: old, to: o.id, fee: o.fee || 0, loan: o.loan ? 1 : 0 });
     if (hain) { s.fl.hain = 1; addFeed('taraftar', pick(FANS), tt`${s.name} ezeli rakibe gitti. Bunu unutmayız.`); addNews(tt('Ezeli rakibe transferin eski taraftarını öfkelendirdi.'), 'alert'); }
@@ -1425,6 +1427,27 @@ export function dreamList() {
   for (const L of LEAGUES) { if (L.gen || L.tier > 2) continue; out.push(...[...S.lg[L.id].t].sort((a, b) => S.rt[b] - S.rt[a]).slice(0, L.id === 'tr1' ? 6 : 3)); }
   for (const id of cityClubs().slice(0, 3).reverse()) if (!out.includes(id)) out.unshift(id);   // memleketin kulüpleri listenin başında
   return out.filter(id => id !== S.clubId);
+}
+// İlişki alarmı: aile, arkadaşlar, partner ve ağdaki kişiler eşikleri aşağı geçince bir kez haber düşer
+const RAL = [40, 20, 8];
+export function relWarns() {
+  const s = S, R = s.rel, out = [];
+  const one = (k, v, n) => { if (v != null && v < 30) out.push({ k, v: Math.round(v), n }); };
+  one('aile', R.aile, tt('Ailen')); one('ark', R.ark, tt('Arkadaşların')); if (R.par != null) one('par', R.par, s.fl.evli ? tt('Eşin') : tt('Sevgilin'));
+  s.net.forEach((c, i) => { if (c.b < 15) out.push({ k: 'net', i, v: Math.round(c.b), n: c.n }); });
+  return out.sort((a, b) => a.v - b.v);
+}
+function relAlarm() {
+  const s = S, R = s.rel, A = s.fl.ral || (s.fl.ral = {});
+  const step = (k, v, msg) => {
+    if (v == null) { delete A[k]; return; }
+    if (v >= 50) { delete A[k]; return; }
+    const lv = RAL.filter(x => v < x).length; if (lv > (A[k] || 0)) { A[k] = lv; addNews(msg[lv - 1], 'alert'); }
+  };
+  step('aile', R.aile, [tt('Ailenle aran açılıyor. Bir hafta sofraya otur, telefonu aç.'), tt('Annen "sesini duymayalı haftalar oldu" dedi. Aile bağın zayıf.'), tt('Ailenle neredeyse hiç konuşmuyorsun. Bu yalnızlık sahaya da yansır.')]);
+  step('ark', R.ark, [tt('Arkadaş grubunda adın az geçiyor. Bir akşam onlara ayır.'), tt('Arkadaşların seni artık davet etmiyor.'), tt('Eski arkadaşlarınla bağın kopmak üzere.')]);
+  step('par', R.par, [tt('Evde soğuk rüzgârlar esiyor. Biraz vakit ayır.'), tt('İlişkin yıpranıyor. Böyle giderse ayrılık kapıda.'), tt('İlişkin pamuk ipliğine bağlı.')]);
+  for (const c of s.net) { if (c.b >= 25) delete c.al; else if (c.b < 15 && !c.al) { c.al = 1; addNews(tt`${c.n} ile bağın zayıfladı. Görüşmezsen kopacak.`, 'alert'); } }
 }
 export function setDream(id) { S.dream = id; S.fl.drm = 1; delete S.fl.hayal; }
 export function dreamInfo() {
