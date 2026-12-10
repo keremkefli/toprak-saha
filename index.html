@@ -1,25 +1,216 @@
 <!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#0f0d0b">
-  <title>Toprak Saha</title>
-  <link rel="stylesheet" href="css/fonts.css">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Toprak Saha">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/tema.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toprak Saha: Futbol Kariyeri — Mahalleden milli takıma</title>
+<meta name="description" content="Toprak sahada top koşturan bir çocuksun. Gerisi senin kararların. Ücretsiz futbolcu kariyer oyunu: maçta kritik anlar, sözleşme, aile, sosyal medya, 81 il.">
+<meta property="og:title" content="Toprak Saha: Futbol Kariyeri">
+<meta property="og:description" content="Mahalleden milli takıma. Kariyerini sen yaz. App Store'da ücretsiz.">
+<meta property="og:image" content="https://keremkefli.github.io/toprak-saha/img/ekran/1-saha.jpg">
+<meta name="apple-itunes-app" content="app-id=6844445633">
+<link rel="icon" href="favicon-48.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="css/site.css?v=5">
+<style>
+  .tasi { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 22px; padding: 30px; }
+  .tasi ol { margin: 18px 0 22px 20px; color: var(--soluk); display: grid; gap: 8px; }
+  .tasi ol b { color: var(--yazi); }
+  .tasi .yok { color: var(--soluk); font-size: 15px; margin-top: 14px; }
+  .yuvalar { display: grid; gap: 12px; }
+  .yuva { display: flex; align-items: center; gap: 14px; background: var(--bg); border: 1px solid var(--cizgi); border-radius: 14px; padding: 14px 16px; }
+  .yuva .ad { flex: 1; min-width: 0; }
+  .yuva .ad b { display: block; font: 800 22px/1.05 var(--bs); text-transform: uppercase; }
+  .yuva .ad small { color: var(--soluk); font-size: 14px; }
+  .yuva .btn { flex: none; }
+  .kodkutu { display: none; margin-top: 16px; }
+  .kodkutu.acik { display: block; }
+  .kodkutu textarea { width: 100%; height: 110px; background: #0b0907; color: var(--yazi); border: 1px solid var(--cizgi); border-radius: 12px; padding: 12px; font: 500 12px/1.4 ui-monospace, Menlo, monospace; resize: vertical; }
+  .kodkutu p { color: var(--soluk); font-size: 14px; margin-top: 8px; }
+  .play-not { color: var(--soluk); font-size: 14px; margin-top: 10px; }
+  @media (max-width: 860px) { .nav nav { display: none; } }
+</style>
 </head>
 <body>
-  <div id="app" data-scr="title"></div>
-  <div id="modal" hidden></div>
-  <div id="mini" hidden><div class="mh"></div><canvas></canvas><div class="pad" hidden><div class="stick"><i></i></div><button class="pbtn" type="button"></button></div></div>
-  <div id="toast" role="status"></div>
-  <script type="module" src="js/boot.js"></script>
+
+<header class="nav"><div class="sar">
+  <a class="logo" href="./"><img src="img/ikon.png" alt="">Toprak Saha</a>
+  <nav><a href="#oyun">Oyun</a><a href="#yol">Kariyer yolu</a><a href="#tasi">Web kaydını taşı</a><a href="#destek">Destek</a></nav>
+  <a class="btn kucuk" href="https://apps.apple.com/tr/app/id6844445633"><span>Ücretsiz indir</span></a>
+</div></header>
+
+<!-- KAHRAMAN -->
+<section class="kah">
+  <div class="toprak"></div>
+  <div class="sar">
+    <div>
+      <span class="cip"><span>Ücretsiz · App Store'da</span></span>
+      <h1 class="bas">Mahalleden<br><em>milli takıma.</em><br>Kariyerini sen yaz.</h1>
+      <p class="ac">Toprak sahada top koşturan bir çocuksun. Maçta kritik anda top sende; sözleşmeyi sen imzalarsın, aileni, aşkını, paranı sen yönetirsin.</p>
+      <div class="magaza-yer"></div>
+      <div class="alti"><span><i></i>81 ilden başla</span><span><i></i>Alt ligden Elit Lig'e</span><span><i></i>Kaydın kodla taşınır</span></div>
+    </div>
+    <div style="position:relative">
+      <div class="tel">
+        <div class="ada"></div>
+        <img src="img/ekran/2-mac.jpg" alt="Maçta kritik an: top sende">
+      </div>
+      <div class="yuzen y1"><b>6,4</b>Maç notu · Derbi</div>
+      <div class="yuzen y2"><b>+105 B</b>Golün paylaşıldı</div>
+    </div>
+  </div>
+  <div class="serit"><div>
+    <span>Maçta kritik an sende</span><span>Sözleşme masası</span><span>Aile · aşk · arkadaş</span><span>Sosyal medya</span><span>81 il</span><span>Milli takım</span>
+    <span>Maçta kritik an sende</span><span>Sözleşme masası</span><span>Aile · aşk · arkadaş</span><span>Sosyal medya</span><span>81 il</span><span>Milli takım</span>
+  </div></div>
+</section>
+
+<!-- OYUN -->
+<section class="blk" id="oyun" style="background:var(--bg2)">
+  <div class="sar">
+    <div class="gir">
+      <div class="ust">Oyun</div>
+      <h2 class="bas2">Saha içi de<br><em>saha dışı da</em> senin</h2>
+    </div>
+    <div class="galeri gir" id="galeri"></div>
+    <div class="oz" id="oz"></div>
+  </div>
+</section>
+
+<!-- KARİYER YOLU -->
+<section class="blk" id="yol">
+  <div class="sar ikiz">
+    <div class="gir">
+      <div class="ust">Futbolcu olma yolu</div>
+      <h2 class="bas2">Her basamak<br><em>bir sezon</em></h2>
+      <p class="ac" style="margin-top:16px">Profesyonel futbola giden yol uzun: amatör kümeler, bölgesel ligler, deneme antrenmanları, kiralıklar. Toprak Saha bu yolun tamamını oynatır.</p>
+    </div>
+    <div class="pir gir" id="pir"></div>
+  </div>
+</section>
+
+<!-- WEB KAYDINI TAŞI -->
+<section class="blk" id="tasi" style="background:var(--bg2)">
+  <div class="sar ikiz">
+    <div class="gir">
+      <div class="ust">Web'de oynuyordun?</div>
+      <h2 class="bas2">Kariyerin<br><em>yarım kalmasın</em></h2>
+      <p class="ac" style="margin-top:16px">Toprak Saha artık yalnız uygulama olarak oynanıyor. Bu tarayıcıda oynadığın kariyer hâlâ burada duruyor; bir kodla uygulamaya taşıyabilirsin.</p>
+    </div>
+    <div class="tasi gir">
+      <ol>
+        <li><b>Toprak Saha'yı</b> App Store'dan indir.</li>
+        <li>Aşağıdan kariyerinin <b>aktarım kodunu</b> kopyala.</li>
+        <li>Uygulamada başlık ekranında <b>Kayıt yükle › Aktarım kodu</b>'na bas, kodu yapıştır.</li>
+      </ol>
+      <div class="yuvalar" id="yuvalar"></div>
+      <div class="kodkutu" id="kodkutu">
+        <textarea id="kod" readonly aria-label="Aktarım kodu"></textarea>
+        <p>Kod kariyerinin tamamını taşır. Kimseyle paylaşma.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SON -->
+<section class="son">
+  <div class="toprak" style="opacity:.35"></div>
+  <div class="sar" style="position:relative">
+    <span class="cip sari"><span>Ücretsiz</span></span>
+    <h2 class="bas" style="margin-top:18px">İlk maçın<br><em>bugün.</em></h2>
+    <div class="magaza-yer"></div>
+  </div>
+</section>
+
+<footer id="destek"><div class="sar">
+  <div><a class="logo" href="./"><img src="img/ikon.png" alt="">Toprak Saha</a>
+    <p style="margin-top:14px;max-width:34ch">Mahalle sahasından milli takıma uzanan bir futbol hayatı. Türkiye'de yapıldı.</p></div>
+  <div><h6>Destek</h6><ul>
+    <li><a href="#tasi">Web kaydını uygulamaya taşı</a></li>
+    <li><a href="mailto:topraksahaoyun@gmail.com">topraksahaoyun@gmail.com</a></li></ul></div>
+  <div><h6>Kurumsal</h6><ul>
+    <li><a href="gizlilik.html">Gizlilik ve künye</a></li>
+    <li><a href="https://apps.apple.com/tr/app/id6844445633">App Store</a></li></ul></div>
+  <p class="yasal">© 2026 Toprak Saha · Kerem Kefli (şahıs işletmesi), Akyazı / Sakarya. Tüm hakları saklıdır. Kulüp adları şehir ve semt adlarından türetilmiştir; lig ve turnuva adları ile tüm kişiler kurgudur. Oyunun hiçbir kulüp, federasyon ya da organizasyonla bağı yoktur. Bu sitede çerez, istatistik ya da takip kodu yoktur.</p>
+</div></footer>
+
+<script>
+const APP = 'https://apps.apple.com/tr/app/id6844445633';
+const elma = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.8 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>';
+const play = '<svg viewBox="0 0 24 24"><path d="M3.6 1.8 13.4 12l-9.8 10.2c-.4-.2-.6-.6-.6-1.1V2.9c0-.5.2-.9.6-1.1z" fill="#2fbf71"/><path d="m16.8 8.6-3.4 3.4-9.8-10.2c.3-.2.8-.2 1.2 0z" fill="#ffd23f"/><path d="m16.8 15.4-12 6.8c-.4.2-.9.2-1.2 0l9.8-10.2z" fill="#ff3b6b"/><path d="m20.4 10.6-3.6-2-3.4 3.4 3.4 3.4 3.6-2c.9-.6.9-2.2 0-2.8z" fill="#58a6ff"/></svg>';
+const magaza = `<div class="magaza">
+  <a class="mgz" href="${APP}">${elma}<span><small>App Store'dan</small><b>İndir</b></span></a>
+  <span class="mgz" aria-disabled="true" style="opacity:.6;cursor:default">${play}<span><small>Yakında</small><b>Google Play</b></span></span>
+</div>`;
+document.querySelectorAll('.magaza-yer').forEach(d => d.innerHTML = magaza);
+
+const ekr = [['1-saha','Futbolcu kariyeri'],['2-mac','Kritik anda top sende'],['3-kariyer','Kendi yıldızını yarat'],['4-hayat','Saha dışında hayat var'],['5-sosyal','Manşetlere sen çık'],['6-lig','Alt ligden zirveye']];
+galeri.innerHTML = ekr.map(([f, a]) => `<figure><img src="img/ekran/${f}.jpg" alt="${a}" loading="lazy"></figure>`).join('');
+
+const ik = {
+  top: '<svg viewBox="0 0 24 24" fill="none" stroke="#1a0d05" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 5h-5L8 10z"/></svg>',
+  imza: '<svg viewBox="0 0 24 24" fill="none" stroke="#1a0d05" stroke-width="2.2"><path d="M4 19c3-1 4-7 6-7s1 5 3 5 3-3 4-3 2 2 3 2M4 22h16"/></svg>',
+  kalp: '<svg viewBox="0 0 24 24" fill="#1a0d05"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>',
+  tel: '<svg viewBox="0 0 24 24" fill="none" stroke="#1a0d05" stroke-width="2.2"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>',
+  harita: '<svg viewBox="0 0 24 24" fill="none" stroke="#1a0d05" stroke-width="2.2"><path d="M12 22s7-6.4 7-12a7 7 0 0 0-14 0c0 5.6 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  kupa: '<svg viewBox="0 0 24 24" fill="none" stroke="#1a0d05" stroke-width="2.2"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/></svg>',
+};
+const ozl = [
+  ['top', 'var(--turuncu)', 'Kritik an', 'Maçın tamamı değil, sana düşen anlar: şut, pas, çalım, kafa, penaltı. Dokunuşun sonucu belirler.'],
+  ['imza', 'var(--sari)', 'Sözleşme masası', 'Maaş, prim, forma şansı. Menajer, deneme antrenmanı, kiralık: pazarlığı sen yaparsın.'],
+  ['kalp', '#ff3b6b', 'Aile ve aşk', 'Annen, kardeşin, sevgilin, arkadaşların. İhmal edersen bedeli olur.'],
+  ['tel', '#a78bfa', 'Sosyal medya', 'Golün viral olur, linç de gelir. Ne paylaşacağına sen karar verirsin.'],
+  ['harita', 'var(--yesil)', '81 il', 'Hangi şehirden başlarsan kulüpler, rakipler ve yol ona göre değişir.'],
+  ['kupa', '#58a6ff', 'Ligler ve kupalar', 'Amatörden Elit Lig\'e, il kupasından Kıta Ligi\'ne, milli takıma.'],
+];
+oz.innerHTML = ozl.map(([i, r, h, p], n) => `<div class="ozk gir"><div class="ik" style="background:${r}">${ik[i]}</div><h4>${h}</h4><p>${p}</p><span class="say">0${n + 1}</span></div>`).join('');
+
+const lig = [['2. Amatör', 'Mahalle takımı', '#5b3a22'], ['1. Amatör', 'İlk forma', '#6e4426'], ['Süper Amatör', 'Yetişkin futbolu', '#86502a'], ['BAL', 'Bölgesel lig', '#a3602d'], ['3. Lig', 'Profesyonel kapı', '#c0702f'], ['2. Lig', 'Sözleşme, maaş', '#df7a2c'], ['1. Lig', 'Vitrin', '#ff6a1a'], ['Elit Lig', 'Zirve', '#ffb020'], ['Milli takım', 'Rüya', '#ffd23f']];
+pir.innerHTML = lig.map(([a, b, r], i) => `<div style="width:${100 - i * 6.2}%;background:${r};color:${i > 5 ? '#1a0d05' : '#fff'}"><span>${a}</span><small>${b}</small></div>`).join('');
+
+// Web kaydını taşı: eski web oyununun bu tarayıcıdaki kayıtlarından uygulamanın "Aktarım kodu" biçimini (TS1/TS0) üretir.
+// Hiçbir veri bu sayfadan dışarı gitmez; kod yalnız panoya ya da kutuya yazılır.
+const KAYIT = ['toprak-saha-kayit-1', 'toprak-saha-kayit-2', 'toprak-saha-kayit-3'];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function paketle(txt) {
+  if ('CompressionStream' in window) {
+    const buf = new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+    let b = ''; for (let i = 0; i < buf.length; i += 0x8000) b += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return 'TS1.' + btoa(b);
+  }
+  return 'TS0.' + btoa(unescape(encodeURIComponent(txt)));
+}
+const bulunan = [];
+KAYIT.forEach((k, i) => {
+  try {
+    let j = localStorage.getItem(k); if (!j) return;
+    let d = JSON.parse(j);
+    if (!d || d.v !== 1 || !d.name || !d.lg) { j = localStorage.getItem(k + '-yedek') || ''; d = j ? JSON.parse(j) : null; }
+    if (d && d.v === 1 && d.name && d.lg) bulunan.push({ n: i + 1, d, j });
+  } catch (e) { /* bozuk kayıt: atla */ }
+});
+if (!bulunan.length) {
+  yuvalar.innerHTML = '<p class="yok">Bu tarayıcıda Toprak Saha kaydı bulunamadı. Web\'de başka bir tarayıcıda ya da telefonda oynadıysan bu sayfayı orada aç.</p>';
+} else {
+  yuvalar.innerHTML = bulunan.map(b => `<div class="yuva"><div class="ad"><b>${esc(b.d.name)}</b><small>${esc(b.d.age ? b.d.age + ' yaş · ' : '')}${b.d.year ? esc(b.d.year) + ' · ' : ''}Yuva ${b.n}</small></div><button class="btn kucuk" data-n="${b.n}"><span>Kodu kopyala</span></button></div>`).join('');
+  yuvalar.addEventListener('click', async e => {
+    const d = e.target.closest('button[data-n]'); if (!d) return;
+    const b = bulunan.find(x => x.n === +d.dataset.n); const s = d.querySelector('span');
+    try {
+      const c = await paketle(b.j);
+      kod.value = c; kodkutu.classList.add('acik');
+      try { await navigator.clipboard.writeText(c); s.textContent = 'Kopyalandı'; }
+      catch (er) { kod.focus(); kod.select(); s.textContent = 'Kutudan kopyala'; }
+    } catch (er) { s.textContent = 'Olmadı, tekrar dene'; }
+  });
+}
+
+const g = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && (e.target.classList.add('gor'), g.unobserve(e.target))), { threshold: .12 });
+document.querySelectorAll('.gir').forEach(el => g.observe(el));
+
+// Eski web oyununun hizmet işçisini kaldır (yeni sw.js de kendini siler).
+if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+if ('caches' in window) caches.keys().then(ks => ks.filter(k => k.startsWith('toprak-saha')).forEach(k => caches.delete(k))).catch(() => {});
+</script>
 </body>
 </html>
